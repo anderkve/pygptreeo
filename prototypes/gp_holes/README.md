@@ -85,6 +85,27 @@ minus 3 per symbolic function, minus 10 per exponent that is not a simple
 number (`NICE` in `gpholes.py`). Fitted exponents, coefficients of merged
 inputs and phases are rounded to simple values where that raises the score.
 
+**The cost of a parameter from the data** (`CFG['costs'] = 'curvature'`; the
+default is `'bic'`). The cost of a fitted parameter is then the logarithm of
+the range that its prior allows over the width that the data leave it,
+`√(2π/H)` with `H` the second derivative of the negative log evidence in
+that parameter. The range is that of the bounds, for a log variance, a log
+length scale, an exponent or a phase. A rate, a frequency or a coefficient
+inside a function has no range and costs `log(|θ|/√(12/H)) + log 2`
+(Bartlett et al., arXiv:2211.11461). A parameter that the data do not narrow
+costs nothing, so each term costs 3, as a function does. A free exponent
+costs `log 100` more, for prior odds of 100 to 1 that an exponent is a
+simple number (`CFG['simple_odds']`), in place of the 10. The short fits
+keep BIC.
+
+At 100 points and 1% noise a free exponent costs 6 to 8 before these odds, a
+rate or a frequency 4 to 8, the weight of a term 1.8, and the amplitude or a
+length scale of a hole 3.3 to 3.9, where BIC has 2.3 for each. On the 41
+check runs the results are those of BIC but for the notation and two ties:
+33 of 37 right, one result with a hole, 0.3% more fits
+(`results/baseline_curvature.txt`). Without the cost of a term, 4 of 13
+results had a hole or a term too many.
+
 Every model has noise of the same size at every point and noise in
 proportion to the target, of at most 30%, whose variance at a point is in
 proportion to the square of the observed value there. With a function `g` around the expression,

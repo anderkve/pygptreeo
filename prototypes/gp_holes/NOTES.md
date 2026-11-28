@@ -146,10 +146,12 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. The first two changes of "From the literature" below, the test in closed
-   form for a linear term and the costs from the Fisher information, each
-   judged on the check runs. They change the method, so they come before the
-   held-out sample.
+1. Whether the costs from the curvature of the evidence become the default
+   (`CFG['costs']`, README "Score"): on the check runs their results are
+   those of BIC. Then the full pass once more, with them, the alternatives
+   and the other roundings, as the reference. The test in closed form for a
+   linear term is left out: it can save a quarter of a run at most ("From
+   the literature").
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
    of the baselines ("What a paper needs").
@@ -333,6 +335,15 @@ What a paper needs and is not there:
    the 12.3 that a free exponent costs now, 6 to 8 follow from the data and
    the rest is a preference for simple values, and BIC charges a rate or a
    frequency 2 to 9 too little, which nothing makes up for.
+   Built as `CFG['costs'] = 'curvature'`, with the formula of Bartlett et
+   al. for rates and frequencies and prior odds of 100 for a simple
+   exponent. What the measured cost takes away is BIC's charge for a
+   parameter that the data do not narrow: a hole or a term too many, with
+   an amplitude at its lower bound, then costs nothing, and 4 of 13 results
+   had one. Each term therefore costs 3, as a function does. That number
+   was chosen on these runs. Not tried: the second derivatives of all the
+   parameters together in place of one at a time, which costs no more and
+   charges less for parameters that trade against each other.
 3. Fractions in `snap`, from the continued fraction of a parameter, as in
    AI Feynman (arXiv:1810.10525, section II.4), which rounds the parameter
    nearest to a round value first and fits the others again.
