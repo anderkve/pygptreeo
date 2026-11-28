@@ -689,17 +689,17 @@ def library(f, X):
 
 def powers(f, X):
     """Other powers of a factor that is a sine or a logarithm, or a power of
-    one: with a fitted exponent where the function is positive over the data,
-    else the integer powers next to its own."""
+    one: the integer powers next to its own and, where the function is
+    positive over the data, a fitted exponent."""
     base, p = (f.kids[0], f.th[0]) if f.kind == 'pow' else (f, 1.0)
     if base.kind not in ('sin', 'log', 'logabs') or (f.kind == 'pow' and f.free[0]):
         return []
+    out = [base if q == 1 else Node('pow', [base], [q], [False])
+           for q in (p - 2, p - 1, p + 1, p + 2) if q != 0 and abs(q) <= CFG['max_power'] + 1]
     with np.errstate(all='ignore'):
-        positive = (base(X) > 0).all()
-    if positive:
-        return [Node('pow', [base], [q]) for q in ((2.0, -1.0) if p == 1 else (p,))]
-    return [base if q == 1 else Node('pow', [base], [q], [False])
-            for q in (p - 2, p - 1, p + 1, p + 2) if q != 0 and abs(q) <= CFG['max_power']]
+        if (base(X) > 0).all():
+            out.append(Node('pow', [base], [2.0 if p == 1 else p]))
+    return out
 
 
 def pairings(a, b, X):
@@ -1388,92 +1388,96 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     say = print if verbose else (lambda *a: None)
     say(f"   0 {root.score:9.2f}  {root.key()}")
     with Pool(workers, initializer=_init_worker, initargs=(dict(CFG),)) as pool:
-        for step in range(1, max_steps + 1):
-            ranked = sorted(seen.values(), key=lambda m: -m.score)
-            front = ranked[:beam]
-            rank = {w: r for r, w in enumerate(dict.fromkeys(m.warp for m in ranked))}
-            for w in targets:
-                first = next((m for m in ranked if m.warp == w), None)
-                if (first is not None and own[w] < own_steps and first.key() not in expanded
-                        and (own[w] == 0 or rank[w] < own_best)
-                        and ranked[0].score - first.score <= own_gap * len(y)):
-                    front.append(first)
-                    own[w] += 1
-            todo = list({m.key(): m for m in front if m.key() not in expanded}.values())
-            every = CFG['symmetry'] in ('off', 'add')
-            if CFG['symmetry'] == 'first' and (not todo or stale >= patience):
-                todo, every = [m for m in ranked[:beam] if m.key() not in listed], True
-                listed.update(m.key() for m in todo)
-            if not todo:
-                break
-            cands = []
-            for m in todo:
-                expanded.add(m.key())
-                found = moves(m, X, outer, every) + inside(m, X, *targets[m.warp])
-                if CFG['symmetry'] != 'off':
-                    found += symmetries(m, X, *targets[m.warp])
-                cands += [(rule, c) for rule, c in found if c.key() not in tried]
-            # A structure gets quick fits in at most two steps.
-            for key in {c.key() for _, c in cands}:
-                n_quick[key] = n_quick.get(key, 0) + 1
-            cands = [(rule, c) for rule, c in cands if n_quick[c.key()] <= 2]
-            t1 = time.time()
-            quick = pool.map(_quick, [(c, X, targets[c.warp]) for _, c in cands], chunksize=4)
-            t2 = time.time()
-            n_fits += len(quick)
-            best = {}                  # the best quick fit of each structure
-            for (rule, _), m in zip(cands, quick):
-                if m.score <= m.__dict__.pop('floor', -np.inf):     # a hole that was added has to raise the score
-                    continue
-                if m.key() not in best or m.score0 > best[m.key()][1].score0:
-                    best[m.key()] = (rule, m)
-            # A full fit for the best structures, and for the 3 best of each outer function.
-            order = sorted(best.values(), key=lambda rm: -rm[1].score0)
-            short = {id(rm[1]): rm for rm in order[:top_k]}
-            for w in targets:
-                short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:3]})
-            short = list(short.values())
-            if verbose > 1:
-                for rule, m in short:
-                    print(f"        quick {m.score0:9.2f}  {rule:14s} {m.key()}")
-            full = pool.map(_full, [(m, X, targets[m.warp]) for _, m in short])
-            n_fits += len(full)
-            for (rule, k), m in zip(short, full):
-                tried.update((k.key(), m.key()))
-                if verbose > 1:
-                    print(f"        full  {m.score:9.2f}  {rule:14s} {m.key()}")
-                if m.key() not in seen or m.score > seen[m.key()].score:
-                    seen[m.key()] = m
-                    m.rule = rule
-            top = max(seen.values(), key=lambda m: m.score)
-            now = {w: max((m.score for m in seen.values() if m.warp == w), default=-np.inf)
-                   for w in targets}
-            stale = 0 if any(now[w] > best_of.get(w, -np.inf) + 0.1 for w in now) else stale + 1
-            best_of = now
-            if top.key() != trace[-1][1]:
-                trace.append((top.score, top.key(), getattr(top, 'rule', '')))
-            say(f"{step:4d} {top.score:9.2f}  {top.key()}   [{len(cands)} candidates, "
-                f"{t2 - t1:.0f} + {time.time() - t2:.0f} s]")
-            if stale >= patience and CFG['symmetry'] != 'first':
-                break
-        # The other roundings of the models near the best one, and of those among them that are.
-        done = set()
+        step, done = 0, set()
         while True:
-            top = max(m.score for m in seen.values())
-            todo = [m for m in seen.values() if m.score > top - CFG['within'] and m.key() not in done]
-            done.update(m.key() for m in todo)
-            trials = {c.key(): c for m in todo for c in roundings(m) if c.key() not in seen}
-            if not trials:
+            for step in range(step + 1, max_steps + 1):
+                ranked = sorted(seen.values(), key=lambda m: -m.score)
+                front = ranked[:beam]
+                rank = {w: r for r, w in enumerate(dict.fromkeys(m.warp for m in ranked))}
+                for w in targets:
+                    first = next((m for m in ranked if m.warp == w), None)
+                    if (first is not None and own[w] < own_steps and first.key() not in expanded
+                            and (own[w] == 0 or rank[w] < own_best)
+                            and ranked[0].score - first.score <= own_gap * len(y)):
+                        front.append(first)
+                        own[w] += 1
+                todo = list({m.key(): m for m in front if m.key() not in expanded}.values())
+                every = CFG['symmetry'] in ('off', 'add')
+                if CFG['symmetry'] == 'first' and (not todo or stale >= patience):
+                    todo, every = [m for m in ranked[:beam] if m.key() not in listed], True
+                    listed.update(m.key() for m in todo)
+                if not todo:
+                    break
+                cands = []
+                for m in todo:
+                    expanded.add(m.key())
+                    found = moves(m, X, outer, every) + inside(m, X, *targets[m.warp])
+                    if CFG['symmetry'] != 'off':
+                        found += symmetries(m, X, *targets[m.warp])
+                    cands += [(rule, c) for rule, c in found if c.key() not in tried]
+                # A structure gets quick fits in at most two steps.
+                for key in {c.key() for _, c in cands}:
+                    n_quick[key] = n_quick.get(key, 0) + 1
+                cands = [(rule, c) for rule, c in cands if n_quick[c.key()] <= 2]
+                t1 = time.time()
+                quick = pool.map(_quick, [(c, X, targets[c.warp]) for _, c in cands], chunksize=4)
+                t2 = time.time()
+                n_fits += len(quick)
+                best = {}                  # the best quick fit of each structure
+                for (rule, _), m in zip(cands, quick):
+                    if m.score <= m.__dict__.pop('floor', -np.inf):     # a hole that was added has to raise the score
+                        continue
+                    if m.key() not in best or m.score0 > best[m.key()][1].score0:
+                        best[m.key()] = (rule, m)
+                # A full fit for the best structures, and for the 3 best of each outer function.
+                order = sorted(best.values(), key=lambda rm: -rm[1].score0)
+                short = {id(rm[1]): rm for rm in order[:top_k]}
+                for w in targets:
+                    short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:3]})
+                short = list(short.values())
+                if verbose > 1:
+                    for rule, m in short:
+                        print(f"        quick {m.score0:9.2f}  {rule:14s} {m.key()}")
+                full = pool.map(_full, [(m, X, targets[m.warp]) for _, m in short])
+                n_fits += len(full)
+                for (rule, k), m in zip(short, full):
+                    tried.update((k.key(), m.key()))
+                    if verbose > 1:
+                        print(f"        full  {m.score:9.2f}  {rule:14s} {m.key()}")
+                    if m.key() not in seen or m.score > seen[m.key()].score:
+                        seen[m.key()] = m
+                        m.rule = rule
+                top = max(seen.values(), key=lambda m: m.score)
+                now = {w: max((m.score for m in seen.values() if m.warp == w), default=-np.inf)
+                       for w in targets}
+                stale = 0 if any(now[w] > best_of.get(w, -np.inf) + 0.1 for w in now) else stale + 1
+                best_of = now
+                if top.key() != trace[-1][1]:
+                    trace.append((top.score, top.key(), getattr(top, 'rule', '')))
+                say(f"{step:4d} {top.score:9.2f}  {top.key()}   [{len(cands)} candidates, "
+                    f"{t2 - t1:.0f} + {time.time() - t2:.0f} s]")
+                if stale >= patience and CFG['symmetry'] != 'first':
+                    break
+            # The other roundings of the models near the best one, and of those among them that are.
+            while True:
+                top = max(m.score for m in seen.values())
+                todo = [m for m in seen.values() if m.score > top - CFG['within'] and m.key() not in done]
+                done.update(m.key() for m in todo)
+                trials = {c.key(): c for m in todo for c in roundings(m) if c.key() not in seen}
+                if not trials:
+                    break
+                n_fits += len(trials)
+                tried.update(trials)
+                for m in pool.map(_full, [(c, X, targets[c.warp]) for c in trials.values()]):
+                    if m.key() not in seen or m.score > seen[m.key()].score:
+                        seen[m.key()] = m
+                        m.rule = 'rounding'
+            top = max(seen.values(), key=lambda m: m.score)
+            if top.key() != trace[-1][1]:
+                trace.append((top.score, top.key(), 'rounding'))
+            if top.key() in expanded or step >= max_steps:
                 break
-            n_fits += len(trials)
-            tried.update(trials)
-            for m in pool.map(_full, [(c, X, targets[c.warp]) for c in trials.values()]):
-                if m.key() not in seen or m.score > seen[m.key()].score:
-                    seen[m.key()] = m
-                    m.rule = 'rounding'
-        top = max(seen.values(), key=lambda m: m.score)
-        if top.key() != trace[-1][1]:
-            trace.append((top.score, top.key(), 'rounding'))
+            stale = 0           # the best model is a rounding that has not been refined: go on from it
     ranked = sorted(seen.values(), key=lambda m: -m.score)
     near = sum(m.score > ranked[0].score - CFG['within'] for m in ranked)
     best = [m.condition(X, *targets[m.warp]) for m in ranked[:max(keep, near)]]
