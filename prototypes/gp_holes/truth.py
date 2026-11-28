@@ -15,7 +15,7 @@ factors=[...]) a hole. In them:
     log(u)                log(u), or log|u| for a u that changes sign
     exp(u, c, v=1)        exp(c*u), with u^2 for v=2 and 1/u for v=-1 in place of u
     aff(u, c, p, v=1)     (1 + c*u)^p, the same
-    sin(u, b, a=0), cos(u, b)       sin(a + b*u), cos(b*u)
+    sin(u, b, a=0, p=1), cos(u, b, p=1)     sin(a + b*u)^p, cos(b*u)^p
     mul(u, v, p=1), add(u, v, c=1)  u*v^p and u + c*v, as one input
 
 The nodes are those that the library and the pairings give for the data, so a
@@ -46,7 +46,8 @@ FORMS = {
     'I.40.1': "T(x1, exp(mul(mul(x2, x3), x4, -1), -1))",
     'isothermal': ["T(x1, x2, log(mul(x3, x4, -1)))", "T(x1, x2, log(x3)), T(x1, x2, log(x4))"],
     # cos^2(u) = (1 + cos(2u))/2
-    'I.50.26': "T(x1, cos(mul(x2, x3), 1)), T(x1, x4), T(x1, x4, cos(mul(x2, x3), 2))",
+    'I.50.26': ["T(x1, cos(mul(x2, x3), 1)), T(x1, x4, cos(mul(x2, x3), 1, 2))",
+                "T(x1, cos(mul(x2, x3), 1)), T(x1, x4), T(x1, x4, cos(mul(x2, x3), 2))"],
     'I.10.7': "T(x1, aff(mul(x2, x3, -1), -1, -0.5, 2))",
     'I.30.5': "H(mul(mul(x1, x2, -1), x3, -1))",                 # arcsin is not in the library
     'I.8.14': ('square', "T(pw(add(x1, x2, -1), 2)), T(pw(add(x3, x4, -1), 2))"),
@@ -97,16 +98,18 @@ FORMS = {
     'ii.38.3': "T(x1, x2, x3, pw(x4, -1))",
     'iii.13.18': "T(x1, pw(x2, 2), x3)",
     # sin^4(u/2) = (3 - 4*cos(u) + cos(2u))/8
-    'bonus.1': ('inv', "T(pw(x3, 2), pw(x1, -2), pw(x2, -2)), T(pw(x3, 2), pw(x1, -2), pw(x2, -2), cos(x4, 1)), "
-                       "T(pw(x3, 2), pw(x1, -2), pw(x2, -2), cos(x4, 2))"),
+    'bonus.1': [('inv', "T(pw(x3, 2), pw(x1, -2), pw(x2, -2), sin(x4, 0.5, 0, 4))"),
+                ('inv', "T(pw(x3, 2), pw(x1, -2), pw(x2, -2)), T(pw(x3, 2), pw(x1, -2), pw(x2, -2), cos(x4, 1)), "
+                        "T(pw(x3, 2), pw(x1, -2), pw(x2, -2), cos(x4, 2))")],
     'bonus.7': ('square', "T(x1), T(x2, pw(x3, -2))"),
     # (x5 - 1)/(x5 + 2) = 1 - 1.5/(1 + x5/2)
     'bonus.14': "T(x1, cos(x2, 1), x3), T(x1, cos(x2, 1), pw(x4, 3), pw(x3, -2)), "
                 "T(x1, cos(x2, 1), pw(x4, 3), pw(x3, -2), aff(x5, 0.5, -1))",
     'bonus.19': "T(x1, pw(x2, -2)), T(pw(x3, 2)), T(pw(x3, 2), x4)",
     # sin^2(u) = (1 - cos(2u))/2
-    'bonus.20': "T(pw(mul(x1, x2, -1), 3)), T(mul(x1, x2, -1)), T(pw(mul(x1, x2, -1), 2)), "
-                "T(pw(mul(x1, x2, -1), 2), cos(x3, 2))",
+    'bonus.20': ["T(pw(mul(x1, x2, -1), 3)), T(mul(x1, x2, -1)), T(pw(mul(x1, x2, -1), 2), sin(x3, 1, 0, 2))",
+                 "T(pw(mul(x1, x2, -1), 3)), T(mul(x1, x2, -1)), T(pw(mul(x1, x2, -1), 2)), "
+                 "T(pw(mul(x1, x2, -1), 2), cos(x3, 2))"],
     # The third sample of SRSD.
     'i.15.3x': ["T(add(x1, mul(x2, x3), -1), aff(x2, -1/C**2, -0.5, 2))",
                 "T(x1, aff(x2, -1/C**2, -0.5, 2)), T(x2, x3, aff(x2, -1/C**2, -0.5, 2))"],
@@ -167,13 +170,13 @@ class Build:
         n.th[:] = c * n.scale, p
         return n
 
-    def sin(self, u, b, a=0.0):
+    def sin(self, u, b, a=0.0, p=1):
         n = self.lib(u, ('sin',))
-        n.th[:] = a, b * n.scale
+        n.th[:] = a, b * n.scale, p
         return n
 
-    def cos(self, u, b):
-        return self.sin(u, b, np.pi / 2)
+    def cos(self, u, b, p=1):
+        return self.sin(u, b, np.pi / 2, p)
 
     def mul(self, u, v, p=1):
         # A pairing is kids[0]*kids[1]^q, with the exponent on the positive one of
