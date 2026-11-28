@@ -122,6 +122,18 @@ same size is then inside the function; outside it there is noise of the same
 size and noise in proportion to the target, carried through the transform to
 first order.
 
+**Given noise.** With `search(X, y, noise=s)`, where `s` is the standard
+deviation of the noise of each target, a model has that noise times one
+fitted factor, between 1/e and e, in place of noise levels of its own, and a
+jitter of 1e-8 of its own variance at each point. A model can then not take
+its misfit for noise, and the noise of a small target is as small as it is
+given. `run_baseline.py --given` gives the search the noise of the benchmark
+and of the SRSD sets. On 13 of the check runs 9 are right, as without it
+(`results/baseline_given.txt`). SRSD ii.35.21, seed 0, becomes right, and
+the result for bonus.20 is the formula with a hole for two of its terms,
+`c1·(x1/x2)²·cos(2·x3) + c2·(x1/x2)³ + H(x1/x2)`, 5 below the formula in
+score, where it was a long expression under a logarithm.
+
 Each step refines those of the 4 best models that have not been refined yet,
 and the best model of an outer function: once for each function, and in up to
 6 steps for the 3 functions with the best scores. A function whose score is

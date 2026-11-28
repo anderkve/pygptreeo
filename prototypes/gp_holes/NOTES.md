@@ -169,8 +169,9 @@ the full pass and the held-out sample.
    has doubled, compared with `'additive_gp'` and `'net'` on streams of up to
    5 inputs. It is a measurement of which weaknesses matter there.
 5. What the two uses both need: a check against formulas that fit within the
-   noise and are wrong outside the data; inputs screened before the search,
-   for more than 5; and the noise of each point as given, where it is known.
+   noise and are wrong outside the data, and inputs screened before the
+   search, for more than 5. The noise of each point can be given to the
+   search (`noise`), as pygptreeo has it.
 
 Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
@@ -619,6 +620,14 @@ Also:
   which one a fit reaches depends on details of the numerics. Even where it
   works, the evidence of that candidate is 370 after the 20 iterations of
   the short fit and 552 after 32. `plot_noise_floor.py` draws this.
+  **With the noise given** (`search(..., noise=...)`, README "Score") the
+  floor and the two optima are both gone for data whose noise is known: the
+  fitted factor on the noise comes out at 1.03, i.39.11 is found at a score
+  of 599, ii.35.21 in seed 0 at 732, the score of its formula, and bonus.20
+  ends at the formula with a hole for `r − r²/2`, `r = x1/x2`. The 13 check
+  runs have the same 9 right. Not run with it: the other targets with a
+  wrong result (bonus.1, bonus.14, ii.11.3, the third sample), and the full
+  set of check runs.
 - **A constant is always added** to the expression, also inside an outer
   function. It comes out small but not zero, e.g. `1/(1/d1 + n/d2 + 0.048)`.
 - **Few points.** Below about 15 points the score (BIC for the parameters)
