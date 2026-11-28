@@ -586,6 +586,16 @@ Also:
   terms, which the rules can write, but it scores 670 where a model under a
   logarithm scores 1102; there the formula is the logarithm of a sum with
   products of functions of two inputs.
+  The same holds for the other runs in which the result scores far above
+  the right formula. With noise of 1% of each target the log likelihood
+  could be 775 for SRSD ii.35.21 (targets over 6.5 decades), 1763 for
+  bonus.1 (11.2) and 1232 for bonus.20 (7.6); the right formula has a log
+  evidence of 622, 1431 and 715, with the noise of the same size at its
+  lower bound and 12%, 32% and 63% of the targets smaller than their noise,
+  and the results of the search have scores of 665, 1647 and 1102. For
+  bonus.7, over 1.9 decades, it is 410, 370 and 347. These are 5 of the 13
+  runs of the full pass whose result scores above the right formula, and
+  the two of bonus.14 (6.4 decades, 23%) are fitted badly as well.
 - **A constant is always added** to the expression, also inside an outer
   function. It comes out small but not zero, e.g. `1/(1/d1 + n/d2 + 0.048)`.
 - **Few points.** Below about 15 points the score (BIC for the parameters)
