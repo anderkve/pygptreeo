@@ -891,6 +891,26 @@ def total(nodes, coef, X, const, p, free):
     return Node('pow', [node], [p]) if free else node
 
 
+def beside(model, i):
+    """The numbers of the symbolic terms beside the hole of term i: those with
+    the factors of that term and, for the rest, functions of the inputs of
+    the hole only."""
+    t, out = model.terms[i], []
+    feats = {f.text() for f in t.feats}
+    for k, s in enumerate(model.terms):
+        rest = [f.text() for f in s.factors]
+        if k == i or s.feats is not None or not all(f.text() in rest and not rest.remove(f.text()) for f in t.factors):
+            continue
+        more = [f for f in s.factors if f.text() in rest and not rest.remove(f.text())]
+        for j, f in enumerate(more):        # the input that each of these is a function of
+            while f.kind not in ('var', 'mono', 'lin'):
+                f = f.kids[0]
+            more[j] = f.text()
+        if (more or t.factors) and feats.issuperset(more):
+            out.append(k)
+    return out
+
+
 def inside(model, X, y, w, n_best=2):
     """Candidates from a look inside the holes of a fitted model, as (rule, new
     model). The fit gives the values of a hole at the data. Least squares
@@ -901,19 +921,26 @@ def inside(model, X, y, w, n_best=2):
     With exponentials of its values, it is replaced by the logarithm of the
     sum, and for a hole of one input also by log|sum| of a sum that changes
     sign. For a hole of one input the first two only where the library does
-    not have the result already."""
+    not have the result already. All of this is done for the hole alone and
+    for the hole together with the terms beside it (see beside), which the
+    result then replaces as well."""
     out = []
     with np.errstate(all='ignore'):
+        cache = [dict(free_a=True, free_u=True) for _ in model.terms]
+        solved = model.solve(X, y, w, cache)
         for i, (t, values) in enumerate(zip(model.terms, model.holes(X, y, w)[0] or [])):
             if values is None or not np.isfinite(values[0]).all():
                 continue
-            h, err = values[:2]
+            alone, err = values[:2]
+            near = beside(model, i) if 'K' in cache[i] else []
+            both = alone + sum(cache[k]['K'] @ solved[1] for k in near) / cache[i]['a'] if near else None
             menu = [simple(f, X) for f in t.feats]
             groups = [np.column_stack([v for _, v in m]) for m in menu]
 
             def emit(new_terms):
                 m = copy.deepcopy(model)
-                m.terms[i:i + 1] = copy.deepcopy(new_terms)
+                m.terms = [c for k, term in enumerate(m.terms) if k not in gone
+                           for c in (copy.deepcopy(new_terms) if k == i else [term])]
                 out.append(('look inside', tidy(m)))
 
             def best(target, s, least=0.1):
@@ -936,75 +963,76 @@ def inside(model, X, y, w, n_best=2):
                 a logarithm of it is close to the sum itself."""
                 return const and np.abs(value / coef[-1] - 1).max() < 0.3
 
-            # The hole as a sum.
-            _, nodes, coef, const = best(h, err)[0]
-            emit([Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
-                 + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
-            if t.factors and (const or len(nodes) > 1):
-                emit([Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
-            # The hole as a power of a sum: the sum from |hole|^(1/p).
-            found = []
-            for p in (0.5, -0.5, -1.0, -2.0, 2.0) if (h > 0).all() or (h < 0).all() else ():
-                target = np.abs(h) ** (1 / p)
-                if np.isfinite(target).all():
-                    found += [f + (p,) for f in best(target, np.abs(target / (p * h)) * err)]
-            done = set()
-            for _, nodes, coef, const, p in sorted(found, key=lambda f: f[0]):
-                key = (tuple(nd.text() for nd in nodes), const)
-                value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
-                node = total(nodes, coef, X, const, p, True)
-                # For one input the library has (1 + c*v)^p of a power v already.
-                if (key not in done and len(done) < n_best and (value > 0).all() and node is not None
-                        and (len(nodes) > 1 or (const and nodes[0].kind != 'pow')) and not flat(value, coef, const)):
-                    done.add(key)
-                    emit([Term(t.factors + [node], None, t.amp[0])])
-            # The hole as the logarithm of a sum: the sum from exp(hole/v), for some sizes of v.
-            found = []
-            for v in h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) if 'log' in CFG['library'] else ():
-                target = np.exp(h / v)
-                if np.isfinite(target).all():
-                    found += best(target, np.abs(target / v) * err)
-            for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
-                value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
-                node = total(nodes, coef, X, const, 1.0, True)
-                # For one input the logarithm of a power or of an exponential is in the library.
-                if ((value > 0).all() and node is not None and not flat(value, coef, const)
-                        and (len(nodes) > 1 or nodes[0].kind == 'sin' or (const and nodes[0].kind != 'pow'))):
-                    if const:       # (1 + c*sum)^1, with c kept away from 0, where the logarithm is a line
+            for h, gone in [(alone, [])] + ([(both, near)] if near and np.isfinite(both).all() else []):
+                # The hole as a sum.
+                _, nodes, coef, const = best(h, err)[0]
+                emit([Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
+                     + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
+                if t.factors and (const or len(nodes) > 1):
+                    emit([Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
+                # The hole as a power of a sum: the sum from |hole|^(1/p).
+                found = []
+                for p in (0.5, -0.5, -1.0, -2.0, 2.0) if (h > 0).all() or (h < 0).all() else ():
+                    target = np.abs(h) ** (1 / p)
+                    if np.isfinite(target).all():
+                        found += [f + (p,) for f in best(target, np.abs(target / (p * h)) * err)]
+                done = set()
+                for _, nodes, coef, const, p in sorted(found, key=lambda f: f[0]):
+                    key = (tuple(nd.text() for nd in nodes), const)
+                    value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
+                    node = total(nodes, coef, X, const, p, True)
+                    # For one input the library has (1 + c*v)^p of a power v already.
+                    if (key not in done and len(done) < n_best and (value > 0).all() and node is not None
+                            and (len(nodes) > 1 or (const and nodes[0].kind != 'pow')) and not flat(value, coef, const)):
+                        done.add(key)
+                        emit([Term(t.factors + [node], None, t.amp[0])])
+                # The hole as the logarithm of a sum: the sum from exp(hole/v), for some sizes of v.
+                found = []
+                for v in h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) if 'log' in CFG['library'] else ():
+                    target = np.exp(h / v)
+                    if np.isfinite(target).all():
+                        found += best(target, np.abs(target / v) * err)
+                for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
+                    value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
+                    node = total(nodes, coef, X, const, 1.0, True)
+                    # For one input the logarithm of a power or of an exponential is in the library.
+                    if ((value > 0).all() and node is not None and not flat(value, coef, const)
+                            and (len(nodes) > 1 or nodes[0].kind == 'sin' or (const and nodes[0].kind != 'pow'))):
+                        if const:       # (1 + c*sum)^1, with c kept away from 0, where the logarithm is a line
+                            node.free[1] = False
+                            node.bounds = [(0.3, 50.0) if node.th[0] > 0 else (-50.0, -0.3), node.bounds[1]]
+                        emit([Term(t.factors + [Node('log', [node if const else node.kids[0]])], None, t.amp[0])]
+                             + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
+                        break
+                # ... and, for a hole of one input, of a sum that changes sign: log|sum|. The sum is taken to
+                # change sign where one of its functions passes the value it has at the smallest exp(hole/v).
+                # A term of an expression inside exp() is p*log|sum| for a factor |sum|^p, so there v is known.
+                sizes = h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0])
+                if model.warp == 'log' and not t.factors:
+                    sizes = np.append(sizes, np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) / model.warp_args[0])
+                found = []
+                for v in sizes if len(t.feats) == 1 else ():
+                    target = np.exp(h / v)
+                    for column in groups[0].T if 'logabs' in CFG['library'] and np.isfinite(target).all() else ():
+                        sign = np.where(column > column[np.argmin(target)], 1.0, -1.0)
+                        # The constant sets where the sum changes sign, however small it is beside the sum.
+                        found += best(sign * target, np.abs(target / v) * err, least=0.0)
+                for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
+                    value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
+                    if (value > 0).all() or (value < 0).all():
+                        continue
+                    if (coef[-1] if const else coef.max()) <= 0:        # log|sum| is that of the sum with the other sign
+                        coef = -coef
+                    node = total(nodes, coef, X, const, 1.0, True)
+                    if node is None or flat(value, coef, const):
+                        continue
+                    if const:       # (1 + c*sum)^1, whose zero can lie anywhere in the data
                         node.free[1] = False
-                        node.bounds = [(0.3, 50.0) if node.th[0] > 0 else (-50.0, -0.3), node.bounds[1]]
-                    emit([Term(t.factors + [Node('log', [node if const else node.kids[0]])], None, t.amp[0])]
+                        reach = max(50.0, 4 * abs(node.th[0]))
+                        node.bounds = [(0.3, reach) if node.th[0] > 0 else (-reach, -0.3), node.bounds[1]]
+                    emit([Term(t.factors + [Node('logabs', [node if const else node.kids[0]])], None, t.amp[0])]
                          + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
                     break
-            # ... and, for a hole of one input, of a sum that changes sign: log|sum|. The sum is taken to
-            # change sign where one of its functions passes the value it has at the smallest exp(hole/v).
-            # A term of an expression inside exp() is p*log|sum| for a factor |sum|^p, so there v is known.
-            sizes = h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0])
-            if model.warp == 'log' and not t.factors:
-                sizes = np.append(sizes, np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) / model.warp_args[0])
-            found = []
-            for v in sizes if len(t.feats) == 1 else ():
-                target = np.exp(h / v)
-                for column in groups[0].T if 'logabs' in CFG['library'] and np.isfinite(target).all() else ():
-                    sign = np.where(column > column[np.argmin(target)], 1.0, -1.0)
-                    # The constant sets where the sum changes sign, however small it is beside the sum.
-                    found += best(sign * target, np.abs(target / v) * err, least=0.0)
-            for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
-                value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
-                if (value > 0).all() or (value < 0).all():
-                    continue
-                if (coef[-1] if const else coef.max()) <= 0:        # log|sum| is that of the sum with the other sign
-                    coef = -coef
-                node = total(nodes, coef, X, const, 1.0, True)
-                if node is None or flat(value, coef, const):
-                    continue
-                if const:       # (1 + c*sum)^1, whose zero can lie anywhere in the data
-                    node.free[1] = False
-                    reach = max(50.0, 4 * abs(node.th[0]))
-                    node.bounds = [(0.3, reach) if node.th[0] > 0 else (-reach, -0.3), node.bounds[1]]
-                emit([Term(t.factors + [Node('logabs', [node if const else node.kids[0]])], None, t.amp[0])]
-                     + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
-                break
     return out
 
 
