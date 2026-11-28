@@ -92,11 +92,15 @@ noise given; `truth.py` has the formulas of the third sample now):
   `log|sum|` of a sum that changes sign now, for a hole of one input, and
   for the model `exp(H(x4/x3) + log(x2) + log|x1|)` it gives exactly that,
   at scores of 1197 and 1052, above the formula as `truth.py` writes it
-  (1046 and 980). But the search does not come to that model: where it has
+  (1046 and 980). But the search did not come to that model: where it has
   `H(x4/x3)`, another term of the same input stands beside it
   (`13.9·(1 + 0.0107·(x4/x3)²)^−1` in seed 1, a second hole times `log|x1|`
-  in seed 0), so the hole alone is not the logarithm. A look inside the
-  hole together with the terms of the same input beside it would see it.
+  in seed 0), so the hole alone is not the logarithm. The look inside
+  therefore reads a hole also together with the symbolic terms of the same
+  inputs beside it (`beside`), and replaces them with it. Seed 1 is found
+  with that, as `exp(2·log|x1| − 2·log|1 − (x4/x3)²| + 2·log(x2) − 4.49)`
+  at a score of 1049. Seed 0 is as it was: the term beside its hole is
+  another hole, which this does not cover.
 - *The formula could not be fitted as the rules wrote it.* bonus.1 has
   `sin⁴(θ/2)`, which the rules wrote as `(3 − 4·cos θ + cos 2θ)/8`. With θ
   down to 0.24 the sum is 5e-7 of its terms, and neither the jitter nor the
@@ -125,7 +129,9 @@ exponent. Exponents up to 4 count as simple now (`max_power`; it was 3), and
 an exponent is within 6 (it was 4), for a power, for `u·v^p` and for
 `(1 + c·u)^p`; on the 17 runs below that changes no count and one result,
 II.11.28 in seed 2, where two forms within 1 change places. On 17 of the
-check runs (`results/baseline_power.txt`)
+check runs (`results/baseline_beside.txt` has 19 of them with the rules as
+they are on 29 November: 16 right, and no result changed by the last three
+rules but that of i.39.11, which is its formula under a logarithm now)
 14 are right against 13, with 13% more fits: I.50.26 comes out as
 `x1·x4·cos(x2·x3)² + x1·cos(x2·x3)`, 5 to 7 higher in score, and bonus.20,
 seed 0, as a long expression that passes as right. The search also goes on

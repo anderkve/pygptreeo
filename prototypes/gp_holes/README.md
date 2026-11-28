@@ -70,7 +70,7 @@ functions of one input:
 | power | for a sine or a logarithm in a term: that function to another power, the integer powers next to its own and, where it is positive over the data, a fitted exponent |
 | drop input, drop factor, drop term | the model without it |
 | add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
-| look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum; for a hole of one input also `log|sum|` of a sum that changes sign |
+| look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum; for a hole of one input also `log|sum|` of a sum that changes sign; all for the hole alone and for the hole with the terms of the same inputs beside it, which the result then replaces as well |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |
 | outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m`; `1/m` also for targets of both signs, where a pole of the target is a zero of `m` |
 
