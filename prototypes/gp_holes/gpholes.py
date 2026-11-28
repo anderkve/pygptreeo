@@ -899,8 +899,9 @@ def inside(model, X, y, w, n_best=2):
     by the sum as a factor. For a hole of one sign the same is done with
     powers of its values, and the hole is replaced by a power of the sum.
     With exponentials of its values, it is replaced by the logarithm of the
-    sum. For a hole of one input these two only where the library does not
-    have the result already."""
+    sum, and for a hole of one input also by log|sum| of a sum that changes
+    sign. For a hole of one input the first two only where the library does
+    not have the result already."""
     out = []
     with np.errstate(all='ignore'):
         for i, (t, values) in enumerate(zip(model.terms, model.holes(X, y, w)[0] or [])):
@@ -975,6 +976,30 @@ def inside(model, X, y, w, n_best=2):
                     emit([Term(t.factors + [Node('log', [node if const else node.kids[0]])], None, t.amp[0])]
                          + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
                     break
+            # ... and, for a hole of one input, of a sum that changes sign: log|sum|. The sum is taken to
+            # change sign where one of its functions passes the value it has at the smallest exp(hole/v).
+            found = []
+            for v in h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) if len(t.feats) == 1 else ():
+                target = np.exp(h / v)
+                for column in groups[0].T if 'logabs' in CFG['library'] and np.isfinite(target).all() else ():
+                    sign = np.where(column > column[np.argmin(target)], 1.0, -1.0)
+                    found += best(sign * target, np.abs(target / v) * err)
+            for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
+                value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
+                if (value > 0).all() or (value < 0).all():
+                    continue
+                if (coef[-1] if const else coef.max()) <= 0:        # log|sum| is that of the sum with the other sign
+                    coef = -coef
+                node = total(nodes, coef, X, const, 1.0, True)
+                if node is None or flat(value, coef, const):
+                    continue
+                if const:       # (1 + c*sum)^1, whose zero can lie anywhere in the data
+                    node.free[1] = False
+                    reach = max(50.0, 4 * abs(node.th[0]))
+                    node.bounds = [(0.3, reach) if node.th[0] > 0 else (-reach, -0.3), node.bounds[1]]
+                emit([Term(t.factors + [Node('logabs', [node if const else node.kids[0]])], None, t.amp[0])]
+                     + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
+                break
     return out
 
 
