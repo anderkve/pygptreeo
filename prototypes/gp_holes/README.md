@@ -134,6 +134,14 @@ the result for bonus.20 is the formula with a hole for two of its terms,
 `c1·(x1/x2)²·cos(2·x3) + c2·(x1/x2)³ + H(x1/x2)`, 5 below the formula in
 score, where it was a long expression under a logarithm.
 
+On the 26 runs of the SRSD targets that had a wrong result in the full pass
+(`results/baseline_missed_given.txt`), 9 are right with the noise given,
+against 5 in the full pass. Three of the four that are gained are right
+without it as well, with the search as it is now
+(`results/baseline_missed_control.txt`, 8 of the runs): the one gained by
+the noise is ii.11.20, seed 1, whose constant was too large. The other 17
+are wrong as before, and the 26 searches take 48% more time.
+
 Each step refines those of the 4 best models that have not been refined yet,
 and the best model of an outer function: once for each function, and in up to
 6 steps for the 3 functions with the best scores. A function whose score is

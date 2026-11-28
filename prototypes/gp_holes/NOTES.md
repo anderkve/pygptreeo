@@ -625,9 +625,15 @@ Also:
   fitted factor on the noise comes out at 1.03, i.39.11 is found at a score
   of 599, ii.35.21 in seed 0 at 732, the score of its formula, and bonus.20
   ends at the formula with a hole for `r − r²/2`, `r = x1/x2`. The 13 check
-  runs have the same 9 right. Not run with it: the other targets with a
-  wrong result (bonus.1, bonus.14, ii.11.3, the third sample), and the full
-  set of check runs.
+  runs have the same 9 right. On the 26 runs of the SRSD targets with a
+  wrong result in the full pass, 9 are right against 5, but only one of the
+  four is gained by the noise (README, "Score"): the other three are right
+  with the present score and the other roundings alone. Still wrong with the
+  noise given: ii.11.3 (the result is 500 to 600 below the right formula,
+  so the search misses it), bonus.1 and bonus.14 (the right formula as
+  `truth.py` fits it scores below the result, by 35 to 500), bonus.20 and
+  10 of the 12 runs of the third sample, for which `truth.py` has no
+  formulas. Not run with it: the full set of check runs.
 - **A constant is always added** to the expression, also inside an outer
   function. It comes out small but not zero, e.g. `1/(1/d1 + n/d2 + 0.048)`.
 - **Few points.** Below about 15 points the score (BIC for the parameters)
