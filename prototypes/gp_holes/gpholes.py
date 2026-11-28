@@ -24,7 +24,7 @@ CFG = dict(
     within=3.0,         # a model that scores less than this below the best is an alternative to it
     costs='curvature',  # the cost of a fitted parameter: 'curvature' (see Model.cost) or 'bic'
     simple_odds=100.0,  # with 'curvature': the prior odds that an exponent is a simple number
-    max_power=3,        # the largest integer power counted as simple
+    max_power=4,        # the largest integer power counted as simple; an exponent is within 2 more
     library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin'),     # functions of one input; also 'poly'
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
     # The rule 'symmetry': 'off'; 'add'; 'replace', for it in place of the rules that it stands
@@ -33,14 +33,14 @@ CFG = dict(
 )
 # Values a fitted parameter is rounded to if the evidence allows (see nice).
 NICE = {
-    'mono': [np.array([-3, -2, -1, -0.5, 0.5, 1, 2, 3])],
+    'mono': [np.array([-4, -3, -2, -1, -0.5, 0.5, 1, 2, 3, 4])],
     'lin': [np.array([-2, -1, -0.5, 0.5, 1, 2])],
     'sin': [np.array([0, np.pi / 2]), None],
     'aff': [np.array([-2, -1, -0.5, 0.5, 1, 2]), np.array([-2, -1, -0.5, 0.5, 2])],
 }
 BOUNDS = {
-    'mono': [(-4, 4)], 'lin': [(-50, 50)], 'exp': [(-50, 50)],
-    'aff': [(-50, 50), (-4, 4)], 'sin': [(-2, 2), (1e-3, 100)], 'log': [],
+    'mono': [(-6, 6)], 'lin': [(-50, 50)], 'exp': [(-50, 50)],
+    'aff': [(-50, 50), (-6, 6)], 'sin': [(-2, 2), (1e-3, 100)], 'log': [],
     'poly': [(-50, 50)] * 8,
 }
 EXPONENT = {'pow': 0, 'mono': 0, 'aff': 1}      # which parameter of a node is an exponent
@@ -133,7 +133,7 @@ class Node:
         self.th = np.array(th, float)
         self.free = np.ones(len(self.th), bool) if free is None else np.array(free, bool)
         if kind == 'pow':
-            bounds = [(-CFG['max_power'] - 1, CFG['max_power'] + 1)]
+            bounds = [(-CFG['max_power'] - 2, CFG['max_power'] + 2)]
         self.bounds = bounds or BOUNDS.get(kind, [])
 
     def __call__(self, X):
@@ -695,7 +695,7 @@ def powers(f, X):
     if base.kind not in ('sin', 'log', 'logabs') or (f.kind == 'pow' and f.free[0]):
         return []
     out = [base if q == 1 else Node('pow', [base], [q], [False])
-           for q in (p - 2, p - 1, p + 1, p + 2) if q != 0 and abs(q) <= CFG['max_power'] + 1]
+           for q in (p - 2, p - 1, p + 1, p + 2) if q != 0 and abs(q) <= CFG['max_power'] + 2]
     with np.errstate(all='ignore'):
         if (base(X) > 0).all():
             out.append(Node('pow', [base], [2.0 if p == 1 else p]))
