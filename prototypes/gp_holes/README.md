@@ -101,10 +101,12 @@ keep BIC.
 At 100 points and 1% noise a free exponent costs 6 to 8 before these odds, a
 rate or a frequency 4 to 8, the weight of a term 1.8, and the amplitude or a
 length scale of a hole 3.3 to 3.9, where BIC has 2.3 for each. On the 41
-check runs the results are those of BIC but for the notation and two ties:
-33 of 37 right, one result with a hole, 0.3% more fits
-(`results/baseline_curvature.txt`). Without the cost of a term, 4 of 13
-results had a hole or a term too many.
+check runs the counts are those of BIC: 33 of 37 right, one result with a
+hole, 0.3% more fits (`results/baseline_curvature.txt`). The results are the
+same formulas but for the notation in all runs but three: in II.11.28, seed
+2, and SRSD ii.13.34, forms that score within 1 of each other change places,
+and the wrong result of bonus.20 has one more term. Without the cost of a
+term, 4 of 13 results had a hole or a term too many.
 
 Every model has noise of the same size at every point and noise in
 proportion to the target, of at most 30%, whose variance at a point is in
