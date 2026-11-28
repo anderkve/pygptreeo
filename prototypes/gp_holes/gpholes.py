@@ -22,6 +22,8 @@ CFG = dict(
     node_cost=3.0,      # cost in log evidence of each symbolic function in a model
     power_cost=10.0,    # ... and of each exponent that is not a simple number
     within=3.0,         # a model that scores less than this below the best is an alternative to it
+    costs='bic',        # the cost of a fitted parameter: 'bic', or 'curvature' (see Model.cost)
+    simple_odds=100.0,  # with 'curvature': the prior odds that an exponent is a simple number
     max_power=3,        # the largest integer power counted as simple
     library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin'),     # functions of one input; also 'poly'
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
@@ -491,12 +493,43 @@ class Model:
                 return 1e10, np.zeros(len(p))
         return nll, grad
 
-    def fit(self, X, y, w=None, maxiter=200, restarts=0, rng=None):
+    def cost(self, X, y, slots, w, cache):
+        """The cost of the fitted parameters from the curvature of the
+        evidence. A parameter with a range (a log variance or length scale,
+        an exponent, a phase) costs the logarithm of that range over
+        sqrt(2 pi / H), the width that the data leave it, with H the second
+        derivative of the negative log evidence. A rate, a frequency or a
+        coefficient inside a symbolic function costs log(|value| /
+        sqrt(12 / H)) + log 2 (Bartlett et al., arXiv:2211.11461)."""
+        p = np.array([s[0][s[1]] for s in slots])
+        kind = {id(n.th): n.kind for t in self.terms for n in t.nodes()}
+        total = 0.0
+        for q, (arr, idx, (lo, hi), tag, _, _) in enumerate(slots):
+            h = 1e-4 * max(1.0, abs(p[q]))
+            ends, grads = (max(p[q] - h, lo), min(p[q] + h, hi)), []
+            for v in ends:
+                at = p.copy()
+                at[q] = v
+                nll, grad = self.nll_grad(at, X, y, slots, w, cache)
+                grads.append(grad[q] if nll < 1e10 else np.nan)
+            H = (grads[1] - grads[0]) / (ends[1] - ends[0])
+            if not H > 0:               # the evidence does not narrow this parameter
+                continue
+            if tag != 'th' or EXPONENT.get(kind[id(arr)]) == idx or (kind[id(arr)], idx) == ('sin', 0):
+                total += max(0.0, np.log((hi - lo) * np.sqrt(H / (2 * np.pi))))
+            else:
+                total += np.log(2) + max(0.0, np.log(abs(p[q]) * np.sqrt(H / 12)))
+        for v, s in zip(p, slots):
+            s[0][s[1]] = v
+        return total
+
+    def fit(self, X, y, w=None, maxiter=200, restarts=0, rng=None, quick=False):
         """Maximise the evidence over the free parameters. The score is the log
-        evidence with a BIC penalty on the number of parameters and a cost for
-        each symbolic function and each free exponent. score0 leaves out the
-        cost of the exponents, for models that have not been through snap.
-        Without w the relative noise follows y (see search)."""
+        evidence less a cost for each parameter (BIC, or see cost), for each
+        symbolic function and for each free exponent. score0 has BIC and
+        leaves out the cost of the exponents, for models that have not been
+        through snap; a quick fit has BIC in its score as well. Without w the
+        relative noise follows y (see search)."""
         w = w or (None, y ** 2)
         slots = self.slots()
         cache = [dict(free_a=free(t.factors), free_u=free(t.feats or [])) for t in self.terms]
@@ -519,9 +552,14 @@ class Model:
         for v, s in zip(best.x, slots):
             s[0][s[1]] = v
         self.logml, self.n_par = -best.fun, len(slots)
-        self.score0 = (self.logml - 0.5 * self.n_par * np.log(len(y))
-                       - CFG['node_cost'] * self.n_nodes() + self.offset)
+        base = self.logml - CFG['node_cost'] * self.n_nodes() + self.offset
+        self.score0 = base - 0.5 * self.n_par * np.log(len(y))
         self.score = self.score0 - CFG['power_cost'] * self.n_free_powers()
+        if CFG['costs'] == 'curvature' and not quick:
+            # A parameter that the data do not narrow costs nothing, so each term has the cost of a function.
+            self.score = (base - self.cost(X, y, slots, w, cache)
+                          - CFG['node_cost'] * len(self.terms)
+                          - np.log(CFG['simple_odds']) * self.n_free_powers())
         return self
 
     def condition(self, X, y, w=None):
@@ -1234,8 +1272,9 @@ def _init_worker(cfg):
 def _quick(args):
     model, X, (y, w) = args
     fresh = model.__dict__.pop('fresh', False)      # a new target: the parameters are redrawn too
+    # A model with a floor is compared with the full fit of the model it was made from.
     return model.rescale(X, y, w).fit(X, y, w, maxiter=QUICK, restarts=3 if fresh else 0,
-                                      rng=np.random.default_rng(0))
+                                      rng=np.random.default_rng(0), quick=not hasattr(model, 'floor'))
 
 
 def _full(args):

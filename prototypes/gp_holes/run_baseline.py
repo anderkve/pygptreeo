@@ -2,7 +2,7 @@
 beside each result.
 
     python run_baseline.py NAME [--sets benchmark srsd srsd2 srsd3 empirical docs] [--only TARGET ...] [--check]
-                           [--symmetry off|add|replace|first] [--within 3]
+                           [--symmetry off|add|replace|first] [--within 3] [--costs bic|curvature]
 
 Writes results/baseline_NAME.json, with one entry per run, and the log
 results/baseline_NAME.txt. A call with a name that has been used goes on where
@@ -170,6 +170,7 @@ if __name__ == '__main__':
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--symmetry', default='off')
     ap.add_argument('--within', type=float, default=CFG['within'])
+    ap.add_argument('--costs', default=CFG['costs'])
     a = ap.parse_args()
     path = os.path.join(HERE, 'results', f"baseline_{a.name}")
     runs = json.load(open(path + '.json')) if os.path.exists(path + '.json') else {}
@@ -182,7 +183,7 @@ if __name__ == '__main__':
             if key not in runs:
                 runs[key] = dict(target=text, n=len(y), d=X.shape[1],
                                  **run(which, X, y, ystd, tests, seed, a.workers, symmetry=a.symmetry,
-                                       within=a.within))
+                                       within=a.within, costs=a.costs))
             runs[key]['truth'] = truth(name, X, y, ystd, inputs)
             print(key, runs[key].get('result', runs[key].get('crashed')), flush=True)
             json.dump(runs, open(path + '.json', 'w'), indent=1)
