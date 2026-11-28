@@ -101,8 +101,11 @@ or a logarithm in a term can be raised to a power: by integer steps, and
 with a fitted exponent where the function is positive over the data. A
 first version had only the fitted exponent there, and its short fit did not
 get from 2 to 4 for bonus.1. The steps reach as far as the bounds of an
-exponent, 4 with `max_power` 3; how far the simple exponents and the bounds
-should go is open. On 17 of the check runs (`results/baseline_power.txt`)
+exponent. Exponents up to 4 count as simple now (`max_power`; it was 3), and
+an exponent is within 6 (it was 4), for a power, for `u·v^p` and for
+`(1 + c·u)^p`; on the 17 runs below that changes no count and one result,
+II.11.28 in seed 2, where two forms within 1 change places. On 17 of the
+check runs (`results/baseline_power.txt`)
 14 are right against 13, with 13% more fits: I.50.26 comes out as
 `x1·x4·cos(x2·x3)² + x1·cos(x2·x3)`, 5 to 7 higher in score, and bonus.20,
 seed 0, as a long expression that passes as right. The search also goes on
