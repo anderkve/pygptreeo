@@ -916,10 +916,10 @@ def inside(model, X, y, w, n_best=2):
                 m.terms[i:i + 1] = copy.deepcopy(new_terms)
                 out.append(('look inside', tidy(m)))
 
-            def best(target, s):
+            def best(target, s, least=0.1):
                 """The sums closest to the target, without a constant and with
-                one that is not small beside the sum, the closest first: (chi^2,
-                nodes, coefficients, const)."""
+                one that is not small beside the sum (at least `least` of its
+                rms), the closest first: (chi^2, nodes, coefficients, const)."""
                 found, start = [], None
                 for const in (True, False):         # the choice without a constant starts from that with one
                     chi2, pick, coef = sums(groups, target, s, const, start)
@@ -927,7 +927,7 @@ def inside(model, X, y, w, n_best=2):
                     for k in np.argsort(chi2)[:n_best]:
                         nodes = [menu[j][f][0] for j, f in enumerate(pick[k, :len(menu)])]
                         part = sum(cf * nd(X) for cf, nd in zip(coef[k], nodes))
-                        if not const or abs(coef[k, -1]) > 0.1 * np.sqrt(np.mean(part ** 2)):
+                        if not const or abs(coef[k, -1]) > least * np.sqrt(np.mean(part ** 2)):
                             found.append((chi2[k], nodes, coef[k], const))
                 return sorted(found, key=lambda f: f[0])
 
@@ -978,12 +978,17 @@ def inside(model, X, y, w, n_best=2):
                     break
             # ... and, for a hole of one input, of a sum that changes sign: log|sum|. The sum is taken to
             # change sign where one of its functions passes the value it has at the smallest exp(hole/v).
+            # A term of an expression inside exp() is p*log|sum| for a factor |sum|^p, so there v is known.
+            sizes = h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0])
+            if model.warp == 'log' and not t.factors:
+                sizes = np.append(sizes, np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) / model.warp_args[0])
             found = []
-            for v in h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) if len(t.feats) == 1 else ():
+            for v in sizes if len(t.feats) == 1 else ():
                 target = np.exp(h / v)
                 for column in groups[0].T if 'logabs' in CFG['library'] and np.isfinite(target).all() else ():
                     sign = np.where(column > column[np.argmin(target)], 1.0, -1.0)
-                    found += best(sign * target, np.abs(target / v) * err)
+                    # The constant sets where the sum changes sign, however small it is beside the sum.
+                    found += best(sign * target, np.abs(target / v) * err, least=0.0)
             for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
                 value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
                 if (value > 0).all() or (value < 0).all():
