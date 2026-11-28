@@ -596,6 +596,22 @@ Also:
   bonus.7, over 1.9 decades, it is 410, 370 and 347. These are 5 of the 13
   runs of the full pass whose result scores above the right formula, and
   the two of bonus.14 (6.4 decades, 23%) are fitted badly as well.
+  **Tried and not kept:** no jitter and a lower bound of -25 for the
+  logarithm of the noise of the same size, inside and outside a function
+  (the relative noise is at least `exp(-9)` of a target, so the matrix
+  stays as well conditioned as it was). The right formulas then have a log
+  evidence of 754 (ii.35.21), 1606 (bonus.1), 388 (bonus.7), 602 (bonus.14,
+  as before) and 1177 (bonus.20), with relative noise of 1.0%, and those of
+  ii.35.21 and bonus.20 score above the results of the search. But on 13 of
+  the check runs the search does worse: 8 right against 9, 20% more fits,
+  and bonus.20 is still not found. In SRSD i.39.11 the candidate
+  `(1 + c/x1)^p·x2·H(x3) + x2·H(x3)` of the second step has a full fit of
+  553, against 305 for the best of the other 94, but its short fit is 278
+  and the 15th of them, so it gets no full fit; with the floor as it is the
+  short fit is 299 and the 3rd. The models before it have relative noise of
+  20 to 30%, and 20 iterations do not bring a candidate out of that. So the
+  floor can go only once the short fits rank such candidates; see also
+  "Relative noise" above.
 - **A constant is always added** to the expression, also inside an outer
   function. It comes out small but not zero, e.g. `1/(1/d1 + n/d2 + 0.048)`.
 - **Few points.** Below about 15 points the score (BIC for the parameters)
@@ -631,6 +647,13 @@ Also:
 
 ## Issues
 
+- With the costs from the curvature, the two or three noise parameters of a
+  model are charged one at a time, and they trade against each other: a fit
+  that ends with noise of the same size costs `log(10/…)`, one with
+  relative noise `log(7.8/…)`, one with both the sum. The difference is of
+  the size of the gaps between forms that fit equally well (II.11.28), and
+  it grows if the bounds of the noise are widened. Every model has the same
+  noise parameters, so a fixed cost for them, as BIC has, would not do this.
 - The benchmark has not been run with the polynomial in the library.
 - A numerical criterion of success (an error below the noise outside the
   range of the data) also counts close approximations as right, for both
