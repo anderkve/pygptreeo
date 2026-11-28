@@ -2,7 +2,7 @@
 beside each result.
 
     python run_baseline.py NAME [--sets benchmark srsd srsd2 srsd3 empirical docs] [--only TARGET ...] [--check]
-                           [--symmetry off|add|replace|first] [--within 3] [--costs bic|curvature]
+                           [--symmetry off|add|replace|first] [--within 3] [--costs bic|curvature] [--given]
 
 Writes results/baseline_NAME.json, with one entry per run, and the log
 results/baseline_NAME.txt. A call with a name that has been used goes on where
@@ -21,6 +21,9 @@ been tried on.
 The right formula is that of truth.py, fitted to the same data. A result that
 is not right is put down to the search if the right formula scores higher by
 more than 1, and to the score if not.
+
+With --given the search is told the noise of the targets where it is known: 1%
+of the spread of the targets in benchmark, 1% of each target in the srsd sets.
 
 The alternatives of a result are the models that score less than --within
 below it. Each is judged as the result is, and the report counts the runs in
@@ -87,6 +90,14 @@ def is_right(which, holes, err):
     if which.startswith('srsd'):
         return bool(holes == 0 and err['out']['rel'] < NOISE)
     return None
+
+
+def known_noise(which, y):
+    """The standard deviation of the noise of the targets y of a set, or None
+    where it is not known."""
+    if which == 'benchmark':
+        return np.full(len(y), NOISE)
+    return NOISE * np.abs(y) if which.startswith('srsd') else None
 
 
 def run(which, X, y, ystd, tests, seed, workers, **cfg):
@@ -171,6 +182,7 @@ if __name__ == '__main__':
     ap.add_argument('--symmetry', default='off')
     ap.add_argument('--within', type=float, default=CFG['within'])
     ap.add_argument('--costs', default=CFG['costs'])
+    ap.add_argument('--given', action='store_true')
     a = ap.parse_args()
     path = os.path.join(HERE, 'results', f"baseline_{a.name}")
     runs = json.load(open(path + '.json')) if os.path.exists(path + '.json') else {}
@@ -180,11 +192,12 @@ if __name__ == '__main__':
             if ((key in runs and 'truth' in runs[key]) or (a.only and name not in a.only)
                     or (a.check and seed not in CHECK[which].get(name, ()))):
                 continue
+            noise = known_noise(which, y) if a.given else None
             if key not in runs:
                 runs[key] = dict(target=text, n=len(y), d=X.shape[1],
                                  **run(which, X, y, ystd, tests, seed, a.workers, symmetry=a.symmetry,
-                                       within=a.within, costs=a.costs))
-            runs[key]['truth'] = truth(name, X, y, ystd, inputs)
+                                       within=a.within, costs=a.costs, noise=noise))
+            runs[key]['truth'] = truth(name, X, y, ystd, inputs, noise)
             print(key, runs[key].get('result', runs[key].get('crashed')), flush=True)
             json.dump(runs, open(path + '.json', 'w'), indent=1)
             open(path + '.txt', 'w').write(report(runs))

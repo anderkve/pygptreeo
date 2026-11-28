@@ -192,12 +192,12 @@ def models(name, X, inputs=None):
     return out
 
 
-def truth(name, X, y, y_scale, inputs=None):
+def truth(name, X, y, y_scale, inputs=None, noise=None):
     """The alternative of the formula of a target with the best score, as an
     entry of the results. None if there is none. The parameters of the formula
     that have a simple value are held there, and the others are fitted from
     their values in the formula."""
-    targets, outer = transforms(y, y_scale)
+    targets, outer = transforms(y, y_scale, noise)
     outer = {o[0]: o[1:] for o in outer}
     best = None
     for name_outer, terms in models(name, X, inputs):
@@ -205,6 +205,8 @@ def truth(name, X, y, y_scale, inputs=None):
             continue
         m = Model(terms)
         m.y_scale = y_scale
+        if noise is not None:
+            m.hyp[1] = 0.0
         if name_outer:
             m.warp, (m.offset, m.warp_args) = name_outer, outer[name_outer]
         for node in (n for t in m.terms for n in t.nodes()):

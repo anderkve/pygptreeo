@@ -49,8 +49,9 @@ OUTER_TEXT = {'log': 'exp({m})', 'exp': 'log({m}) + {c}', 'expneg': '{c} - log({
               'sqrt': '({m})^2', 'square': 'sqrt({m})'}
 QUICK = 20      # iterations of the short fit of a candidate
 # The relative noise is at most 30%: with more, a constant explains any data as noise.
+JITTER = 1e-8       # with given noise: added to the diagonal of the covariance, as a fraction of it
 LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1), 'outside': (-9, 1),
-              'relative': (-9, np.log(0.3))}
+              'relative': (-9, np.log(0.3)), 'factor': (-1, 1)}
 
 
 def nice(node, k):
@@ -355,7 +356,9 @@ class Model:
     target itself, warp_args the scale of the transformed target and the
     constant of the function. The noise of the same size is then the noise
     inside the function, and there is noise of the same size outside it as
-    well. The noise outside the function is carried through the transform."""
+    well. The noise outside the function is carried through the transform.
+    Where the noise of each target is given (see search), it takes the place
+    of these, times one fitted factor."""
 
     def __init__(self, terms, const=-1.0, noise=-2.0):
         self.terms = terms
@@ -379,10 +382,11 @@ class Model:
         return sum(node.free[EXPONENT[node.kind]] for t in self.terms for node in t.nodes()
                    if node.kind in EXPONENT)
 
-    def slots(self):
+    def slots(self, given=False):
         """One (array, index, bounds, tag, term index, length scale index) per
         free parameter. For a parameter of a node the last entry tells whether
-        the node is in a(x) and whether it is in the hole inputs."""
+        the node is in a(x) and whether it is in the hole inputs. With given
+        noise the only parameter of the noise is its factor."""
         out = []
         for i, t in enumerate(self.terms):
             out.append((t.amp, 0, LOG_BOUNDS['amp'], 'amp', i, None))
@@ -394,6 +398,8 @@ class Model:
                 out += [(node.th, k, node.bounds[k], 'th', i, where)
                         for k in range(len(node.th)) if node.free[k]]
         out.append((self.hyp, 0, LOG_BOUNDS['const'], 'const', None, None))
+        if given:
+            return out + [(self.hyp, 1, LOG_BOUNDS['factor'], 'factor', None, None)]
         out.append((self.hyp, 1, LOG_BOUNDS['noise'], 'noise', None, None))
         if self.warp:
             out.append((self.hyp, 2, LOG_BOUNDS['outside'], 'outside', None, None))
@@ -402,10 +408,20 @@ class Model:
 
     def noise(self, n, w):
         """The noise variance of each of n points. w has the variance at each
-        point of noise outside the function and of relative noise (see search)."""
+        point of noise outside the function, of relative noise and, if it is
+        given, of the noise itself (see transforms)."""
         s2 = np.exp(2 * self.hyp[1:])
+        if w[2] is not None:
+            return s2[0] * w[2]
         var = s2[0] + 1e-8 + s2[2] * w[1] * np.ones(n)
         return var + s2[1] * w[0] if self.warp else var
+
+    def covariance(self, K, w):
+        """K with the noise on its diagonal. Given noise can be far below the
+        variance of the model at a point, so there it has a jitter in
+        proportion to that variance."""
+        d = self.noise(len(K), w)
+        return K + np.diag(d if w[2] is None else d + JITTER * np.diag(K))
 
     def solve(self, X, y, w, cache):
         """The Cholesky factor of the covariance matrix of the targets and
@@ -413,7 +429,7 @@ class Model:
         each term (see Term.train)."""
         for t, c in zip(self.terms, cache):
             t.train(X, c)
-        K = sum(c['K'] for c in cache) + np.exp(2 * self.hyp[0]) + np.diag(self.noise(len(y), w))
+        K = self.covariance(sum(c['K'] for c in cache) + np.exp(2 * self.hyp[0]) + np.zeros((len(y), len(y))), w)
         try:
             chol = cho_factor(K, lower=True, check_finite=True)
         except (np.linalg.LinAlgError, ValueError):
@@ -436,7 +452,9 @@ class Model:
 
     def rescale(self, X, y, w):
         """Multiply all variances by the factor that maximises the evidence,
-        within their bounds."""
+        within their bounds. Not with given noise, which stays as it is."""
+        if w[2] is not None:
+            return self
         with np.errstate(all='ignore'):
             solved = self.solve(X, y, w, [dict(free_a=True, free_u=True) for _ in self.terms])
         if solved is not None and y @ solved[1] > 0:
@@ -463,6 +481,8 @@ class Model:
             W = np.tril(inv) + np.tril(inv, -1).T - np.outer(alpha, alpha)
             nll = 0.5 * y @ alpha + np.log(np.diag(chol[0])).sum() + 0.5 * n * np.log(2 * np.pi)
             diag = np.diag(W)
+            if w[2] is not None:        # the jitter of covariance() changes with the terms and the constant
+                W = W + JITTER * np.diag(diag)
             d = [t.grad(W, c) for t, c in zip(self.terms, cache)]
             grad = np.zeros(len(p))
             for q, (arr, idx, _, tag, i, j) in enumerate(slots):
@@ -478,6 +498,8 @@ class Model:
                     grad[q] = np.exp(2 * self.hyp[2]) * (diag @ w[0])
                 elif tag == 'relative':
                     grad[q] = np.exp(2 * self.hyp[3]) * (diag @ w[1])
+                elif tag == 'factor':
+                    grad[q] = np.exp(2 * self.hyp[1]) * (diag @ w[2])
                 else:           # a parameter of a symbolic node, from differences of a(x) and the hole inputs
                     t, v, eps = self.terms[i], arr[idx], 1e-6 * max(1.0, abs(arr[idx]))
                     arr[idx] = v + eps
@@ -531,8 +553,8 @@ class Model:
         and leaves out the cost of the exponents, for models that have not
         been through snap; a quick fit has BIC in its score as well. Without
         w the relative noise follows y (see search)."""
-        w = w or (None, y ** 2)
-        slots = self.slots()
+        w = w or (None, y ** 2, None)
+        slots = self.slots(w[2] is not None)
         cache = [dict(free_a=free(t.factors), free_u=free(t.feats or [])) for t in self.terms]
         bounds = [s[2] for s in slots]
         p0 = np.clip([s[0][s[1]] for s in slots], [b[0] for b in bounds], [b[1] for b in bounds])
@@ -540,7 +562,7 @@ class Model:
         for _ in range(restarts):
             p = p0.copy()
             for q, s in enumerate(slots):
-                if s[3] != 'th':
+                if s[3] not in ('th', 'factor'):
                     p[q] = (rng.uniform(-3, -1) if s[3] in ('noise', 'outside', 'relative')
                             else rng.uniform(-1.5, 1.5))
             starts.append(np.clip(p, [b[0] for b in bounds], [b[1] for b in bounds]))
@@ -565,10 +587,10 @@ class Model:
 
     def condition(self, X, y, w=None):
         """Store what predict and text need."""
-        w = w or (None, y ** 2)
+        w = w or (None, y ** 2, None)
         self.X = X
         K = sum((t.K(X, X, X) for t in self.terms), np.full((len(X), len(X)), np.exp(2 * self.hyp[0])))
-        self.alpha = np.linalg.solve(K + np.diag(self.noise(len(y), w)), y)
+        self.alpha = np.linalg.solve(self.covariance(K, w), y)
         return self
 
     def predict(self, Xs):
@@ -1283,13 +1305,14 @@ def _full(args):
     return snap(model.fit(X, y, w, maxiter=300), X, y, w)
 
 
-def transforms(y, y_scale):
+def transforms(y, y_scale, noise=None):
     """The target of each function around the expression (None: no function),
     in units of its spread, with the variance there of noise outside the
-    function (with mean 1) and of noise of 100% of the target, so that the
-    relative noise is in units of the target. Also the functions that apply,
-    as (name, offset, warp_args)."""
-    targets, outer = {None: (y, (None, y ** 2))}, []
+    function (with mean 1), of noise of 100% of the target, so that the
+    relative noise is in units of the target, and of the noise that is given
+    for each target, or None. Also the functions that apply, as (name,
+    offset, warp_args)."""
+    targets, outer = {None: (y, (None, y ** 2, None if noise is None else noise ** 2 * np.ones(len(y))))}, []
     for name in CFG['outer']:
         warped = warp(name, y * y_scale)
         if warped is not None:
@@ -1297,14 +1320,15 @@ def transforms(y, y_scale):
             w = np.exp(2 * (jac - jac.max()))
             with np.errstate(divide='ignore'):
                 rel = np.exp(2 * (np.log(np.abs(y * y_scale)) + jac)) / z.var()
-            targets[name] = (z / z.std(), (w / w.mean(), rel))
+                given = None if noise is None else np.exp(2 * (np.log(noise * y_scale) + jac)) / z.var()
+            targets[name] = (z / z.std(), (w / w.mean(), rel, given))
             outer.append((name, jac.sum() + len(y) * np.log(y_scale / z.std()) - CFG['node_cost'],
                           (z.std(), c)))
     return targets, outer
 
 
 def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
-           max_steps=40, workers=4, seed=0, verbose=True, keep=5, model=None, **cfg):
+           max_steps=40, workers=4, seed=0, verbose=True, keep=5, model=None, noise=None, **cfg):
     """Beam search from a single hole. Each step refines the `beam` best
     models and the best model of each function around the expression, until
     all of these have been refined or none of them has improved for `patience`
@@ -1318,14 +1342,19 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     the end the models near the best are also tried with each rounded
     parameter at its other simple values (see roundings). y should be scaled to unit variance, with
     y_scale the factor that gives it its units back. `model` is the class of
-    the models, Model if not given. cfg replaces entries of CFG."""
+    the models, Model if not given. `noise` is the standard deviation of the
+    noise of each target, in the units of y, if it is known: the models then
+    have this noise times one fitted factor, in place of noise levels of
+    their own. cfg replaces entries of CFG."""
     CFG.update(cfg)
     rng = np.random.default_rng(seed)
     t0 = time.time()
     d = X.shape[1]
-    targets, outer = transforms(y, y_scale)
+    targets, outer = transforms(y, y_scale, noise)
     root = (model or Model)([Term(feats=[var(j) for j in range(d)])])
     root.y_scale = y_scale
+    if noise is not None:
+        root.hyp[1] = 0.0
     root.fit(X, *targets[None], restarts=6, rng=rng)
     seen = {root.key(): root}          # structure key -> fitted model
     tried, expanded, listed, n_quick = {root.key()}, set(), set(), {}

@@ -174,6 +174,8 @@ class LocalModel(Model):
                     grad[q] = np.exp(2 * self.hyp[2]) * (diag @ w[0])
                 elif tag == 'relative':
                     grad[q] = np.exp(2 * self.hyp[3]) * (diag @ w[1])
+                elif tag == 'factor':
+                    grad[q] = np.exp(2 * self.hyp[1]) * (diag @ w[2])
                 else:           # a parameter of a symbolic node, from differences of a(x) and the hole inputs
                     t, v, eps = self.terms[i], arr[idx], 1e-6 * max(1.0, abs(arr[idx]))
                     arr[idx] = v + eps
@@ -194,7 +196,7 @@ class LocalModel(Model):
         return super().fit(X, y, w, **kw)
 
     def condition(self, X, y, w=None):
-        w = w or (None, y ** 2)
+        w = w or (None, y ** 2, None)
         self.X, self.alpha = X, self.solve(X, y, w)[1]
         return self
 
