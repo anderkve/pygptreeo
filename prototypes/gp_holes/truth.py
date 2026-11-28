@@ -28,7 +28,7 @@ import copy
 
 import numpy as np
 
-from gpholes import Model, Term, library, nice, pairings, transforms, var, warp
+from gpholes import Model, Node, Term, library, nice, pairings, transforms, var, warp
 
 C = 299792458.0
 FORMS = {
@@ -172,8 +172,8 @@ class Build:
 
     def sin(self, u, b, a=0.0, p=1):
         n = self.lib(u, ('sin',))
-        n.th[:] = a, b * n.scale, p
-        return n
+        n.th[:] = a, b * n.scale
+        return n if p == 1 else Node('pow', [n], [p], [False])
 
     def cos(self, u, b, p=1):
         return self.sin(u, b, np.pi / 2, p)

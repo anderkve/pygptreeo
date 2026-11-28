@@ -35,12 +35,12 @@ CFG = dict(
 NICE = {
     'mono': [np.array([-3, -2, -1, -0.5, 0.5, 1, 2, 3])],
     'lin': [np.array([-2, -1, -0.5, 0.5, 1, 2])],
-    'sin': [np.array([0, np.pi / 2]), None, np.array([1.0, 2.0, 3.0, 4.0])],
+    'sin': [np.array([0, np.pi / 2]), None],
     'aff': [np.array([-2, -1, -0.5, 0.5, 1, 2]), np.array([-2, -1, -0.5, 0.5, 2])],
 }
 BOUNDS = {
     'mono': [(-4, 4)], 'lin': [(-50, 50)], 'exp': [(-50, 50)],
-    'aff': [(-50, 50), (-4, 4)], 'sin': [(-2, 2), (1e-3, 100), (1, 4)], 'log': [],
+    'aff': [(-50, 50), (-4, 4)], 'sin': [(-2, 2), (1e-3, 100)], 'log': [],
     'poly': [(-50, 50)] * 8,
 }
 EXPONENT = {'pow': 0, 'mono': 0, 'aff': 1}      # which parameter of a node is an exponent
@@ -151,8 +151,8 @@ class Node:
             return np.exp(th[0] / self.scale * u)
         if k == 'aff':
             return (1 + th[0] / self.scale * u) ** th[1]
-        if k == 'sin':             # with an integer power, which is not fitted
-            return np.sin(th[0] + th[1] / self.scale * u) ** int(th[2])
+        if k == 'sin':
+            return np.sin(th[0] + th[1] / self.scale * u)
         if k == 'log':
             return np.log(u)
         if k == 'logabs':
@@ -206,12 +206,11 @@ class Node:
         if k == 'aff':
             return f"(1 + {times(p[0])})" + ('' if p[1] == '1' else f"^{p[1]}")
         if k == 'sin':
-            power = '' if p[2] == '1' else f"^{p[2]}"
             if p[0] == '0':
-                return f"sin({times(p[1])}){power}"
+                return f"sin({times(p[1])})"
             if p[0] == num(np.pi / 2):
-                return f"cos({times(p[1])}){power}"
-            return f"sin({p[0]} + {times(p[1])}){power}"
+                return f"cos({times(p[1])})"
+            return f"sin({p[0]} + {times(p[1])})"
         if k == 'log':
             return f"log({u})"
         if k == 'logabs':
@@ -653,15 +652,14 @@ def size_of(v):
     return np.median(np.abs(v)) or np.abs(v).max()
 
 
-def sine(f, X, k, phase=0.0, power=1):
-    """A sine of the feature f with k periods over the data, to an integer
-    power. It has to show at least 0.4 of a period over the data, and at most
-    60: half a period for an angle from 0 to pi, whose points do not reach
-    the ends."""
+def sine(f, X, k, phase=0.0):
+    """A sine of the feature f with k periods over the data. It has to show
+    at least 0.4 of a period over the data, and at most 60: half a period for
+    an angle from 0 to pi, whose points do not reach the ends."""
     u = f(X)
     size, span = size_of(u), np.ptp(u)
-    return Node('sin', [f], [phase, 2 * np.pi * k * size / span, power], [True, True, False], scale=size,
-                bounds=[(-2, 2), (0.8 * np.pi * size / span, 120 * np.pi * size / span), (1, 4)])
+    return Node('sin', [f], [phase, 2 * np.pi * k * size / span], scale=size,
+                bounds=[(-2, 2), (0.8 * np.pi * size / span, 120 * np.pi * size / span)])
 
 
 def library(f, X):
@@ -682,8 +680,26 @@ def library(f, X):
         # Polynomials of degree 2 to 4 with constant term 1.
         out += [Node('poly', [g], [c] + [0.0] * (deg - 1), scale=top)
                 for deg in (2, 3, 4) for c in (-0.5, 0.5)]
-    out += [sine(f, X, k) for k in (0.5, 1, 2, 4)] + [sine(f, X, k, power=2) for k in (0.5, 1, 2)]
-    return [n for n in out if n.kind in CFG['library']]
+    out += [sine(f, X, k) for k in (0.5, 1, 2, 4)]
+    out = [n for n in out if n.kind in CFG['library']]
+    if 'sin' in CFG['library']:         # squared sines; other powers come by the rule 'power' (see powers)
+        out += [Node('pow', [sine(f, X, k)], [2.0], [False]) for k in (0.5, 1, 2)]
+    return out
+
+
+def powers(f, X):
+    """Other powers of a factor that is a sine or a logarithm, or a power of
+    one: with a fitted exponent where the function is positive over the data,
+    else the integer powers next to its own."""
+    base, p = (f.kids[0], f.th[0]) if f.kind == 'pow' else (f, 1.0)
+    if base.kind not in ('sin', 'log', 'logabs') or (f.kind == 'pow' and f.free[0]):
+        return []
+    with np.errstate(all='ignore'):
+        positive = (base(X) > 0).all()
+    if positive:
+        return [Node('pow', [base], [q]) for q in ((2.0, -1.0) if p == 1 else (p,))]
+    return [base if q == 1 else Node('pow', [base], [q], [False])
+            for q in (p - 2, p - 1, p + 1, p + 2) if q != 0 and abs(q) <= CFG['max_power']]
 
 
 def pairings(a, b, X):
@@ -735,11 +751,10 @@ def moves(model, X, outer=(), every=True):
                 new = copy.deepcopy(t)
                 del new.factors[j]
                 emit('drop factor', i, [new])
-        # A sine to another of its powers.
         for j, f in enumerate(t.factors):
-            for power in NICE['sin'][2][NICE['sin'][2] != f.th[2]] if f.kind == 'sin' else ():
+            for g in powers(f, X):
                 new = copy.deepcopy(t)
-                new.factors[j].th[2] = power
+                new.factors[j] = g
                 emit('power', i, [new])
         if t.feats is None:
             continue
@@ -769,7 +784,7 @@ def moves(model, X, outer=(), every=True):
                 if every or f.kind in ('log', 'logabs', 'poly'):
                     emit('factor', i, [new])
                 if q == 1 and f.kind != 'pow' and every:    # ... or that function times a power
-                    for p in (n for n in lib if n.kind == 'pow'):
+                    for p in (n for n in lib if n.kind == 'pow' and n.kids[0] is t.feats[j]):
                         both = copy.deepcopy(new)
                         both.factors.append(p)
                         emit('factor', i, [both])
