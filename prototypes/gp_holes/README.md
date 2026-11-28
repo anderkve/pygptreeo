@@ -67,14 +67,15 @@ functions of one input:
 | peel (`q = 1`) | `w·φ(u) + H(u)` |
 | merge | `H(…, v, …)` with `v = uj·uk^p` or `v = uj + c·uk` in place of `uj, uk` |
 | change input | the same with `v` in place of only one of the two, or `log(uj)` in place of a positive `uj` |
+| power | for a sine or a logarithm in a term: that function to another power, the integer powers next to its own and, where it is positive over the data, a fitted exponent |
 | drop input, drop factor, drop term | the model without it |
 | add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
 | look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |
 | outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m` |
 
-The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p` and `sin(a + b·u)`,
-with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
+The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p`, `sin(a + b·u)` and
+`sin(a + b·u)²`, with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
 `log(u)` are replaced by the powers 1, 2, 3, −1 and −2 and by `log|u|`. A sine must show at
 least 0.4 of a period over the data. A polynomial `1 + c1·v + … + ck·v^k` with
 `k` from 2 to 4 can be added (`'poly'` in `CFG['library']`); it is not in the
@@ -156,7 +157,8 @@ model that scores less than 3 below it (`CFG['within']`, odds of about 20 to
 better one is the same function written in another way, and is left out.
 At the end of the search each of these models is also tried with every
 rounded exponent, coefficient or phase at the next simple value on either
-side, and so on while the score stays within 3 of the best.
+side, and so on while the score stays within 3 of the best. If one of these
+becomes the best model, the search goes on from it.
 
 ## Results
 

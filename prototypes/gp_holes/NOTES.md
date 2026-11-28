@@ -77,11 +77,13 @@ noise given; `truth.py` has the formulas of the third sample now):
   and i.32.17 (by 200 to 240), both seeds, each with a pole inside the data;
   i.16.6, seed 0 (37); iii.14.14, seed 0 (3). In seed 1 of i.16.6 the result
   passes as right and is 22 below the formula.
-- *The formula cannot be fitted as the rules write it.* bonus.1 has
-  `sin⁴(θ/2)`, which the rules write as `(3 − 4·cos θ + cos 2θ)/8`. With θ
+- *The formula could not be fitted as the rules wrote it.* bonus.1 has
+  `sin⁴(θ/2)`, which the rules wrote as `(3 − 4·cos θ + cos 2θ)/8`. With θ
   down to 0.24 the sum is 5e-7 of its terms, and neither the jitter nor the
-  floor of the noise leaves the weights that precision. A power of a sine is
-  not in the library.
+  floor of the noise leaves the weights that precision. With the rule
+  "power" (below) the formula has a score of 1670 and is found in seed 0,
+  from `sin(b·θ)²` in the library by a step to the fourth power; in seed 1
+  the search ends 43 below it, at a long expression that passes as right.
 - *Out of reach.* i.30.3 (`sin²(n·θ/2)` with `n` up to 1000, on 100 points),
   bonus.13 (one over the root of a sum), iii.15.12 (rounding errors in the
   targets), and iii.14.14, seed 1 (targets over 42 decades).
@@ -93,6 +95,19 @@ points span a little less, so `cos θ` was outside the bounds (the fits ended
 at a frequency of 1.04). The limit is 0.4 of a period now. On 13 of the
 check runs nothing changes with it. `results/baseline_missed_given.txt` is
 from before this change.
+
+**Powers of a function** (the rule "power", README "Rewrite rules"). A sine
+or a logarithm in a term can be raised to a power: by integer steps, and
+with a fitted exponent where the function is positive over the data. A
+first version had only the fitted exponent there, and its short fit did not
+get from 2 to 4 for bonus.1. The steps reach as far as the bounds of an
+exponent, 4 with `max_power` 3; how far the simple exponents and the bounds
+should go is open. On 17 of the check runs (`results/baseline_power.txt`)
+14 are right against 13, with 13% more fits: I.50.26 comes out as
+`x1·x4·cos(x2·x3)² + x1·cos(x2·x3)`, 5 to 7 higher in score, and bonus.20,
+seed 0, as a long expression that passes as right. The search also goes on
+from a rounding that has become the best model; before, it stopped there,
+and a term too many could stay (I.50.26 with the noise given).
 
 What to do next is in "Where to take it" below.
 
