@@ -80,33 +80,36 @@ library by default.
 
 ## Score
 
-The log evidence at the fitted parameters, minus `½ log n` per parameter (BIC),
-minus 3 per symbolic function, minus 10 per exponent that is not a simple
-number (`NICE` in `gpholes.py`). Fitted exponents, coefficients of merged
-inputs and phases are rounded to simple values where that raises the score.
+The log evidence at the fitted parameters, minus a cost for each fitted
+parameter, minus 3 for each symbolic function and for each term, minus
+`log 100` for each exponent that is not a simple number (`NICE` in
+`gpholes.py`): prior odds of 100 to 1 that an exponent is simple
+(`CFG['simple_odds']`). Fitted exponents, coefficients of merged inputs and
+phases are rounded to simple values where that raises the score.
 
-**The cost of a parameter from the data** (`CFG['costs'] = 'curvature'`; the
-default is `'bic'`). The cost of a fitted parameter is then the logarithm of
-the range that its prior allows over the width that the data leave it,
-`√(2π/H)` with `H` the second derivative of the negative log evidence in
-that parameter. The range is that of the bounds, for a log variance, a log
-length scale, an exponent or a phase. A rate, a frequency or a coefficient
-inside a function has no range and costs `log(|θ|/√(12/H)) + log 2`
-(Bartlett et al., arXiv:2211.11461). A parameter that the data do not narrow
-costs nothing, so each term costs 3, as a function does. A free exponent
-costs `log 100` more, for prior odds of 100 to 1 that an exponent is a
-simple number (`CFG['simple_odds']`), in place of the 10. The short fits
-keep BIC.
+**The cost of a parameter** is the logarithm of the range that its prior
+allows over the width that the data leave it, `√(2π/H)` with `H` the second
+derivative of the negative log evidence in that parameter. The range is that
+of the bounds, for a log variance, a log length scale, an exponent or a
+phase. A rate, a frequency or a coefficient inside a function has no range
+and costs `log(|θ|/√(12/H)) + log 2` (Bartlett et al., arXiv:2211.11461). A
+parameter that the data do not narrow costs nothing, which is why a term has
+a cost. At 100 points and 1% noise a free exponent costs 6 to 8 before the
+odds, a rate or a frequency 4 to 8, the weight of a term 1.8, and the
+amplitude or a length scale of a hole 3.3 to 3.9. The short fits have
+`½ log n` for each parameter in its place.
 
-At 100 points and 1% noise a free exponent costs 6 to 8 before these odds, a
-rate or a frequency 4 to 8, the weight of a term 1.8, and the amplitude or a
-length scale of a hole 3.3 to 3.9, where BIC has 2.3 for each. On the 41
-check runs the counts are those of BIC: 33 of 37 right, one result with a
-hole, 0.3% more fits (`results/baseline_curvature.txt`). The results are the
-same formulas but for the notation in all runs but three: in II.11.28, seed
-2, and SRSD ii.13.34, forms that score within 1 of each other change places,
-and the wrong result of bonus.20 has one more term. Without the cost of a
-term, 4 of 13 results had a hole or a term too many.
+**With `CFG['costs'] = 'bic'`** the score is as it was before: `½ log n` per
+parameter (BIC), 3 per function, 10 per exponent that is not simple, and no
+cost for a term. The results in this README are from that score, but those
+of `results/baseline_check.txt`: the 41 check runs with the present score,
+33 of 37 right and one result with a hole, as with BIC
+(`results/baseline_check_bic.txt`, from before the other roundings were
+tried). The results are the same formulas but for the notation in all runs
+but three: in II.11.28, seed 2, and SRSD ii.13.34, forms that score within 1
+of each other change places, and the wrong result of bonus.20 has one more
+term. Without the cost of a term, 4 of 13 results had a hole or a term too
+many.
 
 Every model has noise of the same size at every point and noise in
 proportion to the target, of at most 30%, whose variance at a point is in
@@ -625,7 +628,7 @@ out).
 
 These runs are from before the text of an expression and `snap` were
 corrected. With the corrections `'off'` has the same 33 and 117,088 fits
-(`results/baseline_check.txt`).
+(`results/baseline_check_bic.txt`).
 
 - With `'replace'` the searches need 22% of the fits and with `'first'` 29%.
   The 4 empirical laws come out the same in every mode.
@@ -902,7 +905,7 @@ each set above, from the search as it was then.
 `run_baseline.py` judges each alternative as it judges the result, and counts
 the runs in which the result or one of its alternatives is right, also for
 other distances from the best score than 3. On the 41 check runs
-(`results/baseline_check.txt`) and on the 32 runs of the 15 targets that had
+(`results/baseline_check_bic.txt`) and on the 32 runs of the 15 targets that had
 a wrong result in the full pass (`results/baseline_missed.txt`):
 
 | Kept if within | Check runs, right of 37 | Models kept | The 32 runs, right | Models kept |

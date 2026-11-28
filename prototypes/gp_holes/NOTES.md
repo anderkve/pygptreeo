@@ -42,7 +42,7 @@ the two corrections of that day: 168 searches in 78 minutes on 4 cores. Right
 are 46 of 51 on the benchmark and 25, 22 and 20 of 30 on the three SRSD
 samples, and 7 of the 9 empirical laws are found (README, "All the sets with
 the search as it is"). Its 41 check runs are those of
-`results/baseline_check.txt` to the last fit. The tables of the README
+`results/baseline_check_bic.txt` to the last fit. The tables of the README
 before "A faster search" are from the search as it was then. The docs set
 needs PySR, for its selection of inputs, and is not in this pass.
 
@@ -54,9 +54,16 @@ runs of the targets with a wrong result in the full pass, with their
 alternatives; the full pass itself has not been run with them. At the end
 of a search the models near the best are also tried with the other simple
 values of their rounded parameters, which brings in the formula of II.11.28.
-Only 13 of the check runs have been run with this
-(`results/baseline_rounded.txt`): `baseline_check`, `baseline_missed` and
-`baseline_full` are from before.
+
+**The score.** The cost of a fitted parameter is measured from the curvature
+of the evidence (`CFG['costs'] = 'curvature'`, the default since 28
+November; README, "Score"), each term costs 3 as a function does, and a
+free exponent costs `log 100` in place of 10. `'bic'` gives the score as it
+was. `results/baseline_check.txt` is with the present score, the
+alternatives and the other roundings. `baseline_check_bic`,
+`baseline_missed` and `baseline_full` are with BIC and from before the
+other roundings, and so is every other result of the README; the full pass
+has not been run with the present score.
 
 What to do next is in "Where to take it" below.
 
@@ -146,11 +153,10 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. Whether the costs from the curvature of the evidence become the default
-   (`CFG['costs']`, README "Score"): on the check runs their results are
-   those of BIC. Then the full pass once more, with them, the alternatives
-   and the other roundings, as the reference. The test in closed form for a
-   linear term is left out: it can save a quarter of a run at most ("From
+1. The full pass once more, as the reference: with the costs from the
+   curvature of the evidence, the alternatives and the other roundings. On
+   the check runs the results are those of BIC. The test in closed form for
+   a linear term is left out: it can save a quarter of a run at most ("From
    the literature").
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
