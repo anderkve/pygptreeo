@@ -604,14 +604,21 @@ Also:
   as before) and 1177 (bonus.20), with relative noise of 1.0%, and those of
   ii.35.21 and bonus.20 score above the results of the search. But on 13 of
   the check runs the search does worse: 8 right against 9, 20% more fits,
-  and bonus.20 is still not found. In SRSD i.39.11 the candidate
-  `(1 + c/x1)^p·x2·H(x3) + x2·H(x3)` of the second step has a full fit of
-  553, against 305 for the best of the other 94, but its short fit is 278
-  and the 15th of them, so it gets no full fit; with the floor as it is the
-  short fit is 299 and the 3rd. The models before it have relative noise of
-  20 to 30%, and 20 iterations do not bring a candidate out of that. So the
-  floor can go only once the short fits rank such candidates; see also
-  "Relative noise" above.
+  and bonus.20 is still not found. In the second step of the search on SRSD
+  i.39.11 the candidate `(1 + c/x1)^p·x2·H(x3) + x2·H(x3)` has a full fit of
+  553, against about 300 for all but a few of the 519 structures. With the
+  floor as it is, its short fit is the 5th best and it gets a full fit.
+  With the floor lowered its short fit does not move from its start: the
+  first line search meets a covariance matrix that cannot be factorised, for
+  which the evidence is returned as a large number with no gradient, and
+  L-BFGS gives up. It is then the 32nd, and none of the few structures that
+  lead to the formula gets a full fit. A jitter in proportion to the
+  variance of the model at each point (1e-8 of it) lets the fit run, but it
+  then ends at relative noise of 30% and a score of 225. So there are two
+  optima, misfit taken as noise and the right factor with noise of 1%, and
+  which one a fit reaches depends on details of the numerics. Even where it
+  works, the evidence of that candidate is 370 after the 20 iterations of
+  the short fit and 552 after 32. `plot_noise_floor.py` draws this.
 - **A constant is always added** to the expression, also inside an outer
   function. It comes out small but not zero, e.g. `1/(1/d1 + n/d2 + 0.048)`.
 - **Few points.** Below about 15 points the score (BIC for the parameters)

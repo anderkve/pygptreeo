@@ -34,6 +34,8 @@ need pygptreeo and scikit-learn as well.
   many more points. `run_scaling.py` runs these on the benchmark.
 - `make_plots.py`: figures of the results, drawn into `plots/` from the logs
   of the runs in `results/` (needs matplotlib).
+- `plot_noise_floor.py`: figures on the floor of the noise and on the short
+  fits of a search, for NOTES.md, "Targets over many decades".
 
 ```bash
 python run_benchmark.py --seeds 3            # all targets
