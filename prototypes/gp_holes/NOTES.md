@@ -77,6 +77,26 @@ noise given; `truth.py` has the formulas of the third sample now):
   and i.32.17 (by 200 to 240), both seeds, each with a pole inside the data;
   i.16.6, seed 0 (37); iii.14.14, seed 0 (3). In seed 1 of i.16.6 the result
   passes as right and is 22 below the formula.
+  *The two with a pole, looked at since.* In both, half of the points lie
+  on each side of the pole and one point holds 97 to 100% of the sum of
+  squares of the targets. ii.11.3 is found in both seeds now, as
+  `1/(x3·(x4² − x5²)/(x1·x2))`: the reciprocal is an outer function for
+  targets of both signs as well, and under it the pole is a zero. As
+  `(1 + c·v)^−1` it could not be written: `c` is bounded at 50 in units of
+  the largest `v`, and with `v = (x5/x4)²` up to 4760 and the pole at 1 the
+  right `c` is 95 times that (the formula scores 1387 with `c` held and 194
+  with `c` fitted). The bound is as it was: a fit cannot move a pole across
+  a point, so a wider bound alone finds nothing. i.32.17 is not found. Its
+  targets are positive and the search takes the logarithm, where the
+  formula needs `−2·log|1 − (x4/x3)²|`. The look inside proposes
+  `log|sum|` of a sum that changes sign now, for a hole of one input, and
+  for the model `exp(H(x4/x3) + log(x2) + log|x1|)` it gives exactly that,
+  at scores of 1197 and 1052, above the formula as `truth.py` writes it
+  (1046 and 980). But the search does not come to that model: where it has
+  `H(x4/x3)`, another term of the same input stands beside it
+  (`13.9·(1 + 0.0107·(x4/x3)²)^−1` in seed 1, a second hole times `log|x1|`
+  in seed 0), so the hole alone is not the logarithm. A look inside the
+  hole together with the terms of the same input beside it would see it.
 - *The formula could not be fitted as the rules wrote it.* bonus.1 has
   `sin⁴(θ/2)`, which the rules wrote as `(3 − 4·cos θ + cos 2θ)/8`. With θ
   down to 0.24 the sum is 5e-7 of its terms, and neither the jitter nor the

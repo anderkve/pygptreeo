@@ -1,67 +1,67 @@
 
 benchmark toy:  x2*sin(2*x1) + 0.5*x3^2   [100 points, 3 inputs]
   seed 0: 1*sin(2*x1)*x2 + 0.499*x3^2 + 0.00207
-          score 283.0, holes 0, RIGHT; in: rms 0.0016, relative 0.0013; out: rms 0.0028, relative 0.0013; 5 steps, 4076 fits, 51 s
+          score 283.0, holes 0, RIGHT; in: rms 0.0016, relative 0.0013; out: rms 0.0028, relative 0.0013; 5 steps, 4086 fits, 44 s
           alternative -2.3: x3^2*H(x1) + 1*sin(2*x1)*x2 + 0.00227
           alternative -2.4: sin(2*x1)*x2*H(x3) + 0.499*x3^2 + 0.00214
           right formula +0.1: 1*x2*sin(2*x1) + 0.499*x3^2 + 0.00195
 
 benchmark I.14.3:  x1*x2*x3   [100 points, 3 inputs]
   seed 0: 1*x3*x1*x2 + 0.000998
-          score 300.5, holes 0, RIGHT; in: rms 0.0006, relative 0.00036; out: rms 0.001, relative 0.00037; 3 steps, 1968 fits, 41 s
+          score 300.5, holes 0, RIGHT; in: rms 0.0006, relative 0.00036; out: rms 0.001, relative 0.00037; 3 steps, 1973 fits, 17 s
           alternative -2.2, RIGHT: 1*(x1*x2)*exp(-0.00113*x3)*x3 - 0.00816
           right formula -1.1: 1*x1*x2*x3 + 0.00185
 
 benchmark I.6.2:  exp(-(x1/x2)^2/2)/(sqrt(2*pi)*x2)   [100 points, 2 inputs]
   seed 0: 0.399*(1/x2)*exp(-0.5*(x1/x2)^2) - 2.45e-06
-          score 272.2, holes 0, RIGHT; in: rms 0.0015, relative 0.00056; out: rms 0.0016, relative 0.00057; 3 steps, 2215 fits, 45 s
+          score 272.2, holes 0, RIGHT; in: rms 0.0015, relative 0.00056; out: rms 0.0016, relative 0.00057; 3 steps, 2223 fits, 19 s
           right formula -0.8: 0.399*exp(-0.5*(x1/x2)^2)*(1/x2) - 1.74e-06
 
 benchmark I.37.4:  x1 + x2 + 2*sqrt(x1*x2)*cos(x3)   [100 points, 3 inputs]
   seed 0: 2*cos(1*x3)*x1^0.5*x2^0.5 + 1*(x1 + x2) - 0.000466
-          score 279.3, holes 0, RIGHT; in: rms 0.0025, relative 0.0021; out: rms 0.0044, relative 0.0017; 5 steps, 4621 fits, 93 s
+          score 279.3, holes 0, RIGHT; in: rms 0.0025, relative 0.0021; out: rms 0.0044, relative 0.0017; 5 steps, 4634 fits, 46 s
           right formula +0.0: 1*(x1 + x2) + 2*(x1*x2)^0.5*cos(1*x3) - 0.000469
   seed 1: 2*cos(1*x3)*(x1*x2)^0.5 + 1*(x1 + x2) - 0.00021
-          score 279.5, holes 0, RIGHT; in: rms 0.00046, relative 0.0003; out: rms 0.00063, relative 0.0002; 5 steps, 3697 fits, 153 s
+          score 279.5, holes 0, RIGHT; in: rms 0.00046, relative 0.0003; out: rms 0.00063, relative 0.0002; 5 steps, 3707 fits, 38 s
           right formula -0.1: 1*(x1 + x2) + 2*(x1*x2)^0.5*cos(1*x3) - 0.000209
 
 benchmark I.50.26:  x1*(cos(x2*x3) + x4*cos(x2*x3)^2)   [100 points, 4 inputs]
   seed 0: 0.999*x1*x4*cos(1*(x2*x3))^2 + 0.997*x1*cos(1*(x2*x3)) + 0.000785
-          score 246.3, holes 0, RIGHT; in: rms 0.0025, relative 0.0023; out: rms 0.0028, relative 0.0022; 6 steps, 5569 fits, 192 s
+          score 246.3, holes 0, RIGHT; in: rms 0.0025, relative 0.0023; out: rms 0.0028, relative 0.0022; 6 steps, 5585 fits, 50 s
           alternative -1.7: 0.999*x1*x4*cos(1*(x2*x3))^2 + x1*cos(1*(x2*x3))*H(x2) + 0.00126
           alternative -2.9: x1*x4*cos(1*(x2*x3))^2*H(x2) + 0.996*x1*cos(1*(x2*x3)) + 0.00109
           right formula +0.0: 0.997*x1*cos(1*(x2*x3)) + 0.999*x1*x4*cos(1*(x2*x3))^2 + 0.000784
   seed 1: 1*x1*x4*cos(1*(x2*x3))^2 + 0.998*x1*cos(1*(x2*x3)) + 0.000256
-          score 262.9, holes 0, RIGHT; in: rms 0.0029, relative 0.0025; out: rms 0.003, relative 0.0018; 5 steps, 5050 fits, 123 s
+          score 262.9, holes 0, RIGHT; in: rms 0.0029, relative 0.0025; out: rms 0.003, relative 0.0018; 5 steps, 5063 fits, 50 s
           alternative -1.7: 1*x1*x4*cos(1*(x2*x3))^2 + x1*cos(1*(x2*x3))*H(x3) + 0.000397
           right formula +0.0: 0.998*x1*cos(1*(x2*x3)) + 1*x1*x4*cos(1*(x2*x3))^2 + 0.000255
 
 benchmark I.10.7:  x1/sqrt(1 - x2^2/x3^2)   [100 points, 3 inputs]
   seed 0: 1*x1*(1 - 1*(x2/x3)^2)^-0.5 - 0.000168
-          score 297.4, holes 0, RIGHT; in: rms 0.00037, relative 0.00015; out: rms 0.00047, relative 0.00014; 4 steps, 3120 fits, 30 s
+          score 297.4, holes 0, RIGHT; in: rms 0.00037, relative 0.00015; out: rms 0.00047, relative 0.00014; 4 steps, 3128 fits, 28 s
           right formula +0.0: 1*x1*(1 - 1*(x2/x3)^2)^-0.5 - 0.000168
 
 benchmark I.30.5:  arcsin(x1/(x2*x3))   [100 points, 3 inputs]
   seed 0: 1/(1.01*(1/x1)*x3*x2 - 0.0689)
-          score 292.0, holes 0; in: rms 0.005, relative 0.00071; out: rms 0.29, relative 0.0014; 4 steps, 2733 fits, 48 s
+          score 292.0, holes 0; in: rms 0.005, relative 0.00071; out: rms 0.29, relative 0.0014; 4 steps, 2741 fits, 24 s
           right formula -4.8: H((x1/x2)/x3) + 1.16e-06
 
 benchmark II.11.28:  1 + x1*x2/(1 - x1*x2/3)   [100 points, 2 inputs]
   seed 0: 2.96*(1 - 0.336*(x1*x2))^-1 - 1.96
-          score 269.9, holes 0, RIGHT; in: rms 0.0017, relative 0.00036; out: rms 0.006, relative 0.00028; 2 steps, 1329 fits, 14 s
+          score 269.9, holes 0, RIGHT; in: rms 0.0017, relative 0.00036; out: rms 0.006, relative 0.00028; 2 steps, 1333 fits, 13 s
           alternative -0.2: 4.77*(1 - 0.422*(x1*x2))^-0.5 - 3.77
           alternative -1.0, RIGHT: 2.06*(1 - 0.239*(x1*x2))^-2 - 1.06
           alternative -2.8, RIGHT: 2.97*(1 - 0.335*(x1*x2))^-1*exp(2.23e-06*x1) - 1.97
           right formula -0.0: 2.96*(1 - 0.336*(x1*x2))^-1 - 1.96
   seed 1: 1.25*exp(0.781*(x1*x2)) - 0.251
-          score 293.6, holes 0; in: rms 0.0048, relative 0.00046; out: rms 0.082, relative 0.00056; 2 steps, 1341 fits, 71 s
+          score 293.6, holes 0; in: rms 0.0048, relative 0.00046; out: rms 0.082, relative 0.00056; 2 steps, 1345 fits, 13 s
           alternative -0.4: 1.24*exp(0.783*(x1*x2))*(1 - 0.00108*x2)^-2 - 0.243
           alternative -0.9: 2.14*(1 - 0.233*(x1*x2))^-2 - 1.14
           alternative -2.1, RIGHT: 3.03*(1 - 0.331*(x1*x2))^-1 - 2.04
           alternative -2.2: exp(0.784*(x1*x2))*H(x2) - 0.241
           right formula -2.1: 3.03*(1 - 0.331*(x1*x2))^-1 - 2.04
   seed 2: 2.16*(1 - 0.231*(x1*x2))^-2 - 1.16
-          score 270.7, holes 0; in: rms 0.0029, relative 0.00031; out: rms 0.036, relative 0.00058; 2 steps, 1315 fits, 20 s
+          score 270.7, holes 0; in: rms 0.0029, relative 0.00031; out: rms 0.036, relative 0.00058; 2 steps, 1319 fits, 12 s
           alternative -0.2: 4.88*(1 - 0.415*(x1*x2))^-0.5 - 3.88
           alternative -0.5: 3.06*(1 - 0.328*(x1*x2))^-1 - 2.06
           alternative -1.2: 1.26*exp(0.776*(x1*x2)) - 0.263
@@ -70,23 +70,25 @@ benchmark II.11.28:  1 + x1*x2/(1 - x1*x2/3)   [100 points, 2 inputs]
 
 srsd i.12.4:  q1 * r / (4 * pi * 8.854e-12 * r ** 3)   [100 points, 2 inputs]
   seed 0: 9e+09*(x1/x2^2) + 1.59e+06
-          score 602.7, holes 0, RIGHT; in: rms 0.0017, relative 0.0016; out: rms 0.035, relative 0.0016; 2 steps, 1096 fits, 10 s
+          score 602.7, holes 0, RIGHT; in: rms 0.0017, relative 0.0016; out: rms 0.035, relative 0.0016; 2 steps, 1102 fits, 9 s
           alternative -1.5: (x1/x2^2)*H(x2) + 1.3e+06
           right formula -0.0: 9e+09*x1*(1/x2^2) + 1.59e+06
 
 srsd i.14.4:  1 / 2 * k_spring * x ** 2   [100 points, 2 inputs]
   seed 0: exp(1*log(x1) + 2*log|x2| - 0.691)
-          score 603.5, holes 0, RIGHT; in: rms 0.0043, relative 0.0012; out: rms 0.16, relative 0.0018; 2 steps, 1164 fits, 11 s
+          score 603.5, holes 0, RIGHT; in: rms 0.0043, relative 0.0012; out: rms 0.16, relative 0.0018; 2 steps, 1170 fits, 10 s
           right formula +2.6: exp(1*log(x1) + 2*log|x2| - 0.691)
 
 srsd i.39.11:  1 / (gamma - 1) * pr * V   [100 points, 3 inputs]
-  seed 0: 1/(-0.997*(1/x3)*(1/x2)*(1 - 1*x1) + 9.17e-06)
-          score 567.3, holes 0, RIGHT; in: rms 1.7e+02, relative 0.0032; out: rms 10, relative 0.0033; 4 steps, 4517 fits, 47 s
-          right formula -2.0: 1*x2*x3*(1/x1)*(1 - 1/x1)^-1 + 0.0167
+  seed 0: exp(1*log(x3) + 1*log(x2) - 1*(log|(1 - 1*x1)|) + 6.92e-05)
+          score 570.2, holes 0, RIGHT; in: rms 0.031, relative 0.0026; out: rms 0.012, relative 0.0028; 5 steps, 4456 fits, 39 s
+          alternative -2.6, RIGHT: exp(0.998*log(x3)*exp(0.00102*x1) + 1*log(x2) - 0.998*(log|(1 - 1*x1)|) + 0.000203)
+          alternative -2.9, RIGHT: 1/(-0.997*(1/x3)*(1/x2)*(1 - 1*x1) + 9.17e-06)
+          right formula -4.9: 1*x2*x3*(1/x1)*(1 - 1/x1)^-1 + 0.0167
 
 srsd ii.13.34:  rho_c_0 * v / sqrt(1 - v ** 2 / 2.99792458e8 ** 2)   [100 points, 2 inputs]
   seed 0: 1*(x1*x2)*(1 + 1.73e-25*x2^3)^0.5 + 5.89e+30
-          score 440.1, holes 0, RIGHT; in: rms 0.015, relative 0.00079; out: rms 9.1, relative 0.0018; 4 steps, 1405 fits, 14 s
+          score 440.1, holes 0, RIGHT; in: rms 0.015, relative 0.00079; out: rms 9.1, relative 0.0018; 4 steps, 1412 fits, 13 s
           alternative -0.0, RIGHT: 1*(x1*x2)*(1 + 8.48e-26*x2^3) + 5.45e+30
           alternative -0.0, RIGHT: 1*(x1*x2)*(1 + 4.2e-26*x2^3)^2 + 5.22e+30
           alternative -1.7, RIGHT: 0.998*x1*(1 - 1.22e-17*x2^2)^-0.5*x2 + 1.9e+31
@@ -98,34 +100,34 @@ srsd ii.13.34:  rho_c_0 * v / sqrt(1 - v ** 2 / 2.99792458e8 ** 2)   [100 points
 
 srsd2 bonus.7:  sqrt(8 * pi * 6.67430e-11 * rho / 3 - alpha * 2.99792458e8 ** 2 / d ** 2)   [100 points, 3 inputs]
   seed 0: sqrt(5.6e-10*x1 - 9e+16*(x2/x3^2) + 3.61e-39)
-          score 344.8, holes 0, RIGHT; in: rms 0.0011, relative 0.0015; out: rms 0.0028, relative 0.001; 3 steps, 2838 fits, 26 s
+          score 344.8, holes 0, RIGHT; in: rms 0.0011, relative 0.0015; out: rms 0.0028, relative 0.001; 3 steps, 2839 fits, 24 s
           alternative -1.7: sqrt((x2/x3^2)*H(x1) + 5.6e-10*x1 + 3.59e-39)
           alternative -2.2, RIGHT: sqrt(-9e+16*(x2/x3^2) - 9.27e-12*log(x1)*x1 - 6.64e-39)
           alternative -2.7, RIGHT: sqrt(4.13e-34*log((exp(-2.18e+50*(x2/x3^2)) + 1.36e+24*x1)) + 2.42e-39)
           right formula +0.0: sqrt(5.6e-10*x1 - 9e+16*x2*(1/x3^2) + 3.61e-39)
   seed 1: sqrt(5.6e-10*(x1 - 1.6e+26*(x2/x3^2)) + 2.54e-40)
-          score 364.1, holes 0, RIGHT; in: rms 0.0016, relative 0.0012; out: rms 0.0044, relative 0.0012; 4 steps, 2922 fits, 30 s
+          score 364.1, holes 0, RIGHT; in: rms 0.0016, relative 0.0012; out: rms 0.0044, relative 0.0012; 4 steps, 2923 fits, 28 s
           right formula -5.9: sqrt(5.6e-10*x1 - 8.96e+16*x2*(1/x3^2) + 2.53e-40)
 
 srsd2 bonus.20:  1 / (4 * pi) * 7.2973525693e-3 ** 2 * 6.626e-34 ** 2 / (9.10938356e-31 ** 2 * 2.99792458e8 ** 2) * (omega_0 / omega) ** 2 * (omega_0 / omega + omega / omega_0 - sin(beta) ** 2)   [100 points, 3 inputs]
   seed 0: exp(0.339*cos(2*x3)*(1 + 0.297*log(x1/x2)^2)^-2 + 0.99*(1 + 1.58*log(x1/x2)^2)^0.5 - 66.5*exp(-0.03*log(x1/x2)) - 5.76e-06)
-          score 1099.1, holes 0, RIGHT; in: rms 0.0021, relative 0.0047; out: rms 49, relative 0.0054; 7 steps, 5031 fits, 63 s
+          score 1099.1, holes 0, RIGHT; in: rms 0.0021, relative 0.0047; out: rms 49, relative 0.0054; 7 steps, 5052 fits, 63 s
           right formula -429.7: 2.49e-29*(x1/x2)^3 + 3.43e-29*(x1/x2) - 2.44e-29*(x1/x2)^2*sin(0.998*x3)^2 - 8.28e-30
 
 set        target            right     search      score     by eye no formula    crashed  kept  seconds  result - right formula
-benchmark  toy                   1                                                            1       51  -0.1
-benchmark  I.14.3                1                                                            1       41  +1.1
-benchmark  I.6.2                 1                                                            1       45  +0.8
-benchmark  I.37.4                2                                                            2      123  -0.0, +0.1
-benchmark  I.50.26               2                                                            2      157  -0.0, -0.0
-benchmark  I.10.7                1                                                            1       30  -0.0
-benchmark  I.30.5                                      1                                              48  +4.8*
-benchmark  II.11.28              1                     2                                      2       35  +0.0, +2.1, -0.8
-srsd       i.12.4                1                                                            1       10  +0.0
-srsd       i.14.4                1                                                            1       11  -2.6
-srsd       i.39.11               1                                                            1       47  +2.0
-srsd       ii.13.34              1                                                            1       14  +1.7
-srsd2      bonus.7               2                                                            2       28  -0.0, +5.9
+benchmark  toy                   1                                                            1       44  -0.1
+benchmark  I.14.3                1                                                            1       17  +1.1
+benchmark  I.6.2                 1                                                            1       19  +0.8
+benchmark  I.37.4                2                                                            2       42  -0.0, +0.1
+benchmark  I.50.26               2                                                            2       50  -0.0, -0.0
+benchmark  I.10.7                1                                                            1       28  -0.0
+benchmark  I.30.5                                      1                                              24  +4.8*
+benchmark  II.11.28              1                     2                                      2       12  +0.0, +2.1, -0.8
+srsd       i.12.4                1                                                            1        9  +0.0
+srsd       i.14.4                1                                                            1       10  -2.6
+srsd       i.39.11               1                                                            1       39  +4.9
+srsd       ii.13.34              1                                                            1       13  +1.7
+srsd2      bonus.7               2                                                            2       26  -0.0, +5.9
 srsd2      bonus.20              1                                                            1       63  +429.7
 
-19 runs judged by number: the result is right in 16, and the result or one of its alternatives in 17, with 2.5 models kept on average
+19 runs judged by number: the result is right in 16, and the result or one of its alternatives in 17, with 2.6 models kept on average
