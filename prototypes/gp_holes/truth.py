@@ -1,7 +1,7 @@
 """The right formula of each target as a model that the search can write, and
 its score on a data set.
 
-    python truth.py [--sets benchmark srsd srsd2 empirical docs]
+    python truth.py [--sets benchmark srsd srsd2 srsd3 empirical docs]
 
 checks the formulas against the targets without noise.
 
@@ -107,6 +107,26 @@ FORMS = {
     # sin^2(u) = (1 - cos(2u))/2
     'bonus.20': "T(pw(mul(x1, x2, -1), 3)), T(mul(x1, x2, -1)), T(pw(mul(x1, x2, -1), 2)), "
                 "T(pw(mul(x1, x2, -1), 2), cos(x3, 2))",
+    # The third sample of SRSD.
+    'i.15.3x': ["T(add(x1, mul(x2, x3), -1), aff(x2, -1/C**2, -0.5, 2))",
+                "T(x1, aff(x2, -1/C**2, -0.5, 2)), T(x2, x3, aff(x2, -1/C**2, -0.5, 2))"],
+    'i.16.6': "T(add(x1, x2), aff(mul(x1, x2), 1/C**2, -1))",
+    'i.30.3': "H(x2, x3, factors=[x1])",                        # sin^2(n*theta/2) with n up to 1000
+    'i.32.17': "T(pw(x1, 2), pw(x2, 2), aff(mul(x4, x3, -1), -1, -2, 2))",
+    'i.38.12': ["T(pw(x1, -1), pw(x2, -2))", ('log', "T(log(x1)), T(log(x2))")],
+    'i.48.2': "T(x1, aff(x2, -1/C**2, -0.5, 2))",
+    'ii.4.23': "T(x1, pw(x2, -1))",
+    'ii.6.15b': "T(x1, sin(x2, 2), pw(x3, -3))",                # cos(u)*sin(u) = sin(2u)/2
+    'ii.34.2a': "T(x1, x2, pw(x3, -1))",
+    'ii.38.14': "T(x1, aff(x2, 1, -1))",
+    'iii.4.33': "T(x2)",                                         # hbar*omega/(k*T) is below 0.01 in the data
+    'iii.7.38': "T(x1, x2)",
+    'iii.14.14': "T(x1, exp(mul(mul(x2, x3), x4, -1), 1/1.380649e-23)), T(x1)",
+    # The term in L and r is not visible in the data.
+    'bonus.4': [('square', "T(pw(x1, -1), x2), T(pw(x1, -1), x3)"),
+                ('square', "T(pw(x1, -1), x2), T(pw(x1, -1), x3), T(pw(x1, -2), pw(x4, 2), pw(x5, -2))"),
+                "T(pw(x1, -0.5), pw(add(x2, x3, -1), 0.5))"],
+    'bonus.13': "H(x3, x4, x5, factors=[x2])",                   # 1/sqrt of a sum is out of reach
 }
 
 

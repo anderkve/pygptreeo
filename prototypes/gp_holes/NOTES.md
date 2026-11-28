@@ -65,6 +65,35 @@ alternatives and the other roundings. `baseline_check_bic`,
 other roundings, and so is every other result of the README; the full pass
 has not been run with the present score.
 
+**The wrong results of the SRSD samples, by cause** (28 November, with the
+noise given; `truth.py` has the formulas of the third sample now):
+
+- *The formula with one hole left.* bonus.14, both seeds:
+  `E·cos(θ)·(−r + d³/r²·H(α))`, where the formula has `(α − 1)/(α + 2)`, and
+  the result scores 12 and 2 above it. A hole of one input costs less than a
+  term and a function with a rate. bonus.20, seed 0: a hole for `r − r²/2`,
+  5 below the formula.
+- *The search misses a formula that scores higher.* ii.11.3 (by 500 to 600)
+  and i.32.17 (by 200 to 240), both seeds, each with a pole inside the data;
+  i.16.6, seed 0 (37); iii.14.14, seed 0 (3). In seed 1 of i.16.6 the result
+  passes as right and is 22 below the formula.
+- *The formula cannot be fitted as the rules write it.* bonus.1 has
+  `sin⁴(θ/2)`, which the rules write as `(3 − 4·cos θ + cos 2θ)/8`. With θ
+  down to 0.24 the sum is 5e-7 of its terms, and neither the jitter nor the
+  floor of the noise leaves the weights that precision. A power of a sine is
+  not in the library.
+- *Out of reach.* i.30.3 (`sin²(n·θ/2)` with `n` up to 1000, on 100 points),
+  bonus.13 (one over the root of a sum), iii.15.12 (rounding errors in the
+  targets), and iii.14.14, seed 1 (targets over 42 decades).
+- bonus.20, seed 1: a form under a logarithm, 18 above the formula.
+
+bonus.14 was wrong for another reason until this was looked at: a sine had
+to show half a period over the data, and for an angle between 0 and π the
+points span a little less, so `cos θ` was outside the bounds (the fits ended
+at a frequency of 1.04). The limit is 0.4 of a period now. On 13 of the
+check runs nothing changes with it. `results/baseline_missed_given.txt` is
+from before this change.
+
 What to do next is in "Where to take it" below.
 
 **Added in the session after it** (the same day). The question was whether

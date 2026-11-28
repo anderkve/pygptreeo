@@ -76,7 +76,7 @@ functions of one input:
 The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p` and `sin(a + b·u)`,
 with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
 `log(u)` are replaced by the powers 1, 2, 3, −1 and −2 and by `log|u|`. A sine must show at
-least half a period over the data. A polynomial `1 + c1·v + … + ck·v^k` with
+least 0.4 of a period over the data. A polynomial `1 + c1·v + … + ck·v^k` with
 `k` from 2 to 4 can be added (`'poly'` in `CFG['library']`); it is not in the
 library by default.
 
@@ -140,7 +140,8 @@ against 5 in the full pass. Three of the four that are gained are right
 without it as well, with the search as it is now
 (`results/baseline_missed_control.txt`, 8 of the runs): the one gained by
 the noise is ii.11.20, seed 1, whose constant was too large. The other 17
-are wrong as before, and the 26 searches take 48% more time.
+are wrong as before, and the 26 searches take 48% more time. NOTES.md has
+the cause of each ("The wrong results of the SRSD samples, by cause").
 
 Each step refines those of the 4 best models that have not been refined yet,
 and the best model of an outer function: once for each function, and in up to

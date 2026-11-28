@@ -654,11 +654,12 @@ def size_of(v):
 
 def sine(f, X, k, phase=0.0):
     """A sine of the feature f with k periods over the data. It has to show
-    at least half a period over the data, and at most 60."""
+    at least 0.4 of a period over the data, and at most 60: half a period for
+    an angle from 0 to pi, whose points do not reach the ends."""
     u = f(X)
     size, span = size_of(u), np.ptp(u)
     return Node('sin', [f], [phase, 2 * np.pi * k * size / span], scale=size,
-                bounds=[(-2, 2), (np.pi * size / span, 120 * np.pi * size / span)])
+                bounds=[(-2, 2), (0.8 * np.pi * size / span, 120 * np.pi * size / span)])
 
 
 def library(f, X):
