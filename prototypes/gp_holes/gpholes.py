@@ -76,8 +76,8 @@ def warp(name, y):
         elif name == 'expneg':              # y = c - log(m)
             c = y.min()
             ok, z, jac = True, np.exp(c - y), c - y
-        elif name == 'inv':                 # y = 1/m
-            ok, z, jac = (y > 0).all() or (y < 0).all(), 1 / y, -2 * np.log(np.abs(y))
+        elif name == 'inv':                 # y = 1/m, also for targets of both signs: a pole of y is a zero of m
+            ok, z, jac = (y != 0).all(), 1 / y, -2 * np.log(np.abs(y))
         elif name == 'sqrt':                # y = m^2
             ok, z, jac = (y > 0).all(), np.sqrt(y), -np.log(2) - 0.5 * np.log(y)
         elif name == 'square':              # y = sqrt(m)
