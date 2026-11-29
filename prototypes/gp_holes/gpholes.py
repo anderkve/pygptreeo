@@ -918,12 +918,13 @@ def inside(model, X, y, w, n_best=2):
     model). The fit gives the values of a hole at the data. Least squares
     finds the sum of functions of the inputs of the hole that is closest to
     them (see simple), and the hole is replaced by the terms of that sum, or
-    by the sum as a factor. For a hole of one sign the same is done with
+    by the sum as a factor. A hole of one input is also replaced by a sum of
+    two functions of it. For a hole of one sign the same is done with
     powers of its values, and the hole is replaced by a power of the sum.
     With exponentials of its values, it is replaced by the logarithm of the
     sum, and for a hole of one input also by log|sum| of a sum that changes
-    sign. For a hole of one input the first two only where the library does
-    not have the result already. All of this is done for the hole alone and
+    sign. For a hole of one input the power and the logarithm only where the
+    library does not have the result already. All of this is done for the hole alone and
     for the hole together with the terms beside it (see beside), which the
     result then replaces as well."""
     out = []
@@ -945,16 +946,20 @@ def inside(model, X, y, w, n_best=2):
                            for c in (copy.deepcopy(new_terms) if k == i else [term])]
                 out.append(('look inside', tidy(m)))
 
-            def best(target, s, least=0.1):
+            def best(target, s, least=0.1, pair=None):
                 """The sums closest to the target, without a constant and with
                 one that is not small beside the sum (at least `least` of its
-                rms), the closest first: (chi^2, nodes, coefficients, const)."""
+                rms), the closest first: (chi^2, nodes, coefficients, const).
+                With `pair`, functions of one input, the sums of two of them."""
                 found, start = [], None
+                men = [pair, pair] if pair else menu
+                grp = [np.column_stack([v for _, v in m]) for m in men] if pair else groups
                 for const in (True, False):         # the choice without a constant starts from that with one
-                    chi2, pick, coef = sums(groups, target, s, const, start)
-                    start = pick[np.argmin(chi2), :len(menu)]
-                    for k in np.argsort(chi2)[:n_best]:
-                        nodes = [menu[j][f][0] for j, f in enumerate(pick[k, :len(menu)])]
+                    chi2, pick, coef = sums(grp, target, s, const, start)
+                    start = pick[np.argmin(chi2), :len(men)]
+                    order = [k for k in np.argsort(chi2) if not pair or pick[k, 0] < pick[k, 1]]
+                    for k in order[:n_best]:
+                        nodes = [men[j][f][0] for j, f in enumerate(pick[k, :len(men)])]
                         part = sum(cf * nd(X) for cf, nd in zip(coef[k], nodes))
                         if not const or abs(coef[k, -1]) > least * np.sqrt(np.mean(part ** 2)):
                             found.append((chi2[k], nodes, coef[k], const))
@@ -966,12 +971,20 @@ def inside(model, X, y, w, n_best=2):
                 return const and np.abs(value / coef[-1] - 1).max() < 0.3
 
             for h, gone in [(alone, [])] + ([(both, near)] if near and np.isfinite(both).all() else []):
-                # The hole as a sum.
-                _, nodes, coef, const = best(h, err)[0]
+                # The hole as a sum. Without factors, its constant is that of the model.
+                least = 0.1 if t.factors else 0.0
+                one, nodes, coef, const = best(h, err, least)[0]
                 emit([Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
                      + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
                 if t.factors and (const or len(nodes) > 1):
                     emit([Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
+                # ... and, for a hole of one input, as a sum of two functions of it where that is closer:
+                # the closest two, and the closest two without a parameter.
+                for pair in (menu[0], [f for f in menu[0] if not any(f[0].free)]) if len(t.feats) == 1 else ():
+                    chi2, nodes, coef, const = best(h, err, least, pair)[0]
+                    if chi2 < one:
+                        emit([Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
+                             + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
                 # The hole as a power of a sum: the sum from |hole|^(1/p).
                 found = []
                 for p in (0.5, -0.5, -1.0, -2.0, 2.0) if (h > 0).all() or (h < 0).all() else ():
