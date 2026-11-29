@@ -375,7 +375,7 @@ both on the fourth SRSD sample, which neither has seen.
 *As built.* `resolve` and `families` in `gpholes.py`, about 170 lines. The
 rules it is for the place of have "one input" in their names
 (`off=('one input', '^peel$')`); "power" and the squares of sines are still
-on, since they also act where a hole has several inputs. Three things were
+on, since they also act where a hole has several inputs. Four things were
 not in the proposal:
 
 - The parameters of a family are fitted, from the best of a few starting
@@ -390,10 +390,15 @@ not in the proposal:
   formula of SRSD ii.13.34, a single term, was dropped for a pair `1`, `u³`
   that fits as well: the correction is 1% of the term, and every curve that
   bends upward fits.
+- Its candidates get a full fit whatever their rank after the short fit.
+  The evidence has ranked them already, and the short fit, with its floor on
+  the noise, cannot tell `u`, `u²` from a hole for SRSD bonus.20: the pair
+  was ranked below the 12 that go on, and seed 0 ended at the hole. With the
+  full fit it ends at the formula, and the fits of the 41 check runs are the
+  same to 0.03%.
 
-*The check runs* have 32 of 37 right with it, against 33, with 18% fewer
-fits (README). The full pass with it and the one without are the next
-runs.
+*The check runs* have 33 of 37 right with it, against 33, and 35 against 34
+with the alternatives, with 18% fewer fits (README).
 
 **A full fit from two starts** (29 November). The short fit of a candidate
 has a floor on its noise, and the full fit started from where the short fit

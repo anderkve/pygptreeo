@@ -1053,8 +1053,10 @@ gain.
 **The candidates** are single terms, pairs of two functions without a
 parameter, and, where none of these gains what the hole does, pairs of one
 such function and one family. The 3 best single terms and the 2 best pairs,
-by the gain less the costs of their functions and parameters, get the short
-and full fits of any candidate. A hole takes 0.3 s, and 1 s with the pairs
+by the gain less the costs of their functions and parameters, get a short
+fit and then a full fit, whatever their rank among the other candidates: the
+short fit has a floor on its noise, and a candidate that is better only
+below that floor ranks low in it. A hole takes 0.3 s, and 1 s with the pairs
 of the last kind.
 
 **On nine fitted models with a hole whose content is known**
@@ -1065,21 +1067,22 @@ the best single term in four (`exp(−u²/2)`, `cos(u)`, `sin(u/2)⁴`,
 (Planck's law, whose hole has an input over decades).
 
 **On the 41 check runs** (`results/baseline_resolve_check.txt`, against
-`results/baseline_check.txt`) 32 of 37 are right with the rule in place of
-the others, against 33, and 34 against 34 with the alternatives. The search
-takes 18% fewer fits and 14% less processor time, and 25 of the 41 results
-came by the rule.
+`results/baseline_check.txt`) 33 of 37 are right with the rule in place of
+the others, against 33, and 35 against 34 with the alternatives. The search
+takes 18% fewer fits, and 25 of the 41 results came by the rule.
 
 - II.11.28, seed 0, is `a·(1 − c·x1·x2)^−0.5 + b`, 1.0 above the formula,
   which is its first alternative. The same two forms are 0.2 apart the other
   way without the rule.
 - SRSD ii.13.34 is its formula, `x1·x2·(1 − 1.21e-17·x2²)^−0.5`, where the
   result was `x1·x2·(1 + c·x2³)^0.5`, which passes as right.
+- SRSD bonus.20, seed 0, is its formula of four terms, where the search
+  without the rule ends at a model with a hole of `x1/x2`.
 - Bode's law is found, where the search without the rule ends 1.8 below it.
 - I.37.4, seed 1, has `(1 + 42.9·x2)^0.5` where the formula has `x2^0.5`, 0.6
   above the formula: a family with a parameter that the data do not fix can
   stand in for a simpler function, at no cost. The result passes as right.
-- The other 35 results have the same structure as without the rule.
+- The other 36 results have the same structure as without the rule.
 
 ## Limitations, issues and ideas
 

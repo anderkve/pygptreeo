@@ -51,9 +51,9 @@
    ]
   ],
   "steps": 5,
-  "fits": 2889,
-  "seconds": 44.02466654777527,
-  "cpu": 148.74,
+  "fits": 2919,
+  "seconds": 93.99949431419373,
+  "cpu": 182.11,
   "path": [
    "linear",
    "factor",
@@ -124,11 +124,11 @@
    ],
    "resolve: one term": [
     24,
-    6
+    24
    ],
    "resolve: two terms": [
     16,
-    4
+    16
    ],
    "add hole": [
     16,
@@ -174,9 +174,9 @@
    ]
   ],
   "steps": 3,
-  "fits": 1474,
-  "seconds": 19.010796070098877,
-  "cpu": 66.46000000000001,
+  "fits": 1481,
+  "seconds": 101.68102025985718,
+  "cpu": 200.03,
   "path": [
    "merge",
    "factor",
@@ -249,11 +249,11 @@
    ],
    "resolve: one term": [
     15,
-    7
+    12
    ],
    "resolve: two terms": [
     10,
-    8
+    10
    ],
    "add hole": [
     24,
@@ -296,9 +296,9 @@
   "right": true,
   "alternatives": [],
   "steps": 3,
-  "fits": 1953,
-  "seconds": 22.787462949752808,
-  "cpu": 81.06,
+  "fits": 1964,
+  "seconds": 47.351078510284424,
+  "cpu": 91.78000000000003,
   "path": [
    "factor",
    "factor",
@@ -371,11 +371,11 @@
    ],
    "resolve: one term": [
     15,
-    7
+    14
    ],
    "resolve: two terms": [
     10,
-    6
+    10
    ],
    "add hole": [
     28,
@@ -418,9 +418,9 @@
   "right": true,
   "alternatives": [],
   "steps": 3,
-  "fits": 1484,
-  "seconds": 18.502346515655518,
-  "cpu": 63.660000000000025,
+  "fits": 1503,
+  "seconds": 41.31200623512268,
+  "cpu": 78.75999999999999,
   "path": [
    "change input",
    "factor",
@@ -493,11 +493,11 @@
    ],
    "resolve: one term": [
     21,
-    11
+    20
    ],
    "resolve: two terms": [
     14,
-    4
+    14
    ],
    "add hole": [
     15,
@@ -547,9 +547,9 @@
    ]
   ],
   "steps": 8,
-  "fits": 8651,
-  "seconds": 122.6065149307251,
-  "cpu": 449.6700000000001,
+  "fits": 8676,
+  "seconds": 297.5097553730011,
+  "cpu": 579.65,
   "path": [
    "factor",
    "linear",
@@ -623,11 +623,11 @@
    ],
    "resolve: two terms": [
     14,
-    4
+    14
    ],
    "resolve: one term": [
     21,
-    6
+    21
    ],
    "add hole": [
     24,
@@ -666,9 +666,9 @@
   "right": true,
   "alternatives": [],
   "steps": 5,
-  "fits": 3351,
-  "seconds": 42.37947154045105,
-  "cpu": 152.21000000000004,
+  "fits": 3371,
+  "seconds": 106.97759199142456,
+  "cpu": 210.04999999999995,
   "path": [
    "linear",
    "factor",
@@ -747,11 +747,11 @@
    ],
    "resolve: one term": [
     21,
-    9
+    19
    ],
    "resolve: two terms": [
     14,
-    4
+    14
    ],
    "add hole": [
     24,
@@ -790,9 +790,9 @@
   "right": true,
   "alternatives": [],
   "steps": 5,
-  "fits": 2820,
-  "seconds": 39.891204833984375,
-  "cpu": 137.9899999999999,
+  "fits": 2838,
+  "seconds": 93.42190408706665,
+  "cpu": 180.94000000000005,
   "path": [
    "linear",
    "factor",
@@ -863,11 +863,11 @@
    ],
    "resolve: one term": [
     18,
-    9
+    17
    ],
    "resolve: two terms": [
     12,
-    2
+    12
    ],
    "add hole": [
     32,
@@ -906,9 +906,9 @@
   "right": true,
   "alternatives": [],
   "steps": 5,
-  "fits": 3750,
-  "seconds": 48.417848110198975,
-  "cpu": 172.6400000000001,
+  "fits": 3778,
+  "seconds": 149.20131993293762,
+  "cpu": 293.0699999999997,
   "path": [
    "merge",
    "factor",
@@ -979,14 +979,14 @@
    ],
    "resolve: one term": [
     36,
-    16
+    33
    ],
    "resolve: two terms": [
     24,
-    10
+    24
    ],
    "power": [
-    54,
+    51,
     5
    ],
    "rounding": [
@@ -1022,9 +1022,9 @@
   "right": true,
   "alternatives": [],
   "steps": 5,
-  "fits": 3951,
-  "seconds": 59.687806367874146,
-  "cpu": 200.1099999999999,
+  "fits": 3988,
+  "seconds": 157.0506784915924,
+  "cpu": 306.6700000000001,
   "path": [
    "merge",
    "factor",
@@ -1095,11 +1095,11 @@
    ],
    "resolve: one term": [
     39,
-    23
+    38
    ],
    "resolve: two terms": [
     26,
-    4
+    26
    ],
    "power": [
     54,
@@ -1138,9 +1138,9 @@
   "right": true,
   "alternatives": [],
   "steps": 3,
-  "fits": 2393,
-  "seconds": 28.786149263381958,
-  "cpu": 98.78999999999996,
+  "fits": 2404,
+  "seconds": 75.85673093795776,
+  "cpu": 147.01999999999998,
   "path": [
    "merge",
    "factor",
@@ -1213,11 +1213,11 @@
    ],
    "resolve: one term": [
     18,
-    14
+    18
    ],
    "resolve: two terms": [
     12,
-    5
+    12
    ],
    "add hole": [
     24,
@@ -1260,9 +1260,9 @@
   "right": false,
   "alternatives": [],
   "steps": 4,
-  "fits": 1851,
-  "seconds": 21.89935564994812,
-  "cpu": 76.74999999999977,
+  "fits": 1857,
+  "seconds": 54.842278718948364,
+  "cpu": 107.40999999999985,
   "path": [
    "outer function: 1/(m)",
    "factor",
@@ -1340,11 +1340,11 @@
    ],
    "resolve: one term": [
     12,
-    8
+    12
    ],
    "resolve: two terms": [
     8,
-    6
+    8
    ],
    "power": [
     4,
@@ -1390,9 +1390,9 @@
    ]
   ],
   "steps": 4,
-  "fits": 4917,
-  "seconds": 61.411433696746826,
-  "cpu": 223.69000000000005,
+  "fits": 4938,
+  "seconds": 164.23370742797852,
+  "cpu": 324.4699999999998,
   "path": [
    "outer function: sqrt(m)",
    "merge",
@@ -1470,11 +1470,11 @@
    ],
    "resolve: one term": [
     27,
-    15
+    27
    ],
    "resolve: two terms": [
     18,
-    9
+    18
    ],
    "rounding": [
     0,
@@ -1509,9 +1509,9 @@
   "right": true,
   "alternatives": [],
   "steps": 4,
-  "fits": 4945,
-  "seconds": 57.03809952735901,
-  "cpu": 213.3599999999999,
+  "fits": 4947,
+  "seconds": 113.99097156524658,
+  "cpu": 229.69000000000005,
   "path": [
    "outer function: sqrt(m)",
    "merge",
@@ -1597,7 +1597,7 @@
    ],
    "resolve: two terms": [
     2,
-    0
+    2
    ],
    "rounding": [
     0,
@@ -1639,9 +1639,9 @@
    ]
   ],
   "steps": 5,
-  "fits": 5673,
-  "seconds": 65.19584822654724,
-  "cpu": 238.42000000000007,
+  "fits": 5683,
+  "seconds": 226.91368198394775,
+  "cpu": 451.4200000000001,
   "path": [
    "merge",
    "linear",
@@ -1716,11 +1716,11 @@
    ],
    "resolve: two terms": [
     6,
-    3
+    6
    ],
    "resolve: one term": [
     9,
-    2
+    9
    ],
    "power": [
     6,
@@ -1763,9 +1763,9 @@
   "right": true,
   "alternatives": [],
   "steps": 5,
-  "fits": 5739,
-  "seconds": 66.05032324790955,
-  "cpu": 238.74000000000024,
+  "fits": 5751,
+  "seconds": 221.9065237045288,
+  "cpu": 437.1299999999992,
   "path": [
    "merge",
    "linear",
@@ -1844,11 +1844,11 @@
    ],
    "resolve: two terms": [
     6,
-    2
+    6
    ],
    "resolve: one term": [
     9,
-    1
+    9
    ],
    "add hole": [
     20,
@@ -1887,9 +1887,9 @@
   "right": true,
   "alternatives": [],
   "steps": 5,
-  "fits": 5644,
-  "seconds": 67.26548290252686,
-  "cpu": 242.66999999999962,
+  "fits": 5649,
+  "seconds": 206.10779666900635,
+  "cpu": 408.6300000000001,
   "path": [
    "merge",
    "linear",
@@ -1964,11 +1964,11 @@
    ],
    "resolve: two terms": [
     4,
-    2
+    4
    ],
    "resolve: one term": [
     6,
-    3
+    6
    ],
    "add hole": [
     30,
@@ -2020,9 +2020,9 @@
    ]
   ],
   "steps": 2,
-  "fits": 991,
-  "seconds": 12.678958892822266,
-  "cpu": 43.42000000000007,
+  "fits": 993,
+  "seconds": 74.4812400341034,
+  "cpu": 147.77000000000044,
   "path": [
    "merge",
    "resolve: one term"
@@ -2094,7 +2094,7 @@
    ],
    "resolve: two terms": [
     6,
-    4
+    6
    ],
    "add hole": [
     18,
@@ -2162,9 +2162,9 @@
    ]
   ],
   "steps": 2,
-  "fits": 1009,
-  "seconds": 14.000291347503662,
-  "cpu": 46.649999999999636,
+  "fits": 1016,
+  "seconds": 30.29112482070923,
+  "cpu": 57.42000000000098,
   "path": [
    "merge",
    "resolve: one term"
@@ -2232,11 +2232,11 @@
    ],
    "resolve: one term": [
     12,
-    10
+    12
    ],
    "resolve: two terms": [
     8,
-    3
+    8
    ],
    "add hole": [
     15,
@@ -2302,9 +2302,9 @@
    ]
   ],
   "steps": 2,
-  "fits": 991,
-  "seconds": 12.966547966003418,
-  "cpu": 44.54999999999973,
+  "fits": 993,
+  "seconds": 27.627481698989868,
+  "cpu": 51.899999999999636,
   "path": [
    "merge",
    "resolve: one term"
@@ -2376,7 +2376,7 @@
    ],
    "resolve: two terms": [
     6,
-    4
+    6
    ],
    "add hole": [
     15,
@@ -2423,24 +2423,12 @@
     0,
     "exp(-0.5*(1/x3^2)*((x1 - x2)^2 - 3.07e-05*sin(0.398*x2)) - 1*log(x3) - 0.92)",
     true
-   ],
-   [
-    910.6038121779792,
-    0,
-    "exp(-0.5*(1/x3^2)*((x1 - x2)^2 - 9.9e-05*cos(0.132*x1)) - 0.999*log(x3) - 0.921)",
-    true
-   ],
-   [
-    910.5668049636777,
-    0,
-    "exp(-0.5*(1/x3^2)*((x1 - x2)^2 + 0.000442*sin(0.132*x1)) - 1*log(x3) - 0.92)",
-    true
    ]
   ],
   "steps": 7,
-  "fits": 3022,
-  "seconds": 39.519797801971436,
-  "cpu": 141.0899999999997,
+  "fits": 2824,
+  "seconds": 110.63218832015991,
+  "cpu": 218.59999999999945,
   "path": [
    "outer function: exp(m)",
    "factor",
@@ -2472,64 +2460,64 @@
     1
    ],
    "drop term": [
-    28,
-    6
+    24,
+    5
    ],
    "drop input": [
-    49,
-    4
+    46,
+    5
    ],
    "factor": [
-    1062,
-    13
+    998,
+    12
    ],
    "linear": [
-    1062,
-    16
+    998,
+    17
    ],
    "change input": [
-    312,
+    286,
     21
    ],
    "no interaction": [
-    37,
+    34,
     1
    ],
    "merge": [
-    148,
+    136,
     7
    ],
    "look inside: sum": [
-    27,
+    26,
     5
    ],
    "look inside: log of sum": [
-    18,
+    17,
     0
    ],
    "drop factor": [
-    38,
-    10
+    35,
+    8
    ],
    "resolve: two terms": [
     12,
-    9
+    12
    ],
    "resolve: one term": [
     18,
-    10
+    17
    ],
    "add hole": [
-    44,
-    4
+    40,
+    2
    ],
    "power": [
-    18,
-    14
+    12,
+    10
    ],
    "rounding": [
     0,
-    18
+    9
    ]
   },
   "truth": {
@@ -2560,9 +2548,9 @@
   "right": true,
   "alternatives": [],
   "steps": 7,
-  "fits": 3059,
-  "seconds": 43.648470640182495,
-  "cpu": 144.30999999999995,
+  "fits": 2798,
+  "seconds": 96.88493180274963,
+  "cpu": 189.8799999999992,
   "path": [
    "outer function: exp(m)",
    "factor",
@@ -2594,35 +2582,35 @@
     1
    ],
    "drop term": [
-    37,
-    6
+    31,
+    7
    ],
    "drop input": [
-    51,
-    9
+    47,
+    5
    ],
    "factor": [
-    1056,
+    972,
     15
    ],
    "linear": [
-    1056,
+    972,
     12
    ],
    "change input": [
-    281,
-    25
+    265,
+    16
    ],
    "no interaction": [
-    34,
-    1
+    32,
+    0
    ],
    "merge": [
-    136,
-    15
+    128,
+    9
    ],
    "look inside: sum": [
-    33,
+    29,
     4
    ],
    "look inside: log of sum": [
@@ -2630,23 +2618,23 @@
     0
    ],
    "drop factor": [
-    59,
-    11
+    44,
+    8
    ],
    "look inside: power of sum": [
-    14,
+    10,
     0
    ],
    "resolve: two terms": [
-    20,
-    9
+    16,
+    16
    ],
    "resolve: one term": [
-    30,
-    17
+    24,
+    24
    ],
    "add hole": [
-    44,
+    40,
     8
    ],
    "look inside: sum, beside": [
@@ -2658,8 +2646,8 @@
     0
    ],
    "power": [
-    30,
-    8
+    15,
+    11
    ],
    "rounding": [
     0,
@@ -2694,9 +2682,9 @@
   "right": true,
   "alternatives": [],
   "steps": 2,
-  "fits": 428,
-  "seconds": 8.95440936088562,
-  "cpu": 23.980000000000018,
+  "fits": 440,
+  "seconds": 17.773767709732056,
+  "cpu": 31.3799999999992,
   "path": [
    "merge",
    "resolve: one term"
@@ -2752,11 +2740,11 @@
    ],
    "resolve: one term": [
     18,
-    8
+    18
    ],
    "resolve: two terms": [
     12,
-    10
+    12
    ],
    "look inside: log of sum": [
     2,
@@ -2812,9 +2800,9 @@
    ]
   ],
   "steps": 2,
-  "fits": 598,
-  "seconds": 9.71126127243042,
-  "cpu": 29.670000000000073,
+  "fits": 617,
+  "seconds": 23.045193433761597,
+  "cpu": 42.340000000000146,
   "path": [
    "factor",
    "resolve: one term"
@@ -2886,11 +2874,11 @@
    ],
    "resolve: one term": [
     21,
-    8
+    20
    ],
    "resolve: two terms": [
     14,
-    7
+    14
    ],
    "add hole": [
     19,
@@ -2958,9 +2946,9 @@
    ]
   ],
   "steps": 4,
-  "fits": 2871,
-  "seconds": 38.228554010391235,
-  "cpu": 130.73000000000002,
+  "fits": 2872,
+  "seconds": 72.69907569885254,
+  "cpu": 142.3199999999997,
   "path": [
    "change input",
    "merge",
@@ -3038,7 +3026,7 @@
    ],
    "resolve: two terms": [
     8,
-    7
+    8
    ],
    "resolve: one term": [
     12,
@@ -3081,9 +3069,9 @@
   "right": true,
   "alternatives": [],
   "steps": 3,
-  "fits": 3315,
-  "seconds": 37.583040952682495,
-  "cpu": 135.80999999999995,
+  "fits": 3320,
+  "seconds": 142.1533510684967,
+  "cpu": 281.0,
   "path": [
    "outer function: 1/(m)",
    "merge",
@@ -3164,11 +3152,11 @@
    ],
    "resolve: two terms": [
     2,
-    0
+    2
    ],
    "resolve: one term": [
     3,
-    0
+    3
    ],
    "rounding": [
     0,
@@ -3203,9 +3191,9 @@
   "right": true,
   "alternatives": [],
   "steps": 3,
-  "fits": 2746,
-  "seconds": 42.40250611305237,
-  "cpu": 140.9000000000001,
+  "fits": 2871,
+  "seconds": 79.46701312065125,
+  "cpu": 149.67000000000007,
   "path": [
    "factor",
    "factor",
@@ -3233,7 +3221,7 @@
     1
    ],
    "drop term": [
-    35,
+    32,
     0
    ],
    "drop input": [
@@ -3241,27 +3229,27 @@
     2
    ],
    "change input": [
-    271,
+    279,
     16
    ],
    "factor": [
-    924,
+    968,
     26
    ],
    "linear": [
-    924,
+    968,
     20
    ],
    "no interaction": [
-    27,
+    28,
     1
    ],
    "merge": [
-    108,
+    112,
     7
    ],
    "look inside: sum": [
-    29,
+    30,
     1
    ],
    "look inside: power of sum": [
@@ -3269,27 +3257,27 @@
     0
    ],
    "look inside: log of sum": [
-    19,
+    20,
     0
    ],
    "drop factor": [
-    59,
+    57,
     6
    ],
    "resolve: one term": [
-    45,
-    22
+    39,
+    39
    ],
    "resolve: two terms": [
-    30,
-    10
+    26,
+    26
    ],
    "power": [
     40,
     2
    ],
    "add hole": [
-    20,
+    24,
     0
    ],
    "rounding": [
@@ -3325,9 +3313,9 @@
   "right": true,
   "alternatives": [],
   "steps": 4,
-  "fits": 3236,
-  "seconds": 42.16367745399475,
-  "cpu": 153.1800000000003,
+  "fits": 3255,
+  "seconds": 83.27237462997437,
+  "cpu": 161.6900000000005,
   "path": [
    "factor",
    "factor",
@@ -3397,11 +3385,11 @@
    ],
    "resolve: one term": [
     18,
-    6
+    17
    ],
    "resolve: two terms": [
     12,
-    4
+    12
    ],
    "add hole": [
     40,
@@ -3471,9 +3459,9 @@
    ]
   ],
   "steps": 3,
-  "fits": 790,
-  "seconds": 16.749903917312622,
-  "cpu": 47.750000000000455,
+  "fits": 806,
+  "seconds": 51.65775394439697,
+  "cpu": 99.81999999999971,
   "path": [
    "change input",
    "factor",
@@ -3501,11 +3489,11 @@
     1
    ],
    "drop term": [
-    17,
+    16,
     2
    ],
    "drop input": [
-    15,
+    13,
     0
    ],
    "change input": [
@@ -3546,11 +3534,11 @@
    ],
    "resolve: two terms": [
     18,
-    8
+    17
    ],
    "resolve: one term": [
     27,
-    17
+    27
    ],
    "add hole": [
     19,
@@ -3593,9 +3581,9 @@
   "right": true,
   "alternatives": [],
   "steps": 2,
-  "fits": 2565,
-  "seconds": 33.95878577232361,
-  "cpu": 116.84999999999945,
+  "fits": 2568,
+  "seconds": 84.50337314605713,
+  "cpu": 166.80000000000018,
   "path": [
    "factor",
    "look inside: power of sum"
@@ -3663,7 +3651,7 @@
    ],
    "resolve: two terms": [
     6,
-    3
+    6
    ],
    "rounding": [
     0,
@@ -3698,9 +3686,9 @@
   "right": true,
   "alternatives": [],
   "steps": 2,
-  "fits": 1572,
-  "seconds": 24.420671224594116,
-  "cpu": 83.52999999999975,
+  "fits": 1577,
+  "seconds": 92.76517391204834,
+  "cpu": 180.75,
   "path": [
    "merge",
    "look inside: sum"
@@ -3772,11 +3760,11 @@
    ],
    "resolve: two terms": [
     4,
-    2
+    4
    ],
    "resolve: one term": [
     6,
-    3
+    6
    ],
    "rounding": [
     0,
@@ -3830,9 +3818,9 @@
    ]
   ],
   "steps": 2,
-  "fits": 540,
-  "seconds": 10.04111647605896,
-  "cpu": 29.039999999999964,
+  "fits": 541,
+  "seconds": 53.021559715270996,
+  "cpu": 102.42000000000007,
   "path": [
    "outer function: sqrt(m)",
    "look inside: power of sum"
@@ -3916,7 +3904,7 @@
    ],
    "resolve: one term": [
     9,
-    8
+    9
    ],
    "rounding": [
     0,
@@ -3958,9 +3946,9 @@
    ]
   ],
   "steps": 3,
-  "fits": 1876,
-  "seconds": 21.043193578720093,
-  "cpu": 72.52000000000044,
+  "fits": 1886,
+  "seconds": 84.78050518035889,
+  "cpu": 166.15999999999985,
   "path": [
    "merge",
    "factor",
@@ -4033,11 +4021,11 @@
    ],
    "resolve: two terms": [
     10,
-    2
+    10
    ],
    "resolve: one term": [
     15,
-    13
+    15
    ],
    "add hole": [
     24,
@@ -4080,9 +4068,9 @@
   "right": true,
   "alternatives": [],
   "steps": 2,
-  "fits": 674,
-  "seconds": 10.295979976654053,
-  "cpu": 30.230000000000473,
+  "fits": 687,
+  "seconds": 60.502758741378784,
+  "cpu": 118.02999999999975,
   "path": [
    "factor",
    "resolve: one term"
@@ -4150,11 +4138,11 @@
    ],
    "resolve: one term": [
     18,
-    12
+    18
    ],
    "resolve: two terms": [
     12,
-    5
+    12
    ],
    "look inside: power of sum": [
     3,
@@ -4209,8 +4197,8 @@
   ],
   "steps": 3,
   "fits": 2863,
-  "seconds": 39.171830892562866,
-  "cpu": 135.04000000000087,
+  "seconds": 85.74490356445312,
+  "cpu": 169.3799999999992,
   "path": [
    "outer function: sqrt(m)",
    "merge",
@@ -4330,8 +4318,8 @@
   ],
   "steps": 3,
   "fits": 2837,
-  "seconds": 33.98547720909119,
-  "cpu": 123.39999999999964,
+  "seconds": 149.7567801475525,
+  "cpu": 293.3100000000013,
   "path": [
    "outer function: sqrt(m)",
    "merge",
@@ -4418,34 +4406,40 @@
   "target": "-1 / (8 * pi * 6.67430e-11) * (2.99792458e8 ** 4 * k_f / r ** 2 + H_G ** 2 * 2.99792458e8 ** 2 * (1 - 2 * alpha))",
   "n": 100,
   "d": 4,
-  "result": "-4.8e+42*(1/x2^2)*x1 + 1.07e+26*x3^2*x4 - 5.36e+25*x3^2 + 3e+24",
-  "score": 540.1907326172498,
+  "result": "1.07e+26*x3^2*x4 - 5.36e+25*x3^2 - 4.8e+42*(x1/x2^2) + 3e+24",
+  "score": 540.1907239747403,
   "holes": 0,
-  "key": "1/x2^2*x1 + x3^2 + x3^2*x4",
+  "key": "x1/x2^2 + x3^2 + x3^2*x4",
   "err": {
    "in": {
-    "rms": 0.0017109453268031403,
-    "rel": 0.001518906059832308
+    "rms": 0.0017109957032134817,
+    "rel": 0.001518961678601776
    },
    "out": {
-    "rms": 0.0199966858786112,
-    "rel": 0.0015174254491945966
+    "rms": 0.01999732673358732,
+    "rel": 0.0015175251879773737
    }
   },
   "right": true,
-  "alternatives": [],
-  "steps": 7,
-  "fits": 4440,
-  "seconds": 57.83365559577942,
-  "cpu": 201.27000000000044,
+  "alternatives": [
+   [
+    539.0521482933036,
+    0,
+    "-4.8e+42*(1/x2^2)*x1 + 1.07e+26*x3^2*x4 - 5.36e+25*x3^2 + 7.8e+23",
+    true
+   ]
+  ],
+  "steps": 6,
+  "fits": 4487,
+  "seconds": 163.76625156402588,
+  "cpu": 320.1100000000006,
   "path": [
+   "merge",
    "linear",
    "factor",
-   "factor",
    "drop input",
-   "drop input",
-   "drop input",
-   "resolve: two terms"
+   "resolve: two terms",
+   "drop input"
   ],
   "rules": {
    "outer function: log(m) + c": [
@@ -4461,16 +4455,16 @@
     1
    ],
    "drop term": [
-    51,
-    5
+    52,
+    6
    ],
    "drop input": [
-    82,
+    81,
     21
    ],
    "factor": [
     1554,
-    9
+    10
    ],
    "linear": [
     1554,
@@ -4478,7 +4472,7 @@
    ],
    "change input": [
     550,
-    11
+    12
    ],
    "no interaction": [
     66,
@@ -4497,23 +4491,23 @@
     0
    ],
    "drop factor": [
-    51,
-    7
+    55,
+    10
    ],
    "look inside: power of sum": [
     4,
     0
    ],
    "resolve: two terms": [
-    22,
-    4
+    20,
+    18
    ],
    "resolve: one term": [
-    33,
-    7
+    30,
+    30
    ],
    "add hole": [
-    15,
+    20,
     0
    ],
    "rounding": [
@@ -4532,26 +4526,26 @@
   "target": "1 / (4 * pi) * 7.2973525693e-3 ** 2 * 6.626e-34 ** 2 / (9.10938356e-31 ** 2 * 2.99792458e8 ** 2) * (omega_0 / omega) ** 2 * (omega_0 / omega + omega / omega_0 - sin(beta) ** 2)",
   "n": 100,
   "d": 3,
-  "result": "2.46e-29*(1/x2^3)*x1^3 + 1.26e-29*cos(2*x3)*(x1/x2)^2 + H(x1/x2) - 6.92e-28",
-  "score": 1089.5454235926768,
-  "holes": 1,
-  "key": "(x1/x2)^2*cos(?*x3) + 1/x2^3*x1^3 + H(x1/x2)",
+  "result": "2.5e-29*(1/x2^3)*x1^3 + 1.26e-29*cos(2*x3)*(x1/x2)^2 + 2.49e-29*(x1/x2) - 1.23e-29*(x1/x2)^2 + 1.56e-32",
+  "score": 1097.8430049721228,
+  "holes": 0,
+  "key": "(x1/x2)^2 + (x1/x2)^2*cos(?*x3) + 1/x2^3*x1^3 + x1/x2",
   "err": {
    "in": {
-    "rms": 0.002597146255683177,
-    "rel": 0.0035573722963993283
+    "rms": 0.00014712798911358543,
+    "rel": 0.002900058249524149
    },
    "out": {
-    "rms": 4.544174736145107,
-    "rel": 0.004168774576705434
+    "rms": 0.08706684288600186,
+    "rel": 0.0028173355946172216
    }
   },
-  "right": false,
+  "right": true,
   "alternatives": [],
-  "steps": 7,
-  "fits": 5577,
-  "seconds": 93.77171778678894,
-  "cpu": 306.5100000000002,
+  "steps": 8,
+  "fits": 5499,
+  "seconds": 187.70694184303284,
+  "cpu": 359.9300000000003,
   "path": [
    "factor",
    "factor",
@@ -4559,7 +4553,8 @@
    "add hole",
    "merge",
    "linear",
-   "resolve: one term"
+   "resolve: one term",
+   "resolve: two terms"
   ],
   "rules": {
    "outer function: exp(m)": [
@@ -4575,63 +4570,63 @@
     1
    ],
    "drop term": [
-    54,
-    11
+    53,
+    9
    ],
    "drop input": [
-    103,
-    12
+    101,
+    11
    ],
    "change input": [
-    509,
+    502,
     35
    ],
    "factor": [
-    2038,
-    19
+    1995,
+    20
    ],
    "linear": [
-    2038,
+    1995,
     17
    ],
    "no interaction": [
-    57,
+    56,
     6
    ],
    "merge": [
-    228,
+    224,
     22
    ],
    "look inside: sum": [
-    58,
+    57,
     0
    ],
    "look inside: log of sum": [
-    43,
+    42,
     0
    ],
    "drop factor": [
-    70,
-    19
+    64,
+    6
    ],
    "look inside: power of sum": [
     16,
     0
    ],
    "resolve: two terms": [
-    28,
-    4
+    26,
+    26
    ],
    "resolve: one term": [
-    42,
-    11
+    39,
+    36
    ],
    "power": [
-    75,
-    15
+    83,
+    12
    ],
    "add hole": [
-    24,
+    20,
     1
    ],
    "look inside: sum, beside": [
@@ -4648,7 +4643,7 @@
    ],
    "rounding": [
     0,
-    11
+    14
    ]
   },
   "truth": {
@@ -4678,8 +4673,8 @@
   ],
   "steps": 1,
   "fits": 1544,
-  "seconds": 6.4176554679870605,
-  "cpu": 22.670000000000073,
+  "seconds": 11.28549861907959,
+  "cpu": 22.100000000000364,
   "path": [
    "look inside: sum"
   ],
@@ -4780,9 +4775,9 @@
   "right": null,
   "alternatives": [],
   "steps": 1,
-  "fits": 103,
-  "seconds": 3.2926154136657715,
-  "cpu": 6.599999999999454,
+  "fits": 112,
+  "seconds": 6.1171629428863525,
+  "cpu": 9.329999999999927,
   "path": [
    "resolve: two terms"
   ],
@@ -4809,11 +4804,11 @@
    ],
    "resolve: two terms": [
     12,
-    6
+    12
    ],
    "resolve: one term": [
     18,
-    15
+    18
    ],
    "add hole": [
     5,
@@ -4855,8 +4850,8 @@
   ],
   "steps": 1,
   "fits": 51,
-  "seconds": 1.734295129776001,
-  "cpu": 3.6700000000009823,
+  "seconds": 3.113576889038086,
+  "cpu": 5.600000000000364,
   "path": [
    "outer function: log(m) + c",
    "resolve: one term"
@@ -4917,9 +4912,9 @@
    ]
   ],
   "steps": 2,
-  "fits": 1127,
-  "seconds": 10.759336471557617,
-  "cpu": 33.04999999999927,
+  "fits": 1137,
+  "seconds": 20.50333070755005,
+  "cpu": 37.970000000001164,
   "path": [
    "outer function: c - log(m)",
    "look inside: sum"
@@ -4991,11 +4986,11 @@
    ],
    "resolve: two terms": [
     10,
-    6
+    10
    ],
    "resolve: one term": [
     15,
-    7
+    13
    ],
    "rounding": [
     0,
