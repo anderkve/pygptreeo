@@ -49,7 +49,7 @@ OUTER_TEXT = {'log': 'exp({m})', 'exp': 'log({m}) + {c}', 'expneg': '{c} - log({
               'sqrt': '({m})^2', 'square': 'sqrt({m})'}
 QUICK = 20      # iterations of the short fit of a candidate
 # The relative noise is at most 30%: with more, a constant explains any data as noise.
-JITTER = 1e-8       # with given noise: added to the diagonal of the covariance, as a fraction of it
+JITTER = 1e-8       # without a floor on the noise: added to the diagonal of the covariance, as a fraction of it
 LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1), 'outside': (-9, 1),
               'relative': (-9, np.log(0.3)), 'factor': (-1, 1)}
 
@@ -358,13 +358,16 @@ class Model:
     inside the function, and there is noise of the same size outside it as
     well. The noise outside the function is carried through the transform.
     Where the noise of each target is given (see search), it takes the place
-    of these, times one fitted factor."""
+    of these, times one fitted factor. `fine` tells a full fit from a short
+    one (see _quick): a short fit has a floor on the noise of the same size
+    and a simpler score."""
 
     def __init__(self, terms, const=-1.0, noise=-2.0):
         self.terms = terms
         # log const amplitude, log noise: of the same size inside, outside, relative
         self.hyp = np.array([const, noise, -2.0, -3.0])
         self.score = -np.inf
+        self.fine = True
         self.warp, self.offset, self.warp_args, self.y_scale = None, 0.0, None, 1.0
 
     def key(self):
@@ -381,6 +384,15 @@ class Model:
     def n_free_powers(self):
         return sum(node.free[EXPONENT[node.kind]] for t in self.terms for node in t.nodes()
                    if node.kind in EXPONENT)
+
+    def low(self):
+        """Whether the noise of the same size has no floor."""
+        return self.fine
+
+    def log_bounds(self, name):
+        """The bounds of a log variance. With a floor, the noise of the same
+        size is at least exp(-9) of the spread of the targets."""
+        return (-25, 1) if self.low() and name in ('noise', 'outside') else LOG_BOUNDS[name]
 
     def slots(self, given=False):
         """One (array, index, bounds, tag, term index, length scale index) per
@@ -400,28 +412,29 @@ class Model:
         out.append((self.hyp, 0, LOG_BOUNDS['const'], 'const', None, None))
         if given:
             return out + [(self.hyp, 1, LOG_BOUNDS['factor'], 'factor', None, None)]
-        out.append((self.hyp, 1, LOG_BOUNDS['noise'], 'noise', None, None))
+        out.append((self.hyp, 1, self.log_bounds('noise'), 'noise', None, None))
         if self.warp:
-            out.append((self.hyp, 2, LOG_BOUNDS['outside'], 'outside', None, None))
+            out.append((self.hyp, 2, self.log_bounds('outside'), 'outside', None, None))
         out.append((self.hyp, 3, LOG_BOUNDS['relative'], 'relative', None, None))
         return out
 
     def noise(self, n, w):
         """The noise variance of each of n points. w has the variance at each
         point of noise outside the function, of relative noise and, if it is
-        given, of the noise itself (see transforms)."""
+        given, of the noise itself (see transforms). With a floor, the noise
+        has a jitter of 1e-8."""
         s2 = np.exp(2 * self.hyp[1:])
         if w[2] is not None:
             return s2[0] * w[2]
-        var = s2[0] + 1e-8 + s2[2] * w[1] * np.ones(n)
+        var = s2[0] + 1e-8 * (not self.low()) + s2[2] * w[1] * np.ones(n)
         return var + s2[1] * w[0] if self.warp else var
 
     def covariance(self, K, w):
-        """K with the noise on its diagonal. Given noise can be far below the
-        variance of the model at a point, so there it has a jitter in
-        proportion to that variance."""
+        """K with the noise on its diagonal. Noise that is given or has no
+        floor can be far below the variance of the model at a point, so K
+        then has a jitter in proportion to that variance."""
         d = self.noise(len(K), w)
-        return K + np.diag(d if w[2] is None else d + JITTER * np.diag(K))
+        return K + np.diag(d + JITTER * np.diag(K) if self.low() or w[2] is not None else d)
 
     def solve(self, X, y, w, cache):
         """The Cholesky factor of the covariance matrix of the targets and
@@ -462,7 +475,7 @@ class Model:
             for t in self.terms:
                 t.amp[0] = np.clip(t.amp[0] + shift, *LOG_BOUNDS['amp'])
             for i, name in enumerate(('const', 'noise', 'outside', 'relative')):
-                self.hyp[i] = np.clip(self.hyp[i] + shift, *LOG_BOUNDS[name])
+                self.hyp[i] = np.clip(self.hyp[i] + shift, *self.log_bounds(name))
         return self
 
     def nll_grad(self, p, X, y, slots, w, cache):
@@ -481,7 +494,7 @@ class Model:
             W = np.tril(inv) + np.tril(inv, -1).T - np.outer(alpha, alpha)
             nll = 0.5 * y @ alpha + np.log(np.diag(chol[0])).sum() + 0.5 * n * np.log(2 * np.pi)
             diag = np.diag(W)
-            if w[2] is not None:        # the jitter of covariance() changes with the terms and the constant
+            if self.low() or w[2] is not None:  # the jitter of covariance() changes with the terms and the constant
                 W = W + JITTER * np.diag(diag)
             d = [t.grad(W, c) for t, c in zip(self.terms, cache)]
             grad = np.zeros(len(p))
@@ -538,6 +551,7 @@ class Model:
             if not H > 0:               # the evidence does not narrow this parameter
                 continue
             if tag != 'th' or EXPONENT.get(kind[id(arr)]) == idx or (kind[id(arr)], idx) == ('sin', 0):
+                lo, hi = LOG_BOUNDS.get(tag, (lo, hi))
                 total += max(0.0, np.log((hi - lo) * np.sqrt(H / (2 * np.pi))))
             else:
                 total += np.log(2) + max(0.0, np.log(abs(p[q]) * np.sqrt(H / 12)))
@@ -545,15 +559,15 @@ class Model:
             s[0][s[1]] = v
         return total
 
-    def fit(self, X, y, w=None, maxiter=200, restarts=0, rng=None, quick=False):
+    def fit(self, X, y, w=None, maxiter=200, restarts=0, rng=None):
         """Maximise the evidence over the free parameters. The score is the log
         evidence less a cost for each parameter (see cost), each symbolic
         function, each term, each hole and each free exponent; with
         CFG['costs'] = 'bic' it has BIC for the parameters and no cost for a
-        term or a hole. score0 has BIC
-        and leaves out the cost of the exponents, for models that have not
-        been through snap; a quick fit has BIC in its score as well. Without
-        w the relative noise follows y (see search)."""
+        term or a hole. score0 has BIC and leaves out the cost of the
+        exponents, for models that have not been through snap; a short fit
+        has BIC in its score as well. Without w the relative noise follows y
+        (see search)."""
         w = w or (None, y ** 2, None)
         slots = self.slots(w[2] is not None)
         cache = [dict(free_a=free(t.factors), free_u=free(t.feats or [])) for t in self.terms]
@@ -579,7 +593,7 @@ class Model:
         base = self.logml - CFG['node_cost'] * self.n_nodes() + self.offset
         self.score0 = base - 0.5 * self.n_par * np.log(len(y))
         self.score = self.score0 - CFG['power_cost'] * self.n_free_powers()
-        if CFG['costs'] == 'curvature' and not quick:
+        if CFG['costs'] == 'curvature' and self.fine:
             # A parameter that the data do not narrow costs nothing, so each term and each hole has the
             # cost of a function.
             self.score = (base - self.cost(X, y, slots, w, cache)
@@ -1345,9 +1359,11 @@ def snap(model, X, y, w=None):
         model = best
 
 
-def roundings(model):
+def roundings(model, line=None):
     """The model with one parameter moved to the next simple value on either
-    side and held there, for each parameter that has simple values."""
+    side and held there, for each parameter that has simple values, as (new
+    model, line): the node, its parameter and the side. With `line`, only
+    that parameter to that side."""
     out = []
     nodes = [n for t in model.terms for n in t.nodes()]
     for a, node in enumerate(nodes):
@@ -1358,12 +1374,12 @@ def roundings(model):
             values = np.sort(values)
             v = abs(node.th[k]) if node.kind == 'sin' else node.th[k]
             tol = 1e-6 * max(1.0, abs(v))
-            lower, higher = values[values < v - tol], values[values > v + tol]
-            for new in list(lower[-1:]) + list(higher[:1]):
-                trial = copy.deepcopy(model)
-                tn = [n for t in trial.terms for n in t.nodes()][a]
-                tn.th[k], tn.free[k] = new, False
-                out.append(trial)
+            for side, new in ((-1, values[values < v - tol][-1:]), (1, values[values > v + tol][:1])):
+                if len(new) and line in (None, (a, k, side)):
+                    trial = copy.deepcopy(model)
+                    tn = [n for t in trial.terms for n in t.nodes()][a]
+                    tn.th[k], tn.free[k] = new[0], False
+                    out.append((trial, (a, k, side)))
     return out
 
 
@@ -1390,15 +1406,19 @@ def _init_worker(cfg):
 
 
 def _quick(args):
+    """The short fit of a candidate, with a floor on its noise. A candidate
+    with a new target has its parameters redrawn too. One with a score to
+    beat (`floor`) is fitted as in a full fit, to be compared with one."""
     model, X, (y, w) = args
-    fresh = model.__dict__.pop('fresh', False)      # a new target: the parameters are redrawn too
-    # A model with a floor is compared with the full fit of the model it was made from.
+    fresh = model.__dict__.pop('fresh', False)
+    model.fine = hasattr(model, 'floor')
     return model.rescale(X, y, w).fit(X, y, w, maxiter=QUICK, restarts=3 if fresh else 0,
-                                      rng=np.random.default_rng(0), quick=not hasattr(model, 'floor'))
+                                      rng=np.random.default_rng(0))
 
 
 def _full(args):
     model, X, (y, w) = args
+    model.fine = True
     return snap(model.fit(X, y, w, maxiter=300), X, y, w)
 
 
@@ -1461,7 +1481,7 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     say = print if verbose else (lambda *a: None)
     say(f"   0 {root.score:9.2f}  {root.key()}")
     with Pool(workers, initializer=_init_worker, initargs=(dict(CFG),)) as pool:
-        step, done = 0, set()
+        step, done, lines = 0, set(), {}       # lines: for a rounding, the parameter that was moved and the side
         while True:
             for step in range(step + 1, max_steps + 1):
                 ranked = sorted(seen.values(), key=lambda m: -m.score)
@@ -1536,15 +1556,19 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                 top = max(m.score for m in seen.values())
                 todo = [m for m in seen.values() if m.score > top - CFG['within'] and m.key() not in done]
                 done.update(m.key() for m in todo)
-                trials = {c.key(): c for m in todo for c in roundings(m) if c.key() not in seen}
+                trials = {c.key(): (c, line) for m in todo for c, line in roundings(m, lines.get(m.key()))
+                          if c.key() not in seen}
                 if not trials:
                     break
                 n_fits += len(trials)
                 tried.update(trials)
-                for m in pool.map(_full, [(c, X, targets[c.warp]) for c in trials.values()]):
+                if verbose > 1:
+                    print(f"        {len(trials)} roundings of {len(todo)} models")
+                full = pool.map(_full, [(c, X, targets[c.warp]) for c, _ in trials.values()])
+                for (_, line), m in zip(trials.values(), full):
                     if m.key() not in seen or m.score > seen[m.key()].score:
                         seen[m.key()] = m
-                        m.rule = 'rounding'
+                        m.rule, lines[m.key()] = 'rounding', line
             top = max(seen.values(), key=lambda m: m.score)
             if top.key() != trace[-1][1]:
                 trace.append((top.score, top.key(), 'rounding'))
@@ -1556,7 +1580,7 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     # beside each target, and a target of both signs comes as close to zero as its noise allows. There
     # a model under the reciprocal is no result if the noise is above 30% of a target: the noise that
     # is given, or the noise of the same size of the best model without a function around it, if that
-    # is above its floor.
+    # is above 1e-3 of the spread of the targets.
     if y.min() < 0 < y.max():
         level = noise if noise is not None else np.exp(next(m for m in ranked if m.warp is None).hyp[1])
         if (np.where(level > 1e-3, level, 0.0) > 0.3 * np.abs(y)).any():

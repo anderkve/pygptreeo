@@ -46,6 +46,9 @@ class LocalModel(Model):
     made anew for each fit."""
     nbar, theta = 100, 0.05
 
+    def low(self):
+        return False        # the blocks have no jitter in proportion to the model, so the noise keeps its floor
+
     def space(self, X, ref):
         """The standardised inputs of all the holes, each once. None without a hole."""
         cols = {f.text(): v for t in self.terms if t.feats is not None
