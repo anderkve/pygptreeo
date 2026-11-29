@@ -908,73 +908,56 @@ noise. Right of 2, in `results/scaling_n10000.txt`:
 
 ## All the sets with the search as it is
 
-`run_baseline.py full` runs the search on every set above with the default
-settings: 180 searches, 125 minutes of search on 4 cores
-(`results/baseline_full.txt`). "Before" is the pass before it: with the BIC
-score, and without the rule `power`, the reciprocal for targets of both
-signs, `log|sum|` and the terms beside a hole in the look inside, and the
-other roundings.
+`run_baseline.py reference --sets benchmark srsd srsd2 srsd3 empirical` runs
+the search on these sets with the default settings: 168 searches, 523,315
+fits (`results/baseline_reference.txt`, 29 November). "Before" is the pass of
+that morning (`results/baseline_full.txt`). Since it, a hole has the cost of
+a function, a result under the reciprocal is left out where the noise is not
+small beside the targets, the look inside proposes a sum of two functions
+for a hole of one input, the full fits have a lower floor on the noise and
+start twice, a rounding goes on along its parameter only, and the constant
+of a candidate starts no smaller than in a new model (NOTES.md, "Where the
+prototype stands").
 
 | Set | Runs | Right | Before |
 |---|---|---|---|
-| Benchmark | 51 | 45 | 46 |
-| SRSD, first sample | 30 | 26 | 25 |
-| SRSD, second sample | 30 | 24 | 22 |
-| SRSD, third sample | 30 | 22 | 20 |
+| Benchmark | 51 | 46 | 45 |
+| SRSD, first sample | 30 | 28 | 26 |
+| SRSD, second sample | 30 | 26 | 24 |
+| SRSD, third sample | 30 | 24 | 22 |
 
-Of these 141 runs the result is right in 117, and the result or one of its
-alternatives in 123, with 3.4 models kept on average.
+Of these 141 runs the result is right in 124, and the result or one of its
+alternatives in 126, with 2.8 models kept on average.
 
-- **Gained.** ii.11.3 in both seeds, under the reciprocal for targets of
-  both signs, and i.32.17 in one, as
-  `exp(2·log|x1| + 2·log(x2) − 2·log|1 − (x4/x3)²| + c)`. Three more results
-  pass the rule for a right result and are not the formula:
-  `(1 + c·x2³)^0.5` for `(1 − c·x2²)^−0.5` (ii.13.34 and i.48.2, one seed
-  each) and a long expression under `exp` (bonus.20, one seed).
-- **Lost.** I.37.4 and bonus.19, one seed each: a hole in place of two
-  weights of the formula, 0.3 and 0.5 above it in score. A hole has had the
-  cost of a function since then (Score).
-- **Why a run is not right** (`truth.py`): of the 24 runs, the result scores
-  above the right formula in 17, the same in 1 (ii.11.20, with a constant
-  that is too large), and below it in 4, where the search missed it
-  (II.11.28, I.30.5, bonus.14 and i.16.6, one seed each); 2 are iii.15.12,
-  which cannot be written. Most of the 17 are targets over many decades
-  (ii.35.21, bonus.1, bonus.20, i.32.17, iii.14.14): the floor on the noise
-  held the score of the formula down, e.g. 599 against 701 for the result of
-  ii.35.21. The full fits have had a far lower floor since then (Score).
+- **Gained**, 8 runs. Five end at the score of the formula (I.37.4,
+  ii.11.20, ii.35.21, bonus.19 and bonus.1, one seed each), and i.32.17 in
+  its second seed as well, as
+  `exp(2·log|x1| + 2·log(x2) − log|(1 − (x4/x3)²)²| + c)`. Two pass the rule
+  for a right result and are not the formula: a long expression under `exp`
+  for the other seed of bonus.1, 23 below the formula, and `1/(x1 + x2)`
+  with a small sine beside it under the reciprocal for i.16.6, 34 below.
+- **Lost.** bonus.20, seed 0, ends at a hole of `x1/x2` where it had a long
+  expression that passed as right.
+- **Why a run is not right** (`truth.py`): of the 17 runs, the result scores
+  above the right formula, or within 1 of it, in 11 (I.30.5 in three seeds,
+  II.11.28 in two, and i.30.3, iii.14.14 and bonus.13 in both), and below it
+  in 4, where the search missed it (bonus.14 and bonus.20, both seeds); 2
+  are iii.15.12, which cannot be written. The three targets of the third
+  sample are results under the reciprocal that score far above the formula
+  (NOTES.md, "Targets over many decades").
 - **The empirical laws.** Planck's law is found in two of the three seeds as
   `3·log(ν) − c·ν/T + H(log(ν/T))`, the model with a hole that the rules can
-  write. Hubble's law came out under the reciprocal, as
-  `1/(a/(1 + x1) − b)`; the search has left such a result out since then
-  (Rewrite rules) and returns `451·x1`. Leavitt is not the law, as before,
-  and Kepler, Newton, Schechter, Bode, the ideal gas law and Rydberg are.
-- **The examples of PySR's documentation** are found in all three seeds,
-  `1/x1` under the reciprocal as `1/(x1 − 5e-11)`.
-- **Time.** A search takes 42 s on average, 27 s for half of them, and 1 to
-  372 s: 3 s for one input, 15 s for two, 28 s for three, 69 s for four and
-  107 s for five. 20 of the 180 results have a hole. The pass before took
-  93 minutes: this one has 32% more fits.
-
-**Since that pass** a hole has the cost of a function, a result under the
-reciprocal is left out where the noise is not small beside the targets, the
-look inside proposes a sum of two functions for a hole of one input, the
-full fits have a lower floor on the noise, a rounding goes on along its
-parameter only, and the constant of a candidate starts no smaller than in a
-new model (NOTES.md, "Where the prototype stands"). The full pass has not
-been run with these. Of the 41 check runs (`results/baseline_check.txt`) 33
-of 37 are right with them, against 34 in the full pass, with 2% fewer fits:
-
-- bonus.20, seed 0, ends at a hole where it had a long expression that
-  passed as right.
-- II.11.28 comes out as `a·(1 − c·x1·x2)^−1 + b` in two of its three seeds,
-  where it did in one. In the second its constants are too far off outside
-  the box of the data, so it does not count as right.
-- Bode's law is not found: the result is `0.399·x1·(1 − 0.026·x1)^−2 − 0.39`,
-  at a score of −10.6 where the law has −8.8. Newton, Schechter and Rydberg
-  are as they were.
-- One result has a term that should have been dropped:
-  `(x1 − x2)² + 0.0003·sin(0.13·x2)` in the exponent of i.6.20b, which
-  passes as right, 8 below the formula.
+  write; in the third the result has no hole and is not the law, 5.7 above
+  it. Bode's law is not found: the result is
+  `0.399·x1·(1 − 0.026·x1)^−2 − 0.39`, at −10.6 where the law has −8.8.
+  Leavitt is not the law, as before. Hubble (`451·x1`), Kepler, Newton,
+  Schechter, the ideal gas law and Rydberg are.
+- **Fits.** 12% fewer than the pass before for the same 168 searches
+  (596,241), and 9 results with a hole against 20. The pass ran beside other
+  runs, so its time is no measure; the pass before took 42 s for a search on
+  average, and 1 to 372 s.
+- **The examples of PySR's documentation** are not in this pass. In the pass
+  before they are found in all three seeds.
 
 ## Alternatives to the result
 

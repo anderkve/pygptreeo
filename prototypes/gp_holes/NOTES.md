@@ -27,7 +27,7 @@ search" on.
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
 empirical laws. `results/baseline_check.txt` has them for the last commit
 (29 November): 33 of the 37 runs with a rule are right, and 34 with the
-alternatives; in the full pass these runs have 34 and 35.
+alternatives; in the pass of that morning these runs have 34 and 35.
 Not right are II.11.28 in two of three seeds (in seed 1 another function
 fits within the noise; in seed 2 the result is the form of the formula, with
 constants too far off outside the box of the data), I.30.5 (no arcsin in the
@@ -43,16 +43,16 @@ These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
-sets. `results/baseline_full.txt` has it for the search of the morning of 29
-November: 180 searches in 125 minutes on 4 cores, with the present score,
-the alternatives and the rules up to "a hole with the terms beside it".
-Right are 45 of 51 on the benchmark and 26, 24 and 22 of 30 on the three
-SRSD samples: 117 of the 141 runs that are judged by number, and 123 with
-the alternatives (README, "All the sets with the search as it is"). The pass
-before it had 113 (46, 25, 22 and 20), with BIC. The tables of the README
-before "A faster search" are from the search as it was then.
+sets. `results/baseline_reference.txt` has it for the default of the evening
+of 29 November, without the examples of PySR's documentation: 168 searches,
+523,315 fits. Right are 46 of 51 on the benchmark and 28, 26 and 24 of 30 on
+the three SRSD samples: 124 of the 141 runs that are judged by number, and
+126 with the alternatives (README, "All the sets with the search as it is").
+The pass of that morning (`results/baseline_full.txt`, 180 searches in 125
+minutes) had 117 and 123, and the one before it 113, with BIC. The tables of
+the README before "A faster search" are from the search as it was then.
 
-**Since that pass** (29 November; none of it is in the full pass):
+**Between the two passes of 29 November:**
 
 - *A hole has the cost of a function.* In two runs of the pass a hole had
   taken the place of two weights, 0.3 and 0.5 above the formula (I.37.4,
@@ -84,20 +84,20 @@ before "A faster search" are from the search as it was then.
   `(1 + c·x1·x2)^p`, which needs a constant of the size of the targets, did
   not get there.
 
-The 41 check runs have 33 of 37 right with these, against 34 in the full
-pass (bonus.20, seed 0, ends at a hole where it had a long expression that
-passed as right), and the 12 runs of six targets over many decades have 6
-right against 5, with 26% fewer fits (`results/baseline_decades.txt`). In
-all 6 that are wrong there, the result scores below the formula now, by 26
-to 238. In the full pass the result scored above the right formula in 17 of
-the 24 wrong runs. So for these targets the score no longer stands in the
-way, and the search does: which candidates get a full fit is decided by
-short fits with the floor of 1.6e-4.
+With these, 8 runs are gained and one is lost (bonus.20, seed 0, ends at a
+hole where it had a long expression that passed as right). In the pass of
+the morning the result scored above the right formula in 17 of the 24 wrong
+runs, most of them targets over many decades. Now it does, or is within 1 of
+it, in 11 of 17: I.30.5 and II.11.28, where other functions fit within the
+noise, and three targets of the third sample with a result under the
+reciprocal (i.30.3, iii.14.14, bonus.13). In 4 the search misses the formula
+(bonus.14 and bonus.20): which candidates get a full fit is decided by short
+fits with the floor of 1.6e-4.
 
 **Alternatives.** The search returns the models that score less than 3
 below the best (`CFG['within']`), and `run_baseline.py` counts the runs in
-which one of them is right: 123 of the 141 runs of the full pass, against
-117 for the result alone, with 3.4 models kept on average. At the end of a
+which one of them is right: 126 of the 141 runs of the full pass, against
+124 for the result alone, with 2.8 models kept on average. At the end of a
 search the models near the best are also tried with the other simple values
 of their rounded parameters, which brings in the formula of II.11.28.
 
@@ -270,14 +270,11 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. The full pass with the search as it is, as the reference. The last one,
-   of the morning of 29 November, is from before the changes listed under
-   "Since that pass", and the check runs and the 12 runs over many decades
-   are too few to tell what these do to the counts. As a second pass, or in
-   its place: no floor in the full fits, with relative noise of at most 15%
-   ("Targets over many decades"). The test in closed form for a linear term
-   is left out: it can save a quarter of a run at most ("From the
-   literature").
+1. The pass with the rule `resolve` in the place of the rules for a hole of
+   one input, at the commit of the reference pass, and from the two the
+   default. Then the special rules that remain, each left out on the runs
+   whose result came by it. As a later pass: no floor in the full fits, with
+   relative noise of at most 15% ("Targets over many decades").
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
    of the baselines ("What a paper needs").
