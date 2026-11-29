@@ -197,7 +197,7 @@ if __name__ == '__main__':
     ap.add_argument('--within', type=float, default=CFG['within'])
     ap.add_argument('--costs', default=CFG['costs'])
     ap.add_argument('--given', action='store_true')
-    ap.add_argument('--off', nargs='*', default=[])
+    ap.add_argument('--off', nargs='*', default=list(CFG['off']))
     ap.add_argument('--library', nargs='*', default=list(CFG['library']))
     a = ap.parse_args()
     path = os.path.join(HERE, 'results', f"baseline_{a.name}")

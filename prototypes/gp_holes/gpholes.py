@@ -13,7 +13,7 @@ import time
 from multiprocessing import Pool
 
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve
+from scipy.linalg import cho_factor, cho_solve, cholesky, solve_triangular
 from scipy.linalg.lapack import dpotri
 from scipy.optimize import minimize
 from threadpoolctl import threadpool_limits
@@ -28,7 +28,9 @@ CFG = dict(
     max_power=4,        # the largest integer power counted as simple; an exponent is within 2 more
     # Functions of one input; 'sin2' is the square of a sine. Also 'poly'.
     library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin', 'sin2'),
-    off=(),             # rules that are left out: regular expressions for their names (see search)
+    # Rules that are left out: regular expressions for their names (see search). The rule 'resolve'
+    # is for the place of those for a hole of one input: off=('one input', '^peel$').
+    off=('^resolve',),
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
     # The rule 'symmetry': 'off'; 'add'; 'replace', for it in place of the rules that it stands
     # in for (see moves); or 'first', where the best models get those rules once it has nothing new.
@@ -799,19 +801,20 @@ def moves(model, X, outer=(), every=True):
                 emit('change input', i, [new])
             # The hole is a known function of input j times a smaller hole.
             lib = library(t.feats[j], X)
+            one = ', one input' if q == 1 else ''       # in the name of a rule that leaves no hole
             for f in lib:
                 new = copy.deepcopy(lower)
                 new.factors.append(f)
                 if every or f.kind in ('log', 'logabs', 'poly'):
-                    emit('factor', i, [new])
+                    emit('factor' + one, i, [new])
                 if q == 1 and f.kind != 'pow' and every:    # ... or that function times a power
                     for p in (n for n in lib if n.kind == 'pow' and n.kids[0] is t.feats[j]):
                         both = copy.deepcopy(new)
                         both.factors.append(p)
-                        emit('factor', i, [both])
+                        emit('factor' + one, i, [both])
                 # ... plus a smaller hole (the hole is linear in that function).
                 if (q > 1 or t.factors) and (every or f.kind == 'poly'):
-                    emit('linear', i, [new, lower])
+                    emit('linear' + one, i, [new, lower])
                 if q == 1:                              # ... plus the hole itself
                     emit('peel', i, [new, t])
         for j, k in itertools.combinations(range(q), 2):
@@ -963,7 +966,8 @@ def inside(model, X, y, w, n_best=2):
                 m = copy.deepcopy(model)
                 m.terms = [c for k, term in enumerate(m.terms) if k not in gone
                            for c in (copy.deepcopy(new_terms) if k == i else [term])]
-                out.append((f"look inside: {what}{', beside' if gone else ''}", tidy(m)))
+                out.append((f"look inside: {what}{', beside' if gone else ''}"
+                            f"{', one input' if len(t.feats) == 1 else ''}", tidy(m)))
 
             def best(target, s, least=0.1, pair=None):
                 """The sums closest to the target, without a constant and with
@@ -1069,6 +1073,207 @@ def inside(model, X, y, w, n_best=2):
                                           None, t.amp[0])]
                          + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
                     break
+    return out
+
+
+def families(f, X):
+    """Families of functions of the feature f, for the rule 'resolve', as
+    (values, node, starts, bounds): the values at X and the node for given
+    parameters, starting values of the parameters, and their bounds. Powers
+    and the logarithm; a fitted power, exp(r*v) with v one of f, f^2 and 1/f,
+    a sine and a cosine; (1 + c*g)^p and log|1 + c*g| for g one of f, f^2,
+    1/f, the exponentials and the sines; and powers and the logarithm of a
+    sine. A family has at most two parameters."""
+    u = f(X)
+    pos, span, kinds = (u > 0).all(), np.ptp(u), CFG['library']
+    out = []
+    for p in ((1.0, 2.0, 3.0, -1.0, -2.0) + ((0.5, -0.5, 1.5) if pos else ())) if 'pow' in kinds else ():
+        out.append((lambda th, p=p: u ** p, lambda th, p=p: Node('pow', [f], [p], [False]), [()], None))
+    log = 'log' if pos else 'logabs'
+    if log in kinds:
+        out.append((lambda th: np.log(np.abs(u)), lambda th: Node(log, [f]), [()], None))
+    if pos and 'pow' in kinds:
+        reach = CFG['max_power'] + 2
+        out.append((lambda th: u ** th[0], lambda th: Node('pow', [f], [th[0]]),
+                    [(p,) for p in (-1.5, 1.5, 2.5, -2.5)], [(-reach, reach)]))
+    # The functions that go inside 1 + c*g: (values, node, starts, bounds) as above.
+    inner = [(lambda th: u, lambda th: f, [()], []),
+             (lambda th: u ** 2, lambda th: Node('pow', [f], [2.0], [False]), [()], [])]
+    if pos or (u < 0).all():
+        inner.append((lambda th: 1 / u, lambda th: Node('pow', [f], [-1.0], [False]), [()], []))
+    for values, node, _, _ in inner[:] if 'exp' in kinds else ():
+        v = values(())
+        size, top = size_of(v), np.abs(v).max()
+        inner.append((lambda th, v=v: np.exp(th[0] * v),
+                      lambda th, node=node, size=size: Node('exp', [node(())], [th[0] * size], scale=size),
+                      [(c / top,) for c in (-8, -4, -2, -1, -0.5, 0.5, 1, 2, 4, 8)], [(-50 / size, 50 / size)]))
+    waves = []
+    for phase in (0.0, np.pi / 2) if 'sin' in kinds else ():
+        waves.append((lambda th, phase=phase: np.sin(phase + th[0] * u),
+                      lambda th, phase=phase: sine(f, X, th[0] * span / (2 * np.pi), phase),
+                      [(2 * np.pi * k / span,) for k in (0.4, 0.5, 0.75, 1, 1.5, 2, 3, 4)],
+                      [(0.8 * np.pi / span, 120 * np.pi / span)]))
+    out += inner[3 if len(inner) > 2 and not len(inner[2][2][0]) else 2:] + waves
+
+    def aff(node, th, p):
+        """(1 + c*g)^p with the node of g, c in units of the largest |g|."""
+        g = node(th[1:])
+        top = np.abs(g(X)).max()
+        c = th[0] * top
+        return Node('aff', [g], [c, p], [True, False], scale=top,
+                    bounds=[(-max(50.0, 4 * abs(c)), max(50.0, 4 * abs(c))), BOUNDS['aff'][1]])
+
+    for values, node, starts, bounds in (inner + waves) if 'aff' in kinds else ():
+        at = []
+        for st in starts[::3]:
+            v = values(st)
+            cs = [c / np.abs(v).max() for c in (-0.95, -0.5, 0.5, 2, 10)]
+            if not len(st):         # ... and a zero of 1 + c*g between neighbouring points
+                vs = np.sort(v)
+                cs += list(-1 / (0.5 * (vs[1:] + vs[:-1]))[::4])
+            at += [(c,) + tuple(st) for c in cs if np.isfinite(c)]
+        for p in (-2.0, -1.0, -0.5, 0.5):
+            out.append((lambda th, values=values, p=p: (1 + th[0] * values(th[1:])) ** p,
+                        lambda th, node=node, p=p: aff(node, th, p), at, [(None, None)] + bounds))
+        if 'logabs' in kinds:
+            out.append((lambda th, values=values: np.log(np.abs(1 + th[0] * values(th[1:]))),
+                        lambda th, node=node: Node('logabs', [aff(node, th, 1.0)]), at, [(None, None)] + bounds))
+    for values, node, starts, bounds in waves:
+        for p in (2.0, 3.0, 4.0) if 'sin2' in kinds else ():
+            out.append((lambda th, values=values, p=p: values(th) ** p,
+                        lambda th, node=node, p=p: Node('pow', [node(th)], [p], [False]), starts, bounds))
+        if 'logabs' in kinds:
+            out.append((lambda th, values=values: np.log(np.abs(values(th))),
+                        lambda th, node=node: Node('logabs', [node(th)]), starts, bounds))
+    return out
+
+
+def resolve(model, X, y, w, n_one=3, n_two=2):
+    """Candidates for the holes of one input of a fitted model, as (rule, new
+    model): the hole replaced by one term or by two, each a function of its
+    input from a family (see families). A term with a weight changes the
+    covariance of the targets by a matrix of rank one, so with C the
+    covariance without the hole, and the other parameters held, its gain in
+    log evidence at the best variance of the weight is
+
+        0.5*(rho - 1 - log(rho)),   rho = (v'C^-1 y)^2 / (v'C^-1 v).
+
+    The parameters of a family are fitted to that gain. Two terms are fitted
+    by least squares with C and scored as the one term that they add up to.
+    They are two functions without a parameter, or one of these and one
+    family; without factors a constant is left to the constant of the model.
+    The candidates are the n_one best single terms and the n_two best pairs,
+    by the gain less the costs of their functions and parameters."""
+    out = []
+    holes = [i for i, t in enumerate(model.terms) if t.feats is not None and len(t.feats) == 1]
+    if not holes:
+        return out
+    n = len(y)
+    with np.errstate(all='ignore'):
+        cache = [dict(free_a=True, free_u=True) for _ in model.terms]
+        if model.solve(X, y, w, cache) is None:
+            return out
+        K = model.covariance(sum(c['K'] for c in cache) + np.exp(2 * model.hyp[0]) + np.zeros((n, n)), w)
+        for i in holes:
+            t, a = model.terms[i], cache[i]['a']
+            # Without the hole the constant has to be free: as wide as C has a Cholesky factor for.
+            for wide in (4.0, 0.0, -2.0, -np.inf):
+                try:
+                    L = cholesky(K - cache[i]['K'] + max(0.0, np.exp(wide) - np.exp(2 * model.hyp[0])), lower=True)
+                    break
+                except np.linalg.LinAlgError:
+                    L = None
+            if L is None:
+                continue
+            Ly = solve_triangular(L, y, lower=True, check_finite=False)
+
+            def white(v):
+                """L^-1 of the term a*v, scaled to unit mean square; None if it cannot be a term."""
+                v = a * v
+                if not np.isfinite(v).all() or not v.std() > 0:
+                    return None
+                return solve_triangular(L, v / np.sqrt(np.mean(v ** 2)), lower=True, check_finite=False)
+
+            def gain(x):
+                rho = (x @ Ly) ** 2 / (x @ x) if x is not None else 1.0
+                return 0.5 * (rho - 1 - np.log(rho)) if rho > 1 else 0.0
+
+            def weights(x1, x2):
+                """Least squares for two terms: their weights and y'C^-1 V (V'C^-1 V)^-1 V'C^-1 y."""
+                q1, q2, g1, g2, g12 = x1 @ Ly, x2 @ Ly, x1 @ x1, x2 @ x2, x1 @ x2
+                det = g1 * g2 - g12 ** 2
+                if not det > 1e-9 * g1 * g2:
+                    return (q1 / g1, 0.0), q1 * q1 / g1
+                w1, w2 = (q1 * g2 - q2 * g12) / det, (q2 * g1 - q1 * g12) / det
+                return (w1, w2), w1 * q1 + w2 * q2
+
+            def fit(value, fam):
+                """The parameters of a family that are best for value(values), from its best start."""
+                values, _, starts, bounds = fam
+                if not len(starts[0]):
+                    return value(values(())), ()
+                st = max(starts, key=lambda st: value(values(st)))
+                r = minimize(lambda th: -value(values(th)), st, method='Nelder-Mead', bounds=bounds,
+                             options=dict(maxiter=40 * len(st), xatol=1e-6, fatol=1e-3))
+                return -r.fun, tuple(r.x)
+
+            fams = families(t.feats[0], X)
+            base = sum(nd.kind != 'var' for nd in t.feats[0].walk())
+
+            def cost(parts):
+                """The cost in the score of the terms `parts`, as (family, parameters) or None for a constant."""
+                nodes = sum(sum(nd.kind != 'var' for nd in fam[1](th).walk()) - base for fam, th in parts if fam)
+                return CFG['node_cost'] * (nodes + len(parts)) + 6.0 * sum(len(th) for fam, th in parts if fam)
+
+            found = []                  # (gain less cost, L^-1 of the fitted sum, terms)
+            single = []
+            for fam in fams:
+                g, th = fit(lambda v: gain(white(v)), fam)
+                if g > 0:
+                    single.append((g, fam, th))
+                    found.append((g - cost([(fam, th)]), white(fam[0](th)), [(fam, th)]))
+            single.sort(key=lambda r: -r[0])
+            plain = [(fam, white(fam[0](()))) for fam in fams if not len(fam[2][0])]
+            plain = [(fam, x) for fam, x in plain if x is not None]
+            if t.factors:
+                plain.append((None, white(np.ones(n))))
+            for k, (fam1, x1) in enumerate(plain):
+                for fam2, x2 in plain[k + 1:]:
+                    (w1, w2), _ = weights(x1, x2)
+                    parts = [(fam1, ()), (fam2, ())]
+                    found.append((gain(w1 * x1 + w2 * x2) - cost(parts), w1 * x1 + w2 * x2, parts))
+            # One function without a parameter beside a family, if nothing so far gains what the hole
+            # does: the families that are best as single terms, or all of them beside a constant.
+            hole = model.logml + 0.5 * Ly @ Ly + np.log(np.diag(L)).sum() + 0.5 * n * np.log(2 * np.pi)
+            for fam1, x1 in plain if max((gain(x) for _, x, _ in found), default=0.0) < hole else ():
+                for fam2 in [fam for fam in fams if len(fam[2][0])] if fam1 is None else [r[1] for r in single[:6]]:
+                    if not len(fam2[2][0]):
+                        continue
+
+                    def value(v, x1=x1):
+                        x2 = white(v)
+                        return weights(x1, x2)[1] if x2 is not None else -np.inf
+
+                    _, th = fit(value, fam2)
+                    x2 = white(fam2[0](th))
+                    if x2 is None:
+                        continue
+                    (w1, w2), _ = weights(x1, x2)
+                    parts = [(fam1, ()), (fam2, th)]
+                    found.append((gain(w1 * x1 + w2 * x2) - cost(parts), w1 * x1 + w2 * x2, parts))
+            # The best single terms and the best pairs. Of single terms that agree to a part in a thousand
+            # only the first is kept, and so for pairs: the same function written in another way.
+            kept = []
+            for value, x, parts in sorted(found, key=lambda r: -r[0]):
+                alike = [o for _, o, p in kept if len(p) == len(parts)]
+                same = any(abs(x @ o) > (1 - 1e-6) * np.sqrt((x @ x) * (o @ o)) for o in alike)
+                if not same and len(alike) < (n_one if len(parts) == 1 else n_two):
+                    kept.append((value, x, parts))
+            for _, _, parts in kept:
+                m = copy.deepcopy(model)
+                m.terms[i:i + 1] = copy.deepcopy([Term(t.factors + ([fam[1](th)] if fam else []), None, t.amp[0])
+                                                  for fam, th in parts])
+                out.append((f"resolve: {'one term' if len(parts) == 1 else 'two terms'}", tidy(m)))
     return out
 
 
@@ -1417,19 +1622,35 @@ def _quick(args):
     with a new target has its parameters redrawn too. One with a score to
     beat (`floor`) is fitted as in a full fit, to be compared with one. The
     constant starts no smaller than in a new model: in the model that the
-    candidate was made from, a hole can have taken its place."""
+    candidate was made from, a hole can have taken its place. `before` keeps
+    the constant and the noise levels of that model for the full fit."""
     model, X, (y, w) = args
     fresh = model.__dict__.pop('fresh', False)
     model.fine = hasattr(model, 'floor')
+    model.before = None if fresh else model.hyp.copy()
     model.hyp[0] = max(model.hyp[0], -1.0)
     return model.rescale(X, y, w).fit(X, y, w, maxiter=QUICK, restarts=3 if fresh else 0,
                                       rng=np.random.default_rng(0))
 
 
+def _resolve(args):
+    model, X, (y, w) = args
+    return resolve(model, X, y, w)
+
+
 def _full(args):
+    """The full fit of a candidate, with its parameters rounded: from its
+    short fit and, a second time, with the constant and the noise levels of
+    the model it was made from, whichever ends higher. The short fit has a
+    floor on the noise, and a full fit that starts there can stay there."""
     model, X, (y, w) = args
     model.fine = True
-    return snap(model.fit(X, y, w, maxiter=300), X, y, w)
+    before = model.__dict__.pop('before', None)
+    fits = [model]
+    if before is not None:
+        fits.append(copy.deepcopy(model))
+        fits[1].hyp[:] = before
+    return snap(max((m.fit(X, y, w, maxiter=300) for m in fits), key=lambda m: m.score), X, y, w)
 
 
 def transforms(y, y_scale, noise=None):
@@ -1516,9 +1737,14 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                 if not todo:
                     break
                 cands = []
-                for m in todo:
+                # The rule 'resolve' takes about a second for a hole, so the models share the workers.
+                if any(re.search(o, 'resolve') for o in CFG['off']):
+                    resolved = [[] for _ in todo]
+                else:
+                    resolved = pool.map(_resolve, [(m, X, targets[m.warp]) for m in todo])
+                for m, more in zip(todo, resolved):
                     expanded.add(m.key())
-                    found = moves(m, X, outer, every) + inside(m, X, *targets[m.warp])
+                    found = moves(m, X, outer, every) + inside(m, X, *targets[m.warp]) + more
                     if CFG['symmetry'] != 'off':
                         found += symmetries(m, X, *targets[m.warp])
                     found = [(rule, c) for rule, c in found if c.key() not in tried
