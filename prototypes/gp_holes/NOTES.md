@@ -272,13 +272,13 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. To decide, from the two passes and the runs without one rule each (the
-   proposal below, "The full pass" and "The special rules that remain"):
-   whether the rules that `resolve` is in the place of are taken out now or
-   after the fourth sample, and whether "log of sum" and the look inside
-   with the terms beside a hole go as well. Then one pass with what is left,
-   as the baseline. As a later pass: no floor in the full fits, with
-   relative noise of at most 15% ("Targets over many decades").
+1. The rules that `resolve` is in the place of stay in the code until the
+   fourth sample, which both variants are run on (`--off '^resolve' 'log of
+   sum$' ', beside$'` for the one with them). After it they go, with the
+   code of "log of sum" and of the look inside with the terms beside a hole,
+   which are off in both: about 100 lines. As a later pass: no floor in the
+   full fits, with relative noise of at most 15% ("Targets over many
+   decades").
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
    of the baselines ("What a paper needs").
@@ -376,9 +376,9 @@ both on the fourth SRSD sample, which neither has seen.
 
 *As built.* `resolve` and `families` in `gpholes.py`, about 170 lines. The
 rules it is in the place of have "one input" in their names and are off by
-default (`off=('one input', '^peel$')`); "power" and the squares of sines
-are still on, since they also act where a hole has several inputs. Four things were
-not in the proposal:
+default (`'one input'` and `'^peel$'` in `CFG['off']`); "power" and the
+squares of sines are still on, since they also act where a hole has several
+inputs. Four things were not in the proposal:
 
 - The parameters of a family are fitted, from the best of a few starting
   values. With a grid of values in their place the ranking was poor: with
