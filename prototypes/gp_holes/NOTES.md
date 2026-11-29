@@ -410,6 +410,22 @@ the hole has 884 and the formula with its simple values held 893. On the 41
 check runs no result changes, five scores rise by 0.6 to 6, and the
 processor time is 8% more.
 
+**The short fits cannot be cut early** (29 November). The rules for a hole
+of several inputs make their candidates without a look at the data
+("factor", "linear", "merge", "change input"), and these are 89% of the
+short fits. The test: on 21 of the check runs, with `resolve` on, the score
+of every such candidate where its short fit starts and after 3 and 6 of its
+20 iterations (70,277 candidates in 140 steps). In 67 steps one of them is
+on the way to the result. After 20 iterations it is among the 12 best, or
+the 3 best of its outer function, in all 67, which is how it went on. After
+0, 3 and 6 iterations it is in 48, 53 and 56. A candidate ranks low until
+its fit has moved its parameters: the step of SRSD bonus.19 by "linear" is
+1245th of 1296 after 3 iterations, 553rd after 6 and 2nd after 20. To keep
+the best third after 6 iterations would save about half of the iterations
+and lose a step in 2 of the 21 runs. So the evidence where the fit starts is
+no ranking, a fit in rounds is not safe, and the short fit stays as it is.
+For these rules the saving has to come from fewer candidates.
+
 **Why not a global model in pygptreeo yet.**
 
 - The number of inputs does not fit. The global model of pygptreeo is for
