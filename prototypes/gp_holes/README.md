@@ -47,6 +47,7 @@ python run_held_out.py --set empirical --code gp_holes
 python run_baseline.py NAME                  # every set, into results/baseline_NAME.*
 python run_baseline.py NAME --check          # the 41 check runs, half an hour
 python run_baseline.py NAME --check --symmetry first    # ... with the rule "symmetry"
+python run_baseline.py NAME --check --off '^power$'     # ... without the rule "power"
 python truth.py                              # checks the formulas of truth.py
 python run_ode.py                            # equations for erf, J0 and others
 python run_benchmark.py --n 1000 --local     # holes of local GPs

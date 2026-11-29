@@ -3,6 +3,7 @@ beside each result.
 
     python run_baseline.py NAME [--sets benchmark srsd srsd2 srsd3 empirical docs] [--only TARGET ...] [--check]
                            [--symmetry off|add|replace|first] [--within 3] [--costs bic|curvature] [--given]
+                           [--off RULE ...] [--library KIND ...]
 
 Writes results/baseline_NAME.json, with one entry per run, and the log
 results/baseline_NAME.txt. A call with a name that has been used goes on where
@@ -28,6 +29,11 @@ of the spread of the targets in benchmark, 1% of each target in the srsd sets.
 The alternatives of a result are the models that score less than --within
 below it. Each is judged as the result is, and the report counts the runs in
 which the result or one of its alternatives is right.
+
+--off leaves out the rules whose names match one of the regular expressions
+given, e.g. '^power$' 'two functions' ', beside', and --library has the
+functions of one input in place of all of them. The report ends with the fits
+of each rule and the number of results that came by it.
 """
 import argparse
 import json
@@ -115,7 +121,7 @@ def run(which, X, y, ystd, tests, seed, workers, **cfg):
                                is_right(which, m.n_holes(), errors(m.predict, tests)))
                               for m in info['alternatives'][1:]],
                 steps=len(trace) - 1, fits=info['n_fits'], seconds=info['seconds'],
-                cpu=sum(os.times()[:4]) - t0)
+                cpu=sum(os.times()[:4]) - t0, path=list(model.path), rules=info['rules'])
 
 
 def verdict(r):
@@ -164,6 +170,14 @@ def report(runs):
         among = sum(bool(r['right'] or any(a[3] for a in r.get('alternatives', []))) for r in rs)
         lines.append(f"{which:10s} {name:12s} " + ' '.join(f"{c or '':>10}" for c in counts) +
                      f" {among or '':>5} {np.mean([r.get('seconds', np.nan) for r in rs]):8.0f}  {diffs}")
+    # For each rule: its short and full fits, and the runs whose result came by it, and how many are right.
+    done = [r for r in runs.values() if 'rules' in r]
+    if done:
+        lines.append(f"\n{'rule':34s} {'short fits':>10s} {'full fits':>10s} {'results':>8s} {'right':>6s}")
+        for rule in sorted({rule for r in done for rule in r['rules']}):
+            fits = np.sum([r['rules'].get(rule, [0, 0]) for r in done], 0)
+            by = [r for r in done if rule in r['path']]
+            lines.append(f"{rule:34s} {fits[0]:10d} {fits[1]:10d} {len(by):8d} {sum(bool(r['right']) for r in by):6d}")
     judged = [r for r in runs.values() if r['right'] is not None and 'score' in r]
     among = sum(bool(r['right'] or any(a[3] for a in r['alternatives'])) for r in judged)
     lines.append(f"\n{len(judged)} runs judged by number: the result is right in {sum(r['right'] for r in judged)}, "
@@ -183,6 +197,8 @@ if __name__ == '__main__':
     ap.add_argument('--within', type=float, default=CFG['within'])
     ap.add_argument('--costs', default=CFG['costs'])
     ap.add_argument('--given', action='store_true')
+    ap.add_argument('--off', nargs='*', default=[])
+    ap.add_argument('--library', nargs='*', default=list(CFG['library']))
     a = ap.parse_args()
     path = os.path.join(HERE, 'results', f"baseline_{a.name}")
     runs = json.load(open(path + '.json')) if os.path.exists(path + '.json') else {}
@@ -196,7 +212,8 @@ if __name__ == '__main__':
             if key not in runs:
                 runs[key] = dict(target=text, n=len(y), d=X.shape[1],
                                  **run(which, X, y, ystd, tests, seed, a.workers, symmetry=a.symmetry,
-                                       within=a.within, costs=a.costs, noise=noise))
+                                       within=a.within, costs=a.costs, noise=noise, off=tuple(a.off),
+                                       library=tuple(a.library)))
             runs[key]['truth'] = truth(name, X, y, ystd, inputs, noise)
             print(key, runs[key].get('result', runs[key].get('crashed')), flush=True)
             json.dump(runs, open(path + '.json', 'w'), indent=1)

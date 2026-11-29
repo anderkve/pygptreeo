@@ -8,6 +8,7 @@ more specific structure, keeping the models with the highest evidence.
 """
 import copy
 import itertools
+import re
 import time
 from multiprocessing import Pool
 
@@ -25,7 +26,9 @@ CFG = dict(
     costs='curvature',  # the cost of a fitted parameter: 'curvature' (see Model.cost) or 'bic'
     simple_odds=100.0,  # with 'curvature': the prior odds that an exponent is a simple number
     max_power=4,        # the largest integer power counted as simple; an exponent is within 2 more
-    library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin'),     # functions of one input; also 'poly'
+    # Functions of one input; 'sin2' is the square of a sine. Also 'poly'.
+    library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin', 'sin2'),
+    off=(),             # rules that are left out: regular expressions for their names (see search)
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
     # The rule 'symmetry': 'off'; 'add'; 'replace', for it in place of the rules that it stands
     # in for (see moves); or 'first', where the best models get those rules once it has nothing new.
@@ -700,7 +703,7 @@ def library(f, X):
                 for deg in (2, 3, 4) for c in (-0.5, 0.5)]
     out += [sine(f, X, k) for k in (0.5, 1, 2, 4)]
     out = [n for n in out if n.kind in CFG['library']]
-    if 'sin' in CFG['library']:         # squared sines; other powers come by the rule 'power' (see powers)
+    if 'sin2' in CFG['library']:        # squared sines; other powers come by the rule 'power' (see powers)
         out += [Node('pow', [sine(f, X, k)], [2.0], [False]) for k in (0.5, 1, 2)]
     return out
 
@@ -745,7 +748,7 @@ def moves(model, X, outer=(), every=True):
         for name, offset, args in outer:
             m = copy.deepcopy(model)
             m.warp, m.offset, m.warp_args, m.fresh = name, offset, args, True
-            out.append(('outer function', m))
+            out.append((f"outer function: {OUTER_TEXT[name].format(m='m', c='c')}", m))
 
     # A model with no hole left gets a new one beside its terms, in one input or
     # in all of them. It is kept only if it scores above this model (see search).
@@ -956,11 +959,11 @@ def inside(model, X, y, w, n_best=2):
             menu = [simple(f, X) for f in t.feats]
             groups = [np.column_stack([v for _, v in m]) for m in menu]
 
-            def emit(new_terms):
+            def emit(what, new_terms):
                 m = copy.deepcopy(model)
                 m.terms = [c for k, term in enumerate(m.terms) if k not in gone
                            for c in (copy.deepcopy(new_terms) if k == i else [term])]
-                out.append(('look inside', tidy(m)))
+                out.append((f"look inside: {what}{', beside' if gone else ''}", tidy(m)))
 
             def best(target, s, least=0.1, pair=None):
                 """The sums closest to the target, without a constant and with
@@ -990,16 +993,16 @@ def inside(model, X, y, w, n_best=2):
                 # The hole as a sum. Without factors, its constant is that of the model.
                 least = 0.1 if t.factors else 0.0
                 one, nodes, coef, const = best(h, err, least)[0]
-                emit([Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
+                emit('sum', [Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
                      + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
                 if t.factors and (const or len(nodes) > 1):
-                    emit([Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
+                    emit('sum', [Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
                 # ... and, for a hole of one input, as a sum of two functions of it where that is closer:
                 # the closest two, and the closest two without a parameter.
                 for pair in (menu[0], [f for f in menu[0] if not any(f[0].free)]) if len(t.feats) == 1 else ():
                     chi2, nodes, coef, const = best(h, err, least, pair)[0]
                     if chi2 < one:
-                        emit([Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
+                        emit('two functions', [Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
                              + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
                 # The hole as a power of a sum: the sum from |hole|^(1/p).
                 found = []
@@ -1016,7 +1019,7 @@ def inside(model, X, y, w, n_best=2):
                     if (key not in done and len(done) < n_best and (value > 0).all() and node is not None
                             and (len(nodes) > 1 or (const and nodes[0].kind != 'pow')) and not flat(value, coef, const)):
                         done.add(key)
-                        emit([Term(t.factors + [node], None, t.amp[0])])
+                        emit('power of sum', [Term(t.factors + [node], None, t.amp[0])])
                 # The hole as the logarithm of a sum: the sum from exp(hole/v), for some sizes of v.
                 found = []
                 for v in h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) if 'log' in CFG['library'] else ():
@@ -1032,7 +1035,8 @@ def inside(model, X, y, w, n_best=2):
                         if const:       # (1 + c*sum)^1, with c kept away from 0, where the logarithm is a line
                             node.free[1] = False
                             node.bounds = [(0.3, 50.0) if node.th[0] > 0 else (-50.0, -0.3), node.bounds[1]]
-                        emit([Term(t.factors + [Node('log', [node if const else node.kids[0]])], None, t.amp[0])]
+                        emit('log of sum', [Term(t.factors + [Node('log', [node if const else node.kids[0]])],
+                                                 None, t.amp[0])]
                              + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
                         break
                 # ... and, for a hole of one input, of a sum that changes sign: log|sum|. The sum is taken to
@@ -1061,7 +1065,8 @@ def inside(model, X, y, w, n_best=2):
                         node.free[1] = False
                         reach = max(50.0, 4 * abs(node.th[0]))
                         node.bounds = [(0.3, reach) if node.th[0] > 0 else (-reach, -0.3), node.bounds[1]]
-                    emit([Term(t.factors + [Node('logabs', [node if const else node.kids[0]])], None, t.amp[0])]
+                    emit('log|sum|', [Term(t.factors + [Node('logabs', [node if const else node.kids[0]])],
+                                          None, t.amp[0])]
                          + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
                     break
     return out
@@ -1467,7 +1472,9 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     the models, Model if not given. `noise` is the standard deviation of the
     noise of each target, in the units of y, if it is known: the models then
     have this noise times one fitted factor, in place of noise levels of
-    their own. cfg replaces entries of CFG."""
+    their own. cfg replaces entries of CFG. A candidate whose rule matches
+    an entry of CFG['off'] is left out. Each model has the rules it came by
+    in `path`, and the counts have the fits of each rule in `rules`."""
     CFG.update(cfg)
     rng = np.random.default_rng(seed)
     t0 = time.time()
@@ -1478,6 +1485,8 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     if noise is not None:
         root.hyp[1] = 0.0
     root.fit(X, *targets[None], restarts=6, rng=rng)
+    root.path = ()                      # the rules that a model came by, from the first hole on
+    used = {}                           # for each rule its number of short and of full fits
     seen = {root.key(): root}          # structure key -> fitted model
     tried, expanded, listed, n_quick = {root.key()}, set(), set(), {}
     best_of, stale = {}, 0             # the best score of each function around the expression
@@ -1512,7 +1521,11 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                     found = moves(m, X, outer, every) + inside(m, X, *targets[m.warp])
                     if CFG['symmetry'] != 'off':
                         found += symmetries(m, X, *targets[m.warp])
-                    cands += [(rule, c) for rule, c in found if c.key() not in tried]
+                    found = [(rule, c) for rule, c in found if c.key() not in tried
+                             and not any(re.search(o, rule) for o in CFG['off'])]
+                    for rule, c in found:
+                        c.path = m.path + (rule,)
+                    cands += found
                 # A structure gets quick fits in at most two steps.
                 for key in {c.key() for _, c in cands}:
                     n_quick[key] = n_quick.get(key, 0) + 1
@@ -1521,6 +1534,8 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                 quick = pool.map(_quick, [(c, X, targets[c.warp]) for _, c in cands], chunksize=4)
                 t2 = time.time()
                 n_fits += len(quick)
+                for rule, _ in cands:
+                    used.setdefault(rule, [0, 0])[0] += 1
                 best = {}                  # the best quick fit of each structure
                 for (rule, _), m in zip(cands, quick):
                     if m.score <= m.__dict__.pop('floor', -np.inf):     # a hole that was added has to raise the score
@@ -1538,6 +1553,8 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                         print(f"        quick {m.score0:9.2f}  {rule:14s} {m.key()}")
                 full = pool.map(_full, [(m, X, targets[m.warp]) for _, m in short])
                 n_fits += len(full)
+                for rule, _ in short:
+                    used[rule][1] += 1
                 for (rule, k), m in zip(short, full):
                     tried.update((k.key(), m.key()))
                     if verbose > 1:
@@ -1565,7 +1582,10 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                           if c.key() not in seen}
                 if not trials:
                     break
+                for c, _ in trials.values():
+                    c.path += ('rounding',)
                 n_fits += len(trials)
+                used.setdefault('rounding', [0, 0])[1] += len(trials)
                 tried.update(trials)
                 if verbose > 1:
                     print(f"        {len(trials)} roundings of {len(todo)} models")
@@ -1592,5 +1612,5 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
             ranked = [m for m in ranked if m.warp != 'inv']
     near = sum(m.score > ranked[0].score - CFG['within'] for m in ranked)
     best = [m.condition(X, *targets[m.warp]) for m in ranked[:max(keep, near)]]
-    return best[0], trace, dict(n_fits=n_fits, n_models=len(tried), seconds=time.time() - t0,
+    return best[0], trace, dict(n_fits=n_fits, n_models=len(tried), seconds=time.time() - t0, rules=used,
                                 candidates=best[:keep], alternatives=distinct(best[:near], X, y))
