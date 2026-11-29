@@ -297,6 +297,82 @@ Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
 
+**Proposal: one mechanism for a hole of one input** (29 November; probed,
+not built).
+
+*Why.* The rules have a core that follows from the model (split a hole, pull
+out a factor, merge two inputs, drop a part, a function around the
+expression) and a layer of special cases, each added for one run that had
+failed. Most of that layer is about a hole of one input: the library tried
+on it without a look (the rules "factor" and "peel"), the rule "power", the
+squares of sines, and the look inside with its sum, its two functions, its
+power and its logarithm of a sum and its `log|sum|`. Of the 24 wrong results
+of the full pass, 14 end with a hole of one input.
+
+*What.* For a hole `a(x)·H(u)` of one input, a list of families of functions
+of `u`, each with at most two parameters, and every candidate scored by the
+evidence in closed form. A term `w·a·f(u)` with a Gaussian weight changes
+the covariance of the targets by a matrix of rank one. So with `C` the
+covariance without the hole, and the other parameters held, the gain in log
+evidence at the best variance of the weight is `½(ρ − 1 − log ρ)` with
+`ρ = (v'C⁻¹y)²/(v'C⁻¹v)`: one solve, with a factor of `C` that is computed
+once. The parameters of a family are fitted to that gain. The candidates are
+single terms, pairs of functions without a parameter, and pairs of one such
+function and one family. The best few, by the gain less the costs of the
+score, get the fits that every candidate gets now, and the evidence decides
+as before. Nothing is read off the values of the hole, so what the hole has
+taken up from the terms beside it, and the correlation of its errors, do
+not come into it.
+
+*The families* are what stays written by hand, in one place: `u^p` for the
+simple `p`, `log|u|`, `exp(r·v)` with `v` one of `u`, `u²` and `1/u`,
+`sin(b·u)` and `cos(b·u)`; `(1 + c·f)^p` and `log|1 + c·f|` for each of these
+`f`, also with the zero of `1 + c·f` between two neighbouring points; and
+the powers 2 to 4 and the logarithm of a sine. About 60 families.
+
+*What it would replace,* for a hole of one input: the rules "factor" and
+"peel", the rule "power", the squares of sines in the library, and every
+proposal of the look inside. The rules for holes of more inputs, the
+functions around the expression, the drops and the roundings stay.
+
+*The probe* (`run_one_input.py`, with its output in
+`results/one_input_probe.txt`) takes nine fitted models with a hole of one
+input whose content is known.
+
+- The right function is the best single term, above the hole itself, in
+  four: `exp(r·u²)` with `r = −0.5001` (I.6.2), `cos(0.9996·u)` (I.37.4),
+  `sin(0.5·u)⁴` (bonus.1) and `log|1 − 1.0·u²|` (i.32.17). Where another
+  family ties, it is the same function written with one more parameter.
+- It is the best pair in two. bonus.14: `1` and `(1 + 0.5003·u)^−1`, 20
+  above the hole, where the best single term is 17,700 below it. bonus.20:
+  `u` and `u²`, by 35 the best pair without a parameter and 3.4 below the
+  hole; a pair with two fitted parameters is 1.3 above that pair.
+- In two the answer is within the noise, as it is in the search:
+  `(1 − 0.336·u)^−1` is third for II.11.28, 0.7 below the best, and for
+  I.30.5, whose arcsin no family has, `log|1 − 0.16·u|` is 5 above the hole.
+- Planck's law is not resolved. Its hole of `ν/T`, an input over decades,
+  gains 3 over no hole at all, so there is nothing to compare with.
+
+The single terms take about 1 s for a hole and the pairs 10 s (120,000 to
+140,000 solves of a system of 100 points in all), in a script that solves
+for one candidate at a time and ran beside a full pass.
+
+*What the probe does not show.* (1) Whether the search comes to these
+models: the probe starts from them. (2) The time in a search, which has such
+a hole in most steps: the pairs have to be about ten times faster, by
+solving for many candidates at once. (3) Functions of depth three, sums of
+three terms, and an input that has to be changed first (Planck's law needs
+`exp` of the logarithm that the hole has as its input). (4) The gains are
+with the noise held at that of the model with the hole. Where that model
+fits badly, they are small for every candidate.
+
+*How to judge it.* The reference pass that is running has, for each rule,
+its fits and the results that came by it. The mechanism would be one more
+rule, and `CFG['off']` leaves out what it replaces, so the same pass can be
+run with it in place of them: the counts, the fits, and the number of rules
+and of lines that go. Then both on the fourth SRSD sample, which neither has
+seen.
+
 **Why not a global model in pygptreeo yet.**
 
 - The number of inputs does not fit. The global model of pygptreeo is for
