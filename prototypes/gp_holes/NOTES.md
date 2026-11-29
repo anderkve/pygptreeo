@@ -1020,6 +1020,27 @@ Also:
   for a simpler function: `(1 + 42.9·x2)^0.5` for `x2^0.5` (I.37.4, seed 1)
   and `(1 + 9.2e29·x1)^−1` for `1/x1` (i.38.12, seed 1), 0.6 and 3.4 above
   the formula. The cost from the curvature is small for such a parameter.
+- On targets without noise the score of a full fit is set by the jitter of
+  the covariance and not by the data. The noise goes to its bound, and what
+  is left on the diagonal is 1e-8 of the model's own variance at each point,
+  which depends on the form of the model and on the variances of its
+  weights. One function then scores differently in two forms, and in two
+  fits of one form. In the pass of the default, 3 of the 12 results for the
+  examples of PySR's documentation are the formula in a form that is not
+  plain. `2·cos(x4) + x1² − 2`, seed 2, has a factor `(1 − 2e-10·x2)^−1` at
+  793.9, where the search has the plain formula at 791.2 and the fit of
+  `truth.py` has it at 797.6. `x4² − x20² + 1.5` is under a logarithm in two
+  seeds, `c − log(w·exp(x5²)·exp(−x1²) + 4e-14)`, 2.7 and 16 above the
+  formula, and its rms error outside the box of the data is 0.03 and 0.2,
+  where the constant under the logarithm matters. With the rules for a hole
+  of one input as they were the three are the same, but for the factor,
+  which is `exp(6e-10·x2)`, and a constant under the logarithm that is
+  negative in one seed (`results/baseline_docs_old.txt`). The pass of
+  the morning of 29 November, with the floor of 1.6e-4 in the full fits, had
+  the plain formula in all 12 runs. A floor that is the same for every
+  model, set by the targets and not by the model, would take this away; it
+  changes the score, so it belongs with the pass without a floor (Next
+  steps, 1).
 - The benchmark has not been run with the polynomial in the library.
 - A numerical criterion of success (an error below the noise outside the
   range of the data) also counts close approximations as right, for both

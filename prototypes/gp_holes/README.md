@@ -964,7 +964,11 @@ alternatives in 126, with 2.8 models kept on average.
   runs, so its time is no measure; the pass before took 42 s for a search on
   average, and 1 to 372 s.
 - **The examples of PySR's documentation** are not in this pass. In the pass
-  before they are found in all three seeds.
+  before they are found in all three seeds. In the pass of the default
+  (`results/baseline_default.txt`) all 12 results are the function on the
+  data, and 3 of them not in a plain form: one with a factor that is 1, and
+  two under a logarithm that are off outside the range of the data. These
+  targets have no noise (NOTES.md, Issues).
 - **With the rule `resolve`**, the default now, 124 are right and 126 with
   the alternatives, as here, in 20% fewer fits ("One rule for a hole of one
   input").
