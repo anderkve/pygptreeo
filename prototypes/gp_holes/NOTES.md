@@ -25,45 +25,89 @@ search" on.
 
 **The check runs.** `python run_baseline.py NAME --check` takes half an hour
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
-empirical laws. `results/baseline_check.txt` has them for the last commit:
-33 of the 37 runs with a rule are right, against 24 at the start of the
-session, and the 4 laws are found. No result scores more than 0.3 below the
-right formula.
-Not right are II.11.28 in two of three seeds (another function fits within
-the noise), I.30.5 (no arcsin in the library) and SRSD bonus.20 (see
-"Inputs over many decades").
+empirical laws. `results/baseline_check.txt` has them for the last commit
+(29 November): 33 of the 37 runs with a rule are right, and 34 with the
+alternatives; in the full pass these runs have 34 and 35.
+Not right are II.11.28 in two of three seeds (in seed 1 another function
+fits within the noise; in seed 2 the result is the form of the formula, with
+constants too far off outside the box of the data), I.30.5 (no arcsin in the
+library) and SRSD bonus.20 (a hole under a logarithm, 26 below the formula;
+see "Targets over many decades"). Three of the 4 laws are found: Bode's law
+is 1.8 above the result, `0.399·x1·(1 − 0.026·x1)^−2 − 0.39`, and the search
+does not come to it. Two more results are below the right formula: i.6.20b
+in seed 0 by 8 (a sum in its exponent has a second function with a weight of
+3e-4, which no rule takes out), and bonus.19 and Rydberg by 1 to 2, where
+the fit of the formula ends at another constant.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
-sets. `results/baseline_full.txt` has it for the search of 28 November, with
-the two corrections of that day: 168 searches in 78 minutes on 4 cores. Right
-are 46 of 51 on the benchmark and 25, 22 and 20 of 30 on the three SRSD
-samples, and 7 of the 9 empirical laws are found (README, "All the sets with
-the search as it is"). Its 41 check runs are those of
-`results/baseline_check_bic.txt` to the last fit. The tables of the README
-before "A faster search" are from the search as it was then. The docs set
-needs PySR, for its selection of inputs, and is not in this pass.
+sets. `results/baseline_full.txt` has it for the search of the morning of 29
+November: 180 searches in 125 minutes on 4 cores, with the present score,
+the alternatives and the rules up to "a hole with the terms beside it".
+Right are 45 of 51 on the benchmark and 26, 24 and 22 of 30 on the three
+SRSD samples: 117 of the 141 runs that are judged by number, and 123 with
+the alternatives (README, "All the sets with the search as it is"). The pass
+before it had 113 (46, 25, 22 and 20), with BIC. The tables of the README
+before "A faster search" are from the search as it was then.
+
+**Since that pass** (29 November; none of it is in the full pass):
+
+- *A hole has the cost of a function.* In two runs of the pass a hole had
+  taken the place of two weights, 0.3 and 0.5 above the formula (I.37.4,
+  seed 2, and bonus.19, seed 1); both are right with the cost.
+- *No result under the reciprocal where the noise is not small beside the
+  targets.* Hubble's law had come out as `1/(a/(1 + x1) − b)`.
+- *Look inside: a hole of one input as a sum of two functions of it.* For
+  bonus.20 with the noise given, the search ended at a hole for `r − r²/2`.
+  The pair that is closest to the hole was `r` and a slow cosine, so the
+  closest pair without a fitted parameter is proposed as well. The pair
+  `r, r²` had also been left out for its constant, which was small beside
+  the sum; a hole without factors keeps any constant now, since the model
+  has one of its own. From the model with the hole, the look inside then
+  proposes the formula, at a score of 1099 against 1091 for the hole. The
+  search with the noise given ended at the formula in seed 0 when this was
+  added; with the changes after it, it ends at an expression of five terms
+  that passes as right, 53 below the formula.
+- *Full fits without the floor on the noise* ("Targets over many decades"
+  below).
+- *A rounding goes on along its parameter only.* At the end of a search the
+  models near the best were tried with each rounded parameter at the next
+  simple value, and so were the models that came of that. A model with a
+  term of no weight scores the same for every exponent in that term, and one
+  search went through 94,000 such models.
+- *The constant of a candidate starts no smaller than in a new model.* A
+  candidate starts from the parameters of the model it was made from, and
+  where that has a hole, the variance of its constant can be anywhere. For
+  II.11.28, seed 2, it was `exp(−7)`, and the short fit of
+  `(1 + c·x1·x2)^p`, which needs a constant of the size of the targets, did
+  not get there.
+
+The 41 check runs have 33 of 37 right with these, against 34 in the full
+pass (bonus.20, seed 0, ends at a hole where it had a long expression that
+passed as right), and the 12 runs of six targets over many decades have 6
+right against 5, with 26% fewer fits (`results/baseline_decades.txt`). In
+all 6 that are wrong there, the result scores below the formula now, by 26
+to 238. In the full pass the result scored above the right formula in 17 of
+the 24 wrong runs. So for these targets the score no longer stands in the
+way, and the search does: which candidates get a full fit is decided by
+short fits with the floor of 1.6e-4.
 
 **Alternatives.** The search returns the models that score less than 3
 below the best (`CFG['within']`), and `run_baseline.py` counts the runs in
-which one of them is right: 116 of the 141 runs that are judged by number,
-against 113 for the result alone. `results/baseline_missed.txt` has the 32
-runs of the targets with a wrong result in the full pass, with their
-alternatives; the full pass itself has not been run with them. At the end
-of a search the models near the best are also tried with the other simple
-values of their rounded parameters, which brings in the formula of II.11.28.
+which one of them is right: 123 of the 141 runs of the full pass, against
+117 for the result alone, with 3.4 models kept on average. At the end of a
+search the models near the best are also tried with the other simple values
+of their rounded parameters, which brings in the formula of II.11.28.
 
 **The score.** The cost of a fitted parameter is measured from the curvature
 of the evidence (`CFG['costs'] = 'curvature'`, the default since 28
-November; README, "Score"), each term costs 3 as a function does, and a
-free exponent costs `log 100` in place of 10. `'bic'` gives the score as it
-was. `results/baseline_check.txt` is with the present score, the
-alternatives and the other roundings. `baseline_check_bic`,
-`baseline_missed` and `baseline_full` are with BIC and from before the
-other roundings, and so is every other result of the README; the full pass
-has not been run with the present score.
+November; README, "Score"), each term and each hole costs 3 as a function
+does, and a free exponent costs `log 100` in place of 10. `'bic'` gives the
+score as it was. `baseline_check_bic` and `baseline_missed` are with BIC
+and from before the other roundings, and so is every result of the README
+before "All the sets with the search as it is".
 
 **The wrong results of the SRSD samples, by cause** (28 November, with the
 noise given; `truth.py` has the formulas of the third sample now):
@@ -226,11 +270,14 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. The full pass once more, as the reference: with the costs from the
-   curvature of the evidence, the alternatives and the other roundings. On
-   the check runs the results are those of BIC. The test in closed form for
-   a linear term is left out: it can save a quarter of a run at most ("From
-   the literature").
+1. The full pass with the search as it is, as the reference. The last one,
+   of the morning of 29 November, is from before the changes listed under
+   "Since that pass", and the check runs and the 12 runs over many decades
+   are too few to tell what these do to the counts. As a second pass, or in
+   its place: no floor in the full fits, with relative noise of at most 15%
+   ("Targets over many decades"). The test in closed form for a linear term
+   is left out: it can save a quarter of a run at most ("From the
+   literature").
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
    of the baselines ("What a paper needs").
@@ -653,46 +700,91 @@ Also:
 - **Inputs over many decades.** A hole takes its inputs as they are
   (standardised), or the logarithm of a positive input. Inputs that change
   sign and span decades remain a poor fit for the GP.
-- **Targets over many decades.** The noise of the same size at every point
-  cannot go below 1.6e-4 of the spread of the targets (its bound, and a
-  jitter of 1e-8 on the variances). The targets of SRSD bonus.20 span 7.6
-  decades, and 63% of them lie below that. Its formula is a sum of four
-  terms, which the rules can write, but it scores 670 where a model under a
-  logarithm scores 1102; there the formula is the logarithm of a sum with
-  products of functions of two inputs.
-  The same holds for the other runs in which the result scores far above
-  the right formula. With noise of 1% of each target the log likelihood
-  could be 775 for SRSD ii.35.21 (targets over 6.5 decades), 1763 for
-  bonus.1 (11.2) and 1232 for bonus.20 (7.6); the right formula has a log
-  evidence of 622, 1431 and 715, with the noise of the same size at its
-  lower bound and 12%, 32% and 63% of the targets smaller than their noise,
-  and the results of the search have scores of 665, 1647 and 1102. For
-  bonus.7, over 1.9 decades, it is 410, 370 and 347. These are 5 of the 13
-  runs of the full pass whose result scores above the right formula, and
-  the two of bonus.14 (6.4 decades, 23%) are fitted badly as well.
-  **Tried and not kept:** no jitter and a lower bound of -25 for the
-  logarithm of the noise of the same size, inside and outside a function
-  (the relative noise is at least `exp(-9)` of a target, so the matrix
-  stays as well conditioned as it was). The right formulas then have a log
-  evidence of 754 (ii.35.21), 1606 (bonus.1), 388 (bonus.7), 602 (bonus.14,
-  as before) and 1177 (bonus.20), with relative noise of 1.0%, and those of
-  ii.35.21 and bonus.20 score above the results of the search. But on 13 of
-  the check runs the search does worse: 8 right against 9, 20% more fits,
-  and bonus.20 is still not found. In the second step of the search on SRSD
-  i.39.11 the candidate `(1 + c/x1)^p·x2·H(x3) + x2·H(x3)` has a full fit of
-  553, against about 300 for all but a few of the 519 structures. With the
-  floor as it is, its short fit is the 5th best and it gets a full fit.
-  With the floor lowered its short fit does not move from its start: the
-  first line search meets a covariance matrix that cannot be factorised, for
-  which the evidence is returned as a large number with no gradient, and
-  L-BFGS gives up. It is then the 32nd, and none of the few structures that
-  lead to the formula gets a full fit. A jitter in proportion to the
-  variance of the model at each point (1e-8 of it) lets the fit run, but it
-  then ends at relative noise of 30% and a score of 225. So there are two
-  optima, misfit taken as noise and the right factor with noise of 1%, and
-  which one a fit reaches depends on details of the numerics. Even where it
-  works, the evidence of that candidate is 370 after the 20 iterations of
-  the short fit and 552 after 32. `plot_noise_floor.py` draws this.
+- **Targets over many decades.** Until 29 November the noise of the same
+  size could not go below 1.6e-4 of the spread of the targets (its bound,
+  and a jitter of 1e-8 on the variances). The targets of SRSD bonus.20 span
+  7.6 decades, and 63% of them lie below that; its formula scored 670 where
+  a model under a logarithm scored 1102. With noise of 1% of each target
+  the log likelihood could be 775 for SRSD ii.35.21 (targets over 6.5
+  decades), 1763 for bonus.1 (11.2) and 1232 for bonus.20 (7.6); with the
+  floor the right formula had a log evidence of 622, 1431 and 715, with 12%,
+  32% and 63% of the targets smaller than their noise.
+  **The full fits have a floor of 1e-7 now** (README, "Score"): a bound of
+  `exp(-25)`, and a jitter of 1e-8 of the model's own variance at each
+  point, which with the smallest variance of the constant is 9e-8 of the
+  spread. The right formulas score 731, 1668 and 1109, above the results of
+  the full pass (701, 1628 and 1099), and scores of targets with noise of
+  one size are as they were. The short fits keep the floor of 1.6e-4. So
+  the ranking of the candidates of a step is still blind to targets below
+  that, and between the functions around the expression it still favours
+  the logarithm: an expression without a function then gets its 3 full fits
+  per step, and is refined in at most 6 steps unless a full score brings it
+  among the 4 best. bonus.20 ends under a logarithm for that reason, 26 to
+  29 below its formula.
+  **The 12 runs of six targets over many decades** (ii.35.21, i.39.11,
+  bonus.1, bonus.14, bonus.20, i.32.17) were used to compare the versions
+  below. They do not tell much: between 5 and 9 of them were right over the
+  versions of 29 November, and a version that gains one run often loses
+  another (the two traced, i.32.17 in seed 0 and II.11.28 in seed 2, parted
+  from the search before them within the first three steps). Comparing
+  versions on targets like these needs more runs than 12.
+  **Tried and not kept, for the full fits:**
+  - No floor at all: a bound of `exp(-150)` for the noise of the same size
+    and for the variance of the constant. The formulas then score 933 for
+    i.6.20b without a logarithm (590 with the floor of 1e-7; its targets
+    span 35 decades), 1162 for bonus.20, 1716 for bonus.1 and 1576 for
+    iii.14.14. 6 of the 12 runs were right. In the search on i.32.17 the
+    best model of 8 steps was `sqrt(0)`, a model without a term and with
+    relative noise of 30%, at a score of 818. The relative noise at a point
+    is in proportion to the observed target, so a model that says zero is
+    3.3 standard deviations off at every point, however small the target,
+    which costs 5.6 per point. A model with a hole that is off by δ at the
+    small targets needs noise of size δ there, and scores
+    `log(δ/(0.3·|y|)) − 5` below the model that says zero at each of them. A
+    floor caps that. With relative noise of at most 15% the model that says
+    zero costs 22 per point, and it was gone from the search on i.32.17
+    (which ended at the same wrong result). That cap with no floor is the
+    version to try next; it changes every search, so it needs a full pass.
+  - Ranking the candidates of a step by an estimate of their score after a
+    full fit: the score of the model they were made from plus what their
+    short fit gains over a short fit of that model. With no floor in the
+    full fits, 6 of the 12 runs were right with it as without it (bonus.1,
+    seed 0, gained and i.32.17, seed 1, lost), with 8% more fits.
+  **Tried and not kept, for the short fits:**
+  - No jitter and a lower bound of -25 for the logarithm of the noise of
+    the same size, in every fit, inside and outside a function
+    (the relative noise is at least `exp(-9)` of a target, so the matrix
+    stays as well conditioned as it was). The right formulas then have a log
+    evidence of 754 (ii.35.21), 1606 (bonus.1), 388 (bonus.7), 602 (bonus.14,
+    as before) and 1177 (bonus.20), with relative noise of 1.0%, and those of
+    ii.35.21 and bonus.20 score above the results of the search. But on 13 of
+    the check runs the search does worse: 8 right against 9, 20% more fits,
+    and bonus.20 is still not found. In the second step of the search on SRSD
+    i.39.11 the candidate `(1 + c/x1)^p·x2·H(x3) + x2·H(x3)` has a full fit of
+    553, against about 300 for all but a few of the 519 structures. With the
+    floor as it is, its short fit is the 5th best and it gets a full fit.
+    With the floor lowered its short fit does not move from its start: the
+    first line search meets a covariance matrix that cannot be factorised, for
+    which the evidence is returned as a large number with no gradient, and
+    L-BFGS gives up. It is then the 32nd, and none of the few structures that
+    lead to the formula gets a full fit. A jitter in proportion to the
+    variance of the model at each point (1e-8 of it) lets the fit run, but it
+    then ends at relative noise of 30% and a score of 225. So there are two
+    optima, misfit taken as noise and the right factor with noise of 1%, and
+    which one a fit reaches depends on details of the numerics. Even where it
+    works, the evidence of that candidate is 370 after the 20 iterations of
+    the short fit and 552 after 32. `plot_noise_floor.py` draws this.
+  - The noise of the model that the candidate was made from, times one
+    fitted factor between 1/e and e, in place of noise levels of its own (as
+    with given noise). On 12 runs of six targets over many decades 9 were
+    right, against 5 in the full pass and 6 or 7 with the floor kept in the
+    short fits. But of the first 11 check runs 3 were wrong where all were right,
+    and I.37.4 stopped at its first model. Its candidate
+    `H(x1, x2) + sin(a + b·x3)·H(x1, x2)` has a short fit of 180 with noise
+    levels of its own and of -170 with the noise held. With its own, the
+    noise first rises to 30% of the targets, the frequency of the sine finds
+    its place, and the noise comes down again: taking misfit for noise is
+    what lets a short fit move.
   **With the noise given** (`search(..., noise=...)`, README "Score") the
   floor and the two optima are both gone for data whose noise is known: the
   fitted factor on the noise comes out at 1.03, i.39.11 is found at a score

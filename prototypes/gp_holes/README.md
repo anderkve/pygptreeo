@@ -72,7 +72,7 @@ functions of one input:
 | add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
 | look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum; for a hole of one input also a sum of two functions of it, and `log|sum|` of a sum that changes sign; all for the hole alone and for the hole with the terms of the same inputs beside it, which the result then replaces as well |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |
-| outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m`; `1/m` also for targets of both signs, where a pole of the target is a zero of `m` |
+| outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m`; `1/m` also for targets of both signs, where a pole of the target is a zero of `m`; there it is no result if the noise is above 30% of a target |
 
 The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p`, `sin(a + b·u)` and
 `sin(a + b·u)²`, with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
@@ -84,7 +84,7 @@ library by default.
 ## Score
 
 The log evidence at the fitted parameters, minus a cost for each fitted
-parameter, minus 3 for each symbolic function and for each term, minus
+parameter, minus 3 for each symbolic function, each term and each hole, minus
 `log 100` for each exponent that is not a simple number (`NICE` in
 `gpholes.py`): prior odds of 100 to 1 that an exponent is simple
 (`CFG['simple_odds']`). Fitted exponents, coefficients of merged inputs and
@@ -96,23 +96,22 @@ derivative of the negative log evidence in that parameter. The range is that
 of the bounds, for a log variance, a log length scale, an exponent or a
 phase. A rate, a frequency or a coefficient inside a function has no range
 and costs `log(|θ|/√(12/H)) + log 2` (Bartlett et al., arXiv:2211.11461). A
-parameter that the data do not narrow costs nothing, which is why a term has
-a cost. At 100 points and 1% noise a free exponent costs 6 to 8 before the
+parameter that the data do not narrow costs nothing, which is why a term and
+a hole have a cost. At 100 points and 1% noise a free exponent costs 6 to 8 before the
 odds, a rate or a frequency 4 to 8, the weight of a term 1.8, and the
 amplitude or a length scale of a hole 3.3 to 3.9. The short fits have
 `½ log n` for each parameter in its place.
 
 **With `CFG['costs'] = 'bic'`** the score is as it was before: `½ log n` per
 parameter (BIC), 3 per function, 10 per exponent that is not simple, and no
-cost for a term. The results in this README are from that score, but those
-of `results/baseline_check.txt`: the 41 check runs with the present score,
-33 of 37 right and one result with a hole, as with BIC
-(`results/baseline_check_bic.txt`, from before the other roundings were
-tried). The results are the same formulas but for the notation in all runs
-but three: in II.11.28, seed 2, and SRSD ii.13.34, forms that score within 1
-of each other change places, and the wrong result of bonus.20 has one more
-term. Without the cost of a term, 4 of 13 results had a hole or a term too
-many.
+cost for a term or a hole. The results in the sections before "All the sets
+with the search as it is" are from that score. On the 41 check runs the two
+scores gave the same formulas but for the notation in all runs but three
+(`results/baseline_check_bic.txt`): in II.11.28, seed 2, and SRSD ii.13.34,
+forms that score within 1 of each other change places, and the wrong result
+of bonus.20 has one more term. Without the cost of a term, 4 of 13 results
+had a hole or a term too many, and without that of a hole a hole took the
+place of two weights in 2 of the 141 runs of the full pass.
 
 Every model has noise of the same size at every point and noise in
 proportion to the target, of at most 30%, whose variance at a point is in
@@ -122,6 +121,27 @@ of this transform is added to the score, as in a warped GP. The noise of the
 same size is then inside the function; outside it there is noise of the same
 size and noise in proportion to the target, carried through the transform to
 first order.
+
+**The floor on the noise.** In a short fit the noise of the same size is at
+least 1.6e-4 of the spread of the targets (a bound of `exp(−9)`, and a jitter
+of 1e-8 on the variances), which keeps these fits stable. In a full fit the
+bound is `exp(−25)` and the jitter is 1e-8 of the model's own variance at
+each point, which leaves a floor of about 1e-7 of the spread, from the
+variance of the constant. Targets smaller than the floor count as fitted
+whatever the model says there, and for targets over many decades a model
+under a logarithm then scores above the formula. The targets of SRSD
+bonus.20 span 7.6 decades: with the floor of 1.6e-4 in every fit its formula
+scored 669, and the result of the search, under a logarithm, 1099. The
+formula scores 1109 now.
+On 12 runs of six SRSD targets over many decades
+(`results/baseline_decades.txt`: ii.35.21, i.39.11, bonus.1, bonus.14,
+bonus.20 and i.32.17) 6 are right, against 5 in the full pass, with 26%
+fewer fits. ii.35.21 and bonus.1 come out as their formulas in one more seed
+each, and bonus.20 ends at a hole in the seed where it had a long expression
+that passed as right. In the 6 runs that are wrong the result scores below
+the formula now, by 26 to 238: the score no longer stands in the way there,
+and the search does not get to the formula (NOTES.md, "Targets over many
+decades").
 
 **Given noise.** With `search(X, y, noise=s)`, where `s` is the standard
 deviation of the noise of each target, a model has that noise times one
@@ -157,8 +177,8 @@ model that scores less than 3 below it (`CFG['within']`, odds of about 20 to
 better one is the same function written in another way, and is left out.
 At the end of the search each of these models is also tried with every
 rounded exponent, coefficient or phase at the next simple value on either
-side, and so on while the score stays within 3 of the best. If one of these
-becomes the best model, the search goes on from it.
+side, and so on along that parameter while the score stays within 3 of the
+best. If one of these becomes the best model, the search goes on from it.
 
 ## Results
 
@@ -885,45 +905,73 @@ noise. Right of 2, in `results/scaling_n10000.txt`:
 
 ## All the sets with the search as it is
 
-`run_baseline.py full` runs the present search on every set above but the
-examples of PySR's documentation, with the default settings: 168 searches, 78
-minutes of search on 4 cores (`results/baseline_full.txt`). "Before" is the table of
-each set above, from the search as it was then.
+`run_baseline.py full` runs the search on every set above with the default
+settings: 180 searches, 125 minutes of search on 4 cores
+(`results/baseline_full.txt`). "Before" is the pass before it: with the BIC
+score, and without the rule `power`, the reciprocal for targets of both
+signs, `log|sum|` and the terms beside a hole in the look inside, and the
+other roundings.
 
 | Set | Runs | Right | Before |
 |---|---|---|---|
-| Benchmark | 51 | 46 | 41 |
-| SRSD, first sample | 30 | 25 | 12 |
-| SRSD, second sample | 30 | 22 | 22 |
-| SRSD, third sample | 30 | 20 | 20 |
+| Benchmark | 51 | 45 | 46 |
+| SRSD, first sample | 30 | 26 | 25 |
+| SRSD, second sample | 30 | 24 | 22 |
+| SRSD, third sample | 30 | 22 | 20 |
 
-- **Benchmark.** I.18.4 and I.8.14 are right in all three seeds, where they
-  were in 1 and in none. II.11.28 is right in 1 of 3: the other two results
-  are `1.25·exp(0.78·x1·x2) − 0.25` and `2.16·(1 − 0.23·x1·x2)^−2 − 1.16`,
-  which fit within the noise. For I.30.5, which has no arcsin, the result is
-  a formula and not the hole. One result that counts as right has exponents
-  that were not rounded, `x1^0.495` and `x1^0.996` (I.37.4, seed 2).
-- **The first sample** was used for most of the changes since its table. Of
-  its 5 runs that are not right, 2 are iii.15.12, which cannot be. One of
-  the right results is an approximation, as before (ii.13.34), and so is one
-  more: `(2 + x2)·x3/(x1 − 1)` for `x2·x3/(x1 − 1)`, i.39.11 in seed 1.
-- **The second and the third sample** have the same number right for every
-  equation as before.
-- **The empirical laws** come out the same in the three seeds, but for
-  Planck. By their form, 7 of the 9 are found: Hubble, Kepler (with a constant of −1 day),
-  Newton (with the exponents −1.99, 1.01 and 0.999), Schechter, Bode, the
-  ideal gas law (with a small constant inside the logarithm) and Rydberg.
-  Leavitt is an exponential, which scores 13 above the law, and the results
-  for Planck have two holes.
-- **Why a run is not right** (`truth.py`, for the benchmark and the first two
-  samples): in 13 of the 18 runs the result scores as high as the right
-  formula or higher, in 3 the search missed a right formula that scores
-  higher (I.30.5 once, ii.11.3 twice), and 2 are iii.15.12. The search also
-  misses the model with a hole that the rules can write for Planck's law,
-  which scores 132 to 136 higher than its results.
-- **Time.** A search takes 28 s on average, 18 s for half of them, and 1 to
-  294 s: 3 s for one input, 12 s for two, 24 s for three, 53 s for four and
-  59 s for five. 19 of the 168 results have a hole.
+Of these 141 runs the result is right in 117, and the result or one of its
+alternatives in 123, with 3.4 models kept on average.
+
+- **Gained.** ii.11.3 in both seeds, under the reciprocal for targets of
+  both signs, and i.32.17 in one, as
+  `exp(2·log|x1| + 2·log(x2) − 2·log|1 − (x4/x3)²| + c)`. Three more results
+  pass the rule for a right result and are not the formula:
+  `(1 + c·x2³)^0.5` for `(1 − c·x2²)^−0.5` (ii.13.34 and i.48.2, one seed
+  each) and a long expression under `exp` (bonus.20, one seed).
+- **Lost.** I.37.4 and bonus.19, one seed each: a hole in place of two
+  weights of the formula, 0.3 and 0.5 above it in score. A hole has had the
+  cost of a function since then (Score).
+- **Why a run is not right** (`truth.py`): of the 24 runs, the result scores
+  above the right formula in 17, the same in 1 (ii.11.20, with a constant
+  that is too large), and below it in 4, where the search missed it
+  (II.11.28, I.30.5, bonus.14 and i.16.6, one seed each); 2 are iii.15.12,
+  which cannot be written. Most of the 17 are targets over many decades
+  (ii.35.21, bonus.1, bonus.20, i.32.17, iii.14.14): the floor on the noise
+  held the score of the formula down, e.g. 599 against 701 for the result of
+  ii.35.21. The full fits have had a far lower floor since then (Score).
+- **The empirical laws.** Planck's law is found in two of the three seeds as
+  `3·log(ν) − c·ν/T + H(log(ν/T))`, the model with a hole that the rules can
+  write. Hubble's law came out under the reciprocal, as
+  `1/(a/(1 + x1) − b)`; the search has left such a result out since then
+  (Rewrite rules) and returns `451·x1`. Leavitt is not the law, as before,
+  and Kepler, Newton, Schechter, Bode, the ideal gas law and Rydberg are.
+- **The examples of PySR's documentation** are found in all three seeds,
+  `1/x1` under the reciprocal as `1/(x1 − 5e-11)`.
+- **Time.** A search takes 42 s on average, 27 s for half of them, and 1 to
+  372 s: 3 s for one input, 15 s for two, 28 s for three, 69 s for four and
+  107 s for five. 20 of the 180 results have a hole. The pass before took
+  93 minutes: this one has 32% more fits.
+
+**Since that pass** a hole has the cost of a function, a result under the
+reciprocal is left out where the noise is not small beside the targets, the
+look inside proposes a sum of two functions for a hole of one input, the
+full fits have a lower floor on the noise, a rounding goes on along its
+parameter only, and the constant of a candidate starts no smaller than in a
+new model (NOTES.md, "Where the prototype stands"). The full pass has not
+been run with these. Of the 41 check runs (`results/baseline_check.txt`) 33
+of 37 are right with them, against 34 in the full pass, with 2% fewer fits:
+
+- bonus.20, seed 0, ends at a hole where it had a long expression that
+  passed as right.
+- II.11.28 comes out as `a·(1 − c·x1·x2)^−1 + b` in two of its three seeds,
+  where it did in one. In the second its constants are too far off outside
+  the box of the data, so it does not count as right.
+- Bode's law is not found: the result is `0.399·x1·(1 − 0.026·x1)^−2 − 0.39`,
+  at a score of −10.6 where the law has −8.8. Newton, Schechter and Rydberg
+  are as they were.
+- One result has a term that should have been dropped:
+  `(x1 − x2)² + 0.0003·sin(0.13·x2)` in the exponent of i.6.20b, which
+  passes as right, 8 below the formula.
 
 ## Alternatives to the result
 
@@ -941,8 +989,9 @@ a wrong result in the full pass (`results/baseline_missed.txt`):
 | 5 | 33 | 2.9 | 11 | 5.0 |
 | 10 | 33 | 10.6 | 11 | 14.2 |
 
-- Of the 141 runs of the full pass that are judged by number, the result is
-  right in 113, and the result or an alternative within 3 in 116.
+- Of the 141 runs of the full pass before the present one that are judged
+  by number, the result is right in 113, and the result or an alternative
+  within 3 in 116.
 - In two of the three runs that are gained, the result is a hole and the
   formula is the third of the models kept, behind an approximation:
   `x1·x2·H(x2)`, `x1·x2·(1 + 6.0e-26·x2³)` and

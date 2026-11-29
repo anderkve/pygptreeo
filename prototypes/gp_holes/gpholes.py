@@ -391,7 +391,9 @@ class Model:
 
     def log_bounds(self, name):
         """The bounds of a log variance. With a floor, the noise of the same
-        size is at least exp(-9) of the spread of the targets."""
+        size is at least exp(-9) of the spread of the targets. Without one,
+        the jitter of covariance() still leaves 1e-4 of the spread of the
+        constant, which is at least exp(-7)."""
         return (-25, 1) if self.low() and name in ('noise', 'outside') else LOG_BOUNDS[name]
 
     def slots(self, given=False):
@@ -1408,10 +1410,13 @@ def _init_worker(cfg):
 def _quick(args):
     """The short fit of a candidate, with a floor on its noise. A candidate
     with a new target has its parameters redrawn too. One with a score to
-    beat (`floor`) is fitted as in a full fit, to be compared with one."""
+    beat (`floor`) is fitted as in a full fit, to be compared with one. The
+    constant starts no smaller than in a new model: in the model that the
+    candidate was made from, a hole can have taken its place."""
     model, X, (y, w) = args
     fresh = model.__dict__.pop('fresh', False)
     model.fine = hasattr(model, 'floor')
+    model.hyp[0] = max(model.hyp[0], -1.0)
     return model.rescale(X, y, w).fit(X, y, w, maxiter=QUICK, restarts=3 if fresh else 0,
                                       rng=np.random.default_rng(0))
 
