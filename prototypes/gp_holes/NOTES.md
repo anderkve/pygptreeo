@@ -297,8 +297,9 @@ Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
 
-**Proposal: one mechanism for a hole of one input** (29 November; probed,
-not built).
+**Proposal: one mechanism for a hole of one input** (29 November). Built
+as the rule `resolve`, off by default; what came of it is below the
+proposal and in the README ("One rule for a hole of one input").
 
 *Why.* The rules have a core that follows from the model (split a hole, pull
 out a factor, merge two inputs, drop a part, a function around the
@@ -366,12 +367,43 @@ three terms, and an input that has to be changed first (Planck's law needs
 with the noise held at that of the model with the hole. Where that model
 fits badly, they are small for every candidate.
 
-*How to judge it.* The reference pass that is running has, for each rule,
-its fits and the results that came by it. The mechanism would be one more
-rule, and `CFG['off']` leaves out what it replaces, so the same pass can be
-run with it in place of them: the counts, the fits, and the number of rules
-and of lines that go. Then both on the fourth SRSD sample, which neither has
-seen.
+*How to judge it.* The mechanism is one more rule, and `CFG['off']` leaves
+out what it replaces, so the same pass can be run with it in place of them:
+the counts, the fits, and the number of rules and of lines that go. Then
+both on the fourth SRSD sample, which neither has seen.
+
+*As built.* `resolve` and `families` in `gpholes.py`, about 170 lines. The
+rules it is for the place of have "one input" in their names
+(`off=('one input', '^peel$')`); "power" and the squares of sines are still
+on, since they also act where a hole has several inputs. Three things were
+not in the proposal:
+
+- The parameters of a family are fitted, from the best of a few starting
+  values. With a grid of values in their place the ranking was poor: with
+  the noise held at 1%, `exp(−0.58·u²)` for `exp(−0.5·u²)` loses by
+  thousands to a function of two parameters that makes up for the rate.
+- The constant of the model has to be free while a candidate is scored. In
+  the model with the hole its variance can be `exp(−14)`, and `3/(1 − u/3) −
+  2` without its constant is no fit.
+- Of candidates that agree to a part in a thousand only the first is kept,
+  among single terms and among pairs apart. Compared across the two, the
+  formula of SRSD ii.13.34, a single term, was dropped for a pair `1`, `u³`
+  that fits as well: the correction is 1% of the term, and every curve that
+  bends upward fits.
+
+*The check runs* have 32 of 37 right with it, against 33, with 18% fewer
+fits (README). The full pass with it and the one without are the next
+runs.
+
+**A full fit from two starts** (29 November). The short fit of a candidate
+has a floor on its noise, and the full fit started from where the short fit
+ended. For the formula of SRSD bonus.14, as `resolve` proposes it, that fit
+ended at 676, with the noise of the same size still at the floor. It starts
+a second time now, with the constant and the noise levels of the model that
+the candidate was made from, and keeps the better: 865, where the model with
+the hole has 884 and the formula with its simple values held 893. On the 41
+check runs no result changes, five scores rise by 0.6 to 6, and the
+processor time is 8% more.
 
 **Why not a global model in pygptreeo yet.**
 

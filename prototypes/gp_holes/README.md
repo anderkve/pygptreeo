@@ -48,6 +48,7 @@ python run_baseline.py NAME                  # every set, into results/baseline_
 python run_baseline.py NAME --check          # the 41 check runs, half an hour
 python run_baseline.py NAME --check --symmetry first    # ... with the rule "symmetry"
 python run_baseline.py NAME --check --off '^power$'     # ... without the rule "power"
+python run_baseline.py NAME --check --off 'one input' '^peel$'   # ... with "resolve" for a hole of one input
 python truth.py                              # checks the formulas of truth.py
 python run_ode.py                            # equations for erf, J0 and others
 python run_benchmark.py --n 1000 --local     # holes of local GPs
@@ -72,6 +73,7 @@ functions of one input:
 | drop input, drop factor, drop term | the model without it |
 | add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
 | look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum; for a hole of one input also a sum of two functions of it, and `log|sum|` of a sum that changes sign; all for the hole alone and for the hole with the terms of the same inputs beside it, which the result then replaces as well |
+| resolve | for a hole of one input: one term or two from families of functions of that input, each scored by the evidence in closed form ("One rule for a hole of one input" below); off by default |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |
 | outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m`; `1/m` also for targets of both signs, where a pole of the target is a zero of `m`; there it is no result if the noise is above 30% of a target |
 
@@ -1021,6 +1023,60 @@ result changes, to a model with the same score: for SRSD ii.13.34 the
 exponent of `(1 + c·x2³)^p` does not matter while `c·x2³` is small, and all
 six simple values of `p` are within 0.05 of each other. With the four values
 of `(1 − c·x2²)^p`, one of them the formula, that run has 10 alternatives.
+
+## One rule for a hole of one input
+
+Most of the rules that were added for single runs are about a hole of one
+input: the library tried on it without a look ("factor" and "peel"), and the
+look inside with its sum, its two functions, its power and its logarithm of
+a sum and its `log|sum|`. The rule `resolve` is for the place of all of
+these. It is off by default: `CFG['off']` has `'^resolve'`, and
+`off=('one input', '^peel$')` runs the search with it in their place.
+
+**The score of a candidate is exact and in closed form.** A term
+`w·a(x)·f(u)` with a Gaussian weight changes the covariance of the targets
+by a matrix of rank one. With `C` the covariance without the hole, and the
+other parameters held, its gain in log evidence at the best variance of the
+weight is `½(ρ − 1 − log ρ)` with `ρ = (v'C⁻¹y)²/(v'C⁻¹v)` and `v = a·f(u)`:
+one solve with a factor of `C` that is computed once for the hole. Nothing is
+read off the values of the hole.
+
+**The families** of functions `f` are the part that is written by hand, in
+one place (`families`): `u^p` for the simple `p`, `log|u|`, a fitted power,
+`exp(r·v)` with `v` one of `u`, `u²` and `1/u`, `sin(b·u)` and `cos(b·u)`;
+`(1 + c·g)^p` and `log|1 + c·g|` for `g` one of `u`, `u²`, `1/u`, the
+exponentials and the sines, also with the zero of `1 + c·g` between two
+neighbouring points; and the powers 2 to 4 and the logarithm of a sine.
+About 60 families, each with at most two parameters, which are fitted to the
+gain.
+
+**The candidates** are single terms, pairs of two functions without a
+parameter, and, where none of these gains what the hole does, pairs of one
+such function and one family. The 3 best single terms and the 2 best pairs,
+by the gain less the costs of their functions and parameters, get the short
+and full fits of any candidate. A hole takes 0.3 s, and 1 s with the pairs
+of the last kind.
+
+**On nine fitted models with a hole whose content is known**
+(`run_one_input.py`, `results/one_input_probe.txt`) the right function is
+the best single term in four (`exp(−u²/2)`, `cos(u)`, `sin(u/2)⁴`,
+`log|1 − u²|`) and the best pair in two (`1` and `(1 + 0.5·u)^−1`; `u` and
+`u²`). Two are within the noise, as in the search, and one is not resolved
+(Planck's law, whose hole has an input over decades).
+
+**On the 41 check runs** (`results/baseline_resolve_check.txt`, against
+`results/baseline_check.txt`) 32 of 37 are right with the rule in place of
+the others, against 33, and 34 against 34 with the alternatives. The search
+takes 18% fewer fits and 14% less processor time, and 25 of the 41 results
+came by the rule.
+
+- II.11.28, seed 0, is `a·(1 − c·x1·x2)^−0.5 + b`, 1.0 above the formula,
+  which is its first alternative. The same two forms are 0.2 apart the other
+  way without the rule.
+- SRSD ii.13.34 is its formula, `x1·x2·(1 − 1.21e-17·x2²)^−0.5`, where the
+  result was `x1·x2·(1 + c·x2³)^0.5`, which passes as right.
+- Bode's law is found, where the search without the rule ends 1.8 below it.
+- The other results are the same formulas.
 
 ## Limitations, issues and ideas
 
