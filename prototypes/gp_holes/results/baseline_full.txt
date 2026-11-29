@@ -309,6 +309,9 @@ benchmark I.13.4:  0.5*x1*(x2^2 + x3^2 + x4^2)   [100 points, 4 inputs]
   seed 1: 0.5*x1*((x2^2 + x4^2) + x3^2) + 0.0191
           score 293.1, holes 0, RIGHT; in: rms 0.0012, relative 0.00065; out: rms 0.0014, relative 0.00052; 2 steps, 4402 fits, 44 s
           right formula -22.7: 0.501*x1*x2^2 + 0.499*x1*x3^2 + 0.5*x1*x4^2 + 0.0118
+  seed 2: 0.5*x1*((x3^2 + x2^2) + x4^2) - 0.00639
+          score 280.4, holes 0, RIGHT; in: rms 0.00065, relative 0.00034; out: rms 0.00087, relative 0.00029; 2 steps, 4502 fits, 42 s
+          right formula -22.0: 0.5*x1*x2^2 + 0.499*x1*x3^2 + 0.501*x1*x4^2 - 0.00567
 
 set        target            right     search      score     by eye no formula    crashed  kept  seconds  result - right formula
 benchmark  toy                   3                                                            3       41  -0.1, +0.0, +0.4
@@ -343,6 +346,6 @@ empirical  schechter                                              1             
 empirical  bode                                                   1                                    3  -0.0
 empirical  rydberg                                                1                                   13  +1.0
 benchmark  I.34.8                3                                                            3       31  +0.0, +0.0, +0.0
-benchmark  I.13.4                2                                                            2       45  +21.6, +22.7
+benchmark  I.13.4                3                                                            3       44  +21.6, +22.7, +22.0
 
-48 runs judged by number: the result is right in 45, and the result or one of its alternatives in 46, with 2.6 models kept on average
+49 runs judged by number: the result is right in 46, and the result or one of its alternatives in 47, with 2.6 models kept on average
