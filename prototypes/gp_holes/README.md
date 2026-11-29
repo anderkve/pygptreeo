@@ -1133,7 +1133,10 @@ result that came by it, with the rule `resolve` on
 
 The first two of the last bullet are off by default since
 (`'log of sum$'` and `', beside$'` in `CFG['off']`). Each was added for one
-target. "No interaction" follows from the model and stays.
+target. "No interaction" follows from the model and stays. With this
+default the 168 searches of the table have the same result and score in
+every run, in 416,998 fits and 91 minutes on 4 cores
+(`results/baseline_default.txt`).
 
 ## Limitations, issues and ideas
 

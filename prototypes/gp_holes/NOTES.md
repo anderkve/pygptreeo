@@ -23,12 +23,13 @@ search" on.
   which proposes a sum, a power of a sum or the logarithm of a sum from the
   values of a hole.
 
-**The check runs.** `python run_baseline.py NAME --check` takes half an hour
+**The check runs.** `python run_baseline.py NAME --check` takes 23 minutes
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
-empirical laws. `results/baseline_resolve_check.txt` has them for the
-default (29 November): 33 of the 37 runs with a rule are right, and 35 with
-the alternatives. `results/baseline_check.txt` has them with the rules for a
-hole of one input as they were (`--off '^resolve'`): 33 and 34.
+empirical laws. `results/baseline_default_check.txt` has them for the
+default, taken from the full pass (29 November): 33 of the 37 runs with a
+rule are right, and 35 with the alternatives, in 110,788 fits.
+`results/baseline_check.txt` has them with the rules for a hole of one input
+as they were (`--off '^resolve'`): 33 and 34, in 134,142 fits.
 Not right are II.11.28 in its three seeds (in seeds 0 and 1 another function
 fits within the noise, and one of the alternatives is right; in seed 2
 the result is the form of the formula, with constants too far off outside
@@ -42,14 +43,19 @@ These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
-sets. `results/baseline_resolve.txt` has it for the default (29 November),
-without the examples of PySR's documentation: 168 searches, 416,467 fits.
-Right are 45 of 51 on the benchmark and 28, 27 and 24 of 30 on the three
-SRSD samples: 124 of the 141 runs that are judged by number, and 126 with
-the alternatives (README, "One rule for a hole of one input").
-`results/baseline_reference.txt` is the same commit with the rules for a
-hole of one input as they were (`--off '^resolve'`): 523,315 fits, and 124
-and 126 as well (README, "All the sets with the search as it is").
+sets. `results/baseline_default.txt` has it for the default (29 November):
+180 searches in 125 minutes on 4 cores, alone on the machine, with 498,066
+fits. Right are 45 of 51 on the benchmark and 28, 27 and 24 of 30 on the
+three SRSD samples: 124 of the 141 runs that are judged by number, and 126
+with the alternatives. Without the examples of PySR's documentation it is
+168 searches in 91 minutes, with 416,998 fits.
+`results/baseline_resolve.txt` has these 168 from before "log of sum" and
+the look inside with the terms beside a hole went out of the default: the
+same result and score in every run, in 416,467 fits (README, "One rule for a
+hole of one input"). `results/baseline_reference.txt` is that commit with
+the rules for a hole of one input as they were (`--off '^resolve'`): 523,315
+fits, and 124 and 126 as well (README, "All the sets with the search as it
+is").
 The pass of that morning (`results/baseline_full.txt`, 180 searches in 125
 minutes) had 117 and 123, and the one before it 113, with BIC. The tables of
 the README before "A faster search" are from the search as it was then.
@@ -427,8 +433,10 @@ that came by it (README, the same section; `results/baseline_loo_*.txt`):
 - Not needed on these sets: "log of sum" and the look inside with the terms
   beside a hole, which no result came by and which were each added for one
   target (bonus.1 and i.32.17), and "no interaction", which follows from the
-  model. Without the
-  three the check runs have the same results, with 1% fewer fits.
+  model. Without the three the check runs have the same results, with 1%
+  fewer fits. The first two are off by default since, and the full pass has
+  the same result and score in each of its 168 searches
+  (`results/baseline_default.txt`).
 
 *Tried and left out:* the families also for what the input of a hole is the
 logarithm of, `x1/x2` for `log(x1) − log(x2)`. The hole that Planck's law
