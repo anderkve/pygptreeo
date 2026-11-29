@@ -79,7 +79,8 @@ functions of one input:
 
 For a hole of one input the rule `resolve` is in the place of "factor",
 "linear", "peel" and the look inside, which are off by default for such a
-hole (`CFG['off']`).
+hole (`CFG['off']`). Off by default as well: the logarithm of a sum, and the
+look inside with the terms beside a hole.
 
 The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p`, `sin(a + b·u)` and
 `sin(a + b·u)²`, with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
@@ -1023,8 +1024,8 @@ input: the library tried on it without a look ("factor" and "peel"), and the
 look inside with its sum, its two functions, its power and its logarithm of
 a sum and its `log|sum|`. The rule `resolve` is in the place of all of
 these. They are off by default: `CFG['off']` has `'one input'` and
-`'^peel$'`, and `off=('^resolve',)` runs the search with them and without
-the rule.
+`'^peel$'`, and with `'^resolve'` in the place of these two the search runs
+with them and without the rule.
 
 **The score of a candidate is exact and in closed form.** A term
 `w·a(x)·f(u)` with a Gaussian weight changes the covariance of the targets
@@ -1129,6 +1130,10 @@ result that came by it, with the rule `resolve` on
 - "log of sum", the look inside with the terms beside a hole, and "no
   interaction": no result of the pass came by any of them, and they have 2%
   of its fits. Without the three, the 41 check runs have the same results.
+
+The first two of the last bullet are off by default since
+(`'log of sum$'` and `', beside$'` in `CFG['off']`). Each was added for one
+target. "No interaction" follows from the model and stays.
 
 ## Limitations, issues and ideas
 

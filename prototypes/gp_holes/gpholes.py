@@ -29,8 +29,9 @@ CFG = dict(
     # Functions of one input; 'sin2' is the square of a sine. Also 'poly'.
     library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin', 'sin2'),
     # Rules that are left out: regular expressions for their names (see search). The rule 'resolve'
-    # is in the place of the other rules for a hole of one input; off=('^resolve',) has those.
-    off=('one input', '^peel$'),
+    # is in the place of the other rules for a hole of one input, which '^resolve' in the place
+    # of the first two entries brings back.
+    off=('one input', '^peel$', 'log of sum$', ', beside$'),
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
     # The rule 'symmetry': 'off'; 'add'; 'replace', for it in place of the rules that it stands
     # in for (see moves); or 'first', where the best models get those rules once it has nothing new.
