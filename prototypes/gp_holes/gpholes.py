@@ -1580,7 +1580,7 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                 done.update(m.key() for m in todo)
                 trials = {c.key(): (c, line) for m in todo for c, line in roundings(m, lines.get(m.key()))
                           if c.key() not in seen}
-                if not trials:
+                if not trials or any(re.search(o, 'rounding') for o in CFG['off']):
                     break
                 for c, _ in trials.values():
                     c.path += ('rounding',)
