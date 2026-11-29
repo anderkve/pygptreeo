@@ -1076,7 +1076,10 @@ came by the rule.
 - SRSD ii.13.34 is its formula, `x1·x2·(1 − 1.21e-17·x2²)^−0.5`, where the
   result was `x1·x2·(1 + c·x2³)^0.5`, which passes as right.
 - Bode's law is found, where the search without the rule ends 1.8 below it.
-- The other results are the same formulas.
+- I.37.4, seed 1, has `(1 + 42.9·x2)^0.5` where the formula has `x2^0.5`, 0.6
+  above the formula: a family with a parameter that the data do not fix can
+  stand in for a simpler function, at no cost. The result passes as right.
+- The other 35 results have the same structure as without the rule.
 
 ## Limitations, issues and ideas
 
