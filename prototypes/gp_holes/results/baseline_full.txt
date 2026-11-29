@@ -1127,6 +1127,28 @@ empirical rydberg:  log(1/(R*(1/n_1^2 - 1/n_2^2)))   (generated, inputs n_1, n_2
           score 146.0, holes 0; ; 2 steps, 2233 fits, 11 s
           right formula -1.0: -16.2 - log(1.01*(1/x1^2) - 1.01*(1/x2^2) + 1.43e-06)
 
+docs simple:  2*cos(x4) + x1^2 - 2   [100 points, 5 inputs]
+  seed 0: 1*x1^2 + 2*cos(1*x4) - 2
+          score 704.0, holes 0; in: rms 3.1e-09, relative 2.8e-09; out: rms 6.6e-09, relative 2.3e-09; 4 steps, 5429 fits, 53 s
+          right formula +0.4: 2*cos(1*x4) + 1*x1^2 - 2
+  seed 1: 1*x1^2 + 2*cos(1*x4) - 2
+          score 702.8, holes 0; in: rms 3e-09, relative 2.7e-09; out: rms 6.1e-09, relative 2.1e-09; 4 steps, 5460 fits, 50 s
+          right formula +0.0: 2*cos(1*x4) + 1*x1^2 - 2
+  seed 2: 1*x1^2 + 2*cos(1*x4) - 2
+          score 703.0, holes 0; in: rms 3.2e-09, relative 2.4e-09; out: rms 6e-09, relative 2.2e-09; 4 steps, 4574 fits, 41 s
+          right formula +0.1: 2*cos(1*x4) + 1*x1^2 - 2
+
+docs inverse:  1/x1   [100 points, 5 inputs]
+  seed 0: 1/(1*x1 - 4.58e-11)
+          score 794.6, holes 0; in: rms 4.2e-06, relative 7.4e-10; out: rms 5.4e-07, relative 7.4e-10; 6 steps, 5444 fits, 36 s
+          right formula -50.5: 1*(1/x1) + 8.62e-11
+  seed 1: 1/(1*x1 - 1.52e-11)
+          score 897.1, holes 0; in: rms 4.6e-08, relative 7.5e-10; out: rms 6e-08, relative 7.5e-10; 6 steps, 3965 fits, 29 s
+          right formula -147.8: 1*(1/x1) - 2.66e-10
+  seed 2: 1/(1*x1 - 2.77e-11)
+          score 763.6, holes 0; in: rms 1e-06, relative 7.5e-10; out: rms 3e-08, relative 7.5e-10; 6 steps, 5772 fits, 38 s
+          right formula -22.9: 1*(1/x1) - 5.59e-11
+
 set        target            right     search      score     by eye no formula    crashed  kept  seconds  result - right formula
 benchmark  toy                   3                                                            3       41  -0.1, +0.0, +0.4
 benchmark  I.14.3                3                                                            3       19  +1.1, +0.0, +0.0
@@ -1199,5 +1221,7 @@ empirical  kepler                                                 3             
 empirical  planck                           3                                                         55  -2.8*, -82.7*, -2.8*
 empirical  leavitt                                                3                                    3  +13.7, +13.7, +13.7
 empirical  ideal_gas                                              3                                   12  +0.0, +0.0, +0.0
+docs       simple                                                 3                                   48  -0.4, -0.0, -0.1
+docs       inverse                                                3                                   35  +50.5, +147.8, +22.9
 
 141 runs judged by number: the result is right in 117, and the result or one of its alternatives in 123, with 3.4 models kept on average
