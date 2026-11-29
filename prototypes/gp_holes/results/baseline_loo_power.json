@@ -1,0 +1,776 @@
+{
+ "srsd2/bonus.1/0": {
+  "target": "(Z_1 * Z_2 * alpha * 1.054571817e-34 * 2.99792458e8 / (4 * E_n * sin(theta / 2) ** 2)) ** 2",
+  "n": 100,
+  "d": 4,
+  "result": "1/(3e+56*x3^2*(1/x2^2)*(1/x1^2)*sin(0.5*x4)^4 + 9.81e+12)",
+  "score": 1668.2830252118154,
+  "holes": 0,
+  "key": "1/(1/x1^2*1/x2^2*sin(?*x4)^4*x3^2)",
+  "err": {
+   "in": {
+    "rms": 325305.748570406,
+    "rel": 0.003044617673431306
+   },
+   "out": {
+    "rms": 613.7557248659111,
+    "rel": 0.0029865971115508446
+   }
+  },
+  "right": true,
+  "alternatives": [],
+  "steps": 5,
+  "fits": 5707,
+  "seconds": 204.78012800216675,
+  "cpu": 402.53000000000003,
+  "path": [
+   "outer function: 1/(m)",
+   "factor",
+   "factor",
+   "factor",
+   "resolve: one term"
+  ],
+  "rules": {
+   "outer function: exp(m)": [
+    2,
+    1
+   ],
+   "outer function: log(m) + c": [
+    2,
+    2
+   ],
+   "outer function: c - log(m)": [
+    2,
+    2
+   ],
+   "outer function: 1/(m)": [
+    2,
+    1
+   ],
+   "outer function: sqrt(m)": [
+    2,
+    2
+   ],
+   "drop term": [
+    42,
+    5
+   ],
+   "drop input": [
+    97,
+    19
+   ],
+   "change input": [
+    729,
+    10
+   ],
+   "factor": [
+    1978,
+    13
+   ],
+   "linear": [
+    1978,
+    34
+   ],
+   "no interaction": [
+    79,
+    6
+   ],
+   "merge": [
+    316,
+    8
+   ],
+   "look inside: sum": [
+    51,
+    0
+   ],
+   "look inside: power of sum": [
+    52,
+    0
+   ],
+   "look inside: log of sum": [
+    28,
+    0
+   ],
+   "add hole": [
+    44,
+    0
+   ],
+   "drop factor": [
+    90,
+    21
+   ],
+   "resolve: one term": [
+    24,
+    24
+   ],
+   "resolve: two terms": [
+    16,
+    16
+   ],
+   "rounding": [
+    0,
+    8
+   ]
+  },
+  "truth": {
+   "score": 1668.2834395091459,
+   "holes": 0,
+   "key": "1/(1/x1^2*1/x2^2*sin(?*x4)^4*x3^2)",
+   "text": "1/(3e+56*x3^2*(1/x1^2)*(1/x2^2)*sin(0.5*x4)^4 + 9.9e+12)"
+  }
+ },
+ "srsd2/bonus.1/1": {
+  "target": "(Z_1 * Z_2 * alpha * 1.054571817e-34 * 2.99792458e8 / (4 * E_n * sin(theta / 2) ** 2)) ** 2",
+  "n": 100,
+  "d": 4,
+  "result": "exp(-2*log(x3) + 2*log(x2/x4^2) + 2*log(x1) + 0.0645*x4^2 + 8.2*(log|(1 - 0.0253*x4^2)^-0.5|) - 127)",
+  "score": 1913.2850135016836,
+  "holes": 0,
+  "key": "exp(log(x1) + log(x2/x4^2) + log(x3) + log|(1 + ?*x4^2)^-0.5| + x4^2)",
+  "err": {
+   "in": {
+    "rms": 3216.1394725397768,
+    "rel": 0.0030430059634823994
+   },
+   "out": {
+    "rms": NaN,
+    "rel": 0.003170692127545161
+   }
+  },
+  "right": true,
+  "alternatives": [],
+  "steps": 14,
+  "fits": 12213,
+  "seconds": 525.4810316562653,
+  "cpu": 1027.8400000000001,
+  "path": [
+   "outer function: exp(m)",
+   "linear",
+   "change input",
+   "linear",
+   "linear",
+   "linear",
+   "resolve: two terms",
+   "drop term",
+   "drop input",
+   "look inside: sum",
+   "drop input",
+   "drop input",
+   "drop factor",
+   "rounding",
+   "rounding"
+  ],
+  "rules": {
+   "outer function: exp(m)": [
+    2,
+    1
+   ],
+   "outer function: log(m) + c": [
+    2,
+    2
+   ],
+   "outer function: c - log(m)": [
+    2,
+    2
+   ],
+   "outer function: 1/(m)": [
+    2,
+    1
+   ],
+   "outer function: sqrt(m)": [
+    2,
+    2
+   ],
+   "drop term": [
+    202,
+    26
+   ],
+   "drop input": [
+    225,
+    45
+   ],
+   "change input": [
+    1411,
+    26
+   ],
+   "factor": [
+    4287,
+    19
+   ],
+   "linear": [
+    4287,
+    28
+   ],
+   "no interaction": [
+    148,
+    7
+   ],
+   "merge": [
+    592,
+    15
+   ],
+   "look inside: sum": [
+    148,
+    4
+   ],
+   "look inside: power of sum": [
+    155,
+    0
+   ],
+   "look inside: log of sum": [
+    42,
+    0
+   ],
+   "add hole": [
+    44,
+    0
+   ],
+   "drop factor": [
+    125,
+    5
+   ],
+   "resolve: two terms": [
+    68,
+    68
+   ],
+   "resolve: one term": [
+    102,
+    102
+   ],
+   "rounding": [
+    0,
+    13
+   ]
+  },
+  "truth": {
+   "score": 1930.2041526374326,
+   "holes": 0,
+   "key": "1/(1/x1^2*1/x2^2*sin(?*x4)^4*x3^2)",
+   "text": "1/(3e+56*x3^2*(1/x1^2)*(1/x2^2)*sin(0.5*x4)^4 - 4.12e+13)"
+  }
+ },
+ "empirical/planck/0": {
+  "target": "log(2*h*nu^3/c^2/(exp(h*nu/(k*T)) - 1))   (generated, inputs nu, T)",
+  "n": 100,
+  "d": 2,
+  "result": "31.7*(1/x2)*(1 - 1*exp(6.61e+11/x1))^-1 + H((log(x1) - log(x2))) + 3.01*log(x1) - 107",
+  "score": 519.0009395680768,
+  "holes": 1,
+  "key": "(1 + -1*exp(?/x1))^-1*1/x2 + H((log(x1) - log(x2))) + log(x1)",
+  "err": {},
+  "right": null,
+  "alternatives": [
+   [
+    518.8826169197429,
+    1,
+    "0.0737*(1/x2)*(1 - 1*exp(1.53e+09/x1))^-1 + H(log(x1), (log(x1) - log(x2))) + 9.48e-06",
+    null
+   ],
+   [
+    518.1506409942992,
+    1,
+    "15.9*(1/x2)*(1 - 1*exp(3.31e+11/x1))^-1 + H((log(x1) - log(x2)), log(x2)) - 5.97e-06",
+    null
+   ],
+   [
+    516.7925104029282,
+    2,
+    "24.4*(1/x2)*(1 - 1*exp(5.08e+11/x1))^-1 + H((log(x1) - log(x2))) + H(log(x1)) - 0.00129",
+    null
+   ],
+   [
+    516.328571952577,
+    1,
+    "0.346*(1/x2)*(1 - 1*exp(7.2e+09/x1))^-1 + exp(-0.00267*log(x1))*H((log(x1) - log(x2))) + 1.1e+03",
+    null
+   ]
+  ],
+  "steps": 9,
+  "fits": 2837,
+  "seconds": 113.23630928993225,
+  "cpu": 208.94999999999982,
+  "path": [
+   "linear",
+   "change input",
+   "resolve: one term",
+   "resolve: one term",
+   "add hole",
+   "change input",
+   "change input",
+   "drop term",
+   "change input",
+   "no interaction",
+   "resolve: one term"
+  ],
+  "rules": {
+   "outer function: log(m) + c": [
+    1,
+    1
+   ],
+   "outer function: c - log(m)": [
+    1,
+    1
+   ],
+   "outer function: 1/(m)": [
+    1,
+    1
+   ],
+   "drop term": [
+    66,
+    8
+   ],
+   "drop input": [
+    43,
+    0
+   ],
+   "change input": [
+    211,
+    47
+   ],
+   "factor": [
+    924,
+    15
+   ],
+   "linear": [
+    924,
+    21
+   ],
+   "no interaction": [
+    21,
+    6
+   ],
+   "merge": [
+    84,
+    2
+   ],
+   "look inside: sum": [
+    21,
+    0
+   ],
+   "look inside: log of sum": [
+    21,
+    0
+   ],
+   "drop factor": [
+    63,
+    2
+   ],
+   "resolve: two terms": [
+    52,
+    52
+   ],
+   "resolve: one term": [
+    78,
+    77
+   ],
+   "look inside: power of sum": [
+    18,
+    0
+   ],
+   "add hole": [
+    6,
+    4
+   ],
+   "look inside: sum, beside": [
+    4,
+    0
+   ],
+   "look inside: log of sum, beside": [
+    4,
+    0
+   ],
+   "look inside: power of sum, beside": [
+    4,
+    0
+   ],
+   "rounding": [
+    0,
+    52
+   ]
+  },
+  "truth": {
+   "score": 530.7355638315943,
+   "holes": 1,
+   "key": "H(log(x1/x2)) + log(x1) + x1/x2",
+   "text": "3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106"
+  }
+ },
+ "empirical/planck/1": {
+  "target": "log(2*h*nu^3/c^2/(exp(h*nu/(k*T)) - 1))   (generated, inputs nu, T)",
+  "n": 100,
+  "d": 2,
+  "result": "-3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 809*(1 + 0.00524*log(x1))^0.5 - 932*(1 - 0.000171*log(x2))^-1*(1 + 0.00136*log((x1 + 2.91e+10*x2)))^-1 + 0.809",
+  "score": 529.5164617111006,
+  "holes": 0,
+  "key": "(1 + 2*x1^2)^0.5*1/x2 + (1 + ?*log((x1 + ?*x2)))^-1*(1 + ?*log(x2))^-1 + (1 + ?*log(x1))^0.5",
+  "err": {},
+  "right": null,
+  "alternatives": [
+   [
+    529.292169076578,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 568*(1 + 0.00765*log(x1))^0.5 - 688*(1 + 0.00043*log(x2))^0.5*(1 - 0.0032*log((x1 + 2.69e+10*x2)))^0.5 - 0.000197",
+    null
+   ],
+   [
+    529.2852529041186,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 573*(1 + 0.00758*log(x1))^0.5 - 693*(1 - 0.000106*log(x2))^-2*(1 - 0.00318*log((x1 + 2.69e+10*x2)))^0.5 - 0.000192",
+    null
+   ],
+   [
+    529.1778937329627,
+    0,
+    "-3.39e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 868*(1 + 0.00486*log(x1))^0.5 - 1.01e+03*(1 - 0.000294*log(x2))^-0.5*(1 + 0.00124*log((x1 + 2.85e+10*x2)))^-1 + 19.5",
+    null
+   ],
+   [
+    528.9971014424077,
+    1,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 497*(1 + 0.00886*log(x1))^0.5 + (1 - 0.000484*log(x2))^-0.5*H(log((x1 + 2.73e+10*x2))) - 0.000177",
+    null
+   ],
+   [
+    528.9249370254142,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 852*(1 + 0.00496*log(x1))^0.5 - 975*(1 - 0.000342*log(x2))^-0.5*(1 + 0.00273*log((x1 + 2.99e+10*x2)))^-0.5 - 5.14e-05",
+    null
+   ],
+   [
+    528.8043152483351,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 793*(1 + 0.00534*log(x1))^0.5 - 915*(1 + 0.000327*log(x2))^0.5*(1 + 0.00138*log((x1 + 2.79e+10*x2)))^-1 - 4.17e-05",
+    null
+   ],
+   [
+    528.7970514194083,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 802*(1 + 0.00528*log(x1))^0.5 - 924*(1 - 8.06e-05*log(x2))^-2*(1 + 0.00136*log((x1 + 2.79e+10*x2)))^-1 - 4.22e-05",
+    null
+   ],
+   [
+    528.792786675679,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 793*(1 + 0.00535*log(x1))^0.5 - 915*(1 + 0.000326*log(x2))^0.5*(1 + 0.00138*log((x1 + 2.79e+10*x2)))^-1 - 4.15e-05",
+    null
+   ],
+   [
+    528.785252455527,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 802*(1 + 0.00528*log(x1))^0.5 - 924*(1 - 8.04e-05*log(x2))^-2*(1 + 0.00136*log((x1 + 2.79e+10*x2)))^-1 - 4.26e-05",
+    null
+   ],
+   [
+    528.7322256525867,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 660*(1 + 0.00651*log(x1))^0.5 - 781*(1 - 0.000368*log(x2))^-0.5*(1 - 0.000759*log((x1 + 2.69e+10*x2)))^2 - 0.000173",
+    null
+   ],
+   [
+    528.473101678732,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 850*(1 + 0.00497*log(x1))^0.5 - 972*(1 - 0.000305*log(x2))^-0.5*(1 + 0.00269*log((x1 + 2.79e+10*x2)))^-0.5 - 2.76e-05",
+    null
+   ],
+   [
+    528.136786119999,
+    0,
+    "-3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 844*(1 + 0.00501*log(x1))^0.5 - 968*(1 - 0.000352*log(x2))^-0.5*(1 + 0.00276*log((x1 + 3.03e+10*x2)))^-0.5 - 0.0001",
+    null
+   ],
+   [
+    527.5811508057998,
+    0,
+    "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 - 1.02e+03*(1 - 0.00372*log(x1))^0.5 + 19*(1 + 0.00401*log(x2))^-0.5*(1 + 0.5*log((x1 + 3.43e+10*x2)))^0.5 + 860",
+    null
+   ],
+   [
+    527.558569068875,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.01e+03*(1 - 0.00376*log(x1))^0.5 + 13.2*(1 + 0.00415*log(x2))^-0.5*(1 + 1*log((x1 + 3.44e+10*x2)))^0.5 + 851",
+    null
+   ],
+   [
+    527.547088022774,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.02e+03*(1 - 0.00373*log(x1))^0.5 + 19*(1 + 0.00199*log(x2))^-1*(1 + 0.5*log((x1 + 3.44e+10*x2)))^0.5 + 859",
+    null
+   ],
+   [
+    527.5431391523839,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1e+03*(1 - 0.00379*log(x1))^0.5 + 9.3*(1 + 0.00429*log(x2))^-0.5*(1 + 2*log((x1 + 3.48e+10*x2)))^0.5 + 845",
+    null
+   ],
+   [
+    527.4970207932762,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.02e+03*(1 - 0.00373*log(x1))^0.5 + 19*(1 - 0.000977*log(x2))^2*(1 + 0.5*log((x1 + 3.45e+10*x2)))^0.5 + 856",
+    null
+   ],
+   [
+    527.4360776451427,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.01e+03*(1 - 0.00374*log(x1))^0.5 + 19*(1 - 0.00383*log(x2))^0.5*(1 + 0.5*log((x1 + 3.45e+10*x2)))^0.5 + 855",
+    null
+   ],
+   [
+    527.0566613351526,
+    0,
+    "-3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 813*(1 + 0.00522*log(x1))^0.5 - 936*(1 + 0.000372*log(x2))^0.5*(1 + 0.00137*log((x1 + 3.07e+10*x2)))^-1 - 0.0403",
+    null
+   ],
+   [
+    526.5858977590165,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.02e+03*(1 - 0.00373*log(x1))^0.5 + 18.9*(1 + 0.00389*log(x2))^-0.5*(1 + 0.5*log((x1 + 3.4e+10*x2)))^0.5 + 857",
+    null
+   ],
+   [
+    526.5594668825523,
+    0,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 973*(1 - 0.00105*log(x1))^2 + 19.9*(1 + 0.00476*log(x2))^-0.5*(1 + 0.5*log((x1 + 3.36e+10*x2)))^0.5 + 809",
+    null
+   ]
+  ],
+  "steps": 10,
+  "fits": 2641,
+  "seconds": 164.7818202972412,
+  "cpu": 314.6500000000001,
+  "path": [
+   "linear",
+   "change input",
+   "resolve: one term",
+   "resolve: one term",
+   "add hole",
+   "change input",
+   "change input",
+   "change input",
+   "factor",
+   "rounding",
+   "rounding",
+   "rounding",
+   "resolve: one term",
+   "rounding"
+  ],
+  "rules": {
+   "outer function: log(m) + c": [
+    1,
+    1
+   ],
+   "outer function: c - log(m)": [
+    1,
+    1
+   ],
+   "outer function: 1/(m)": [
+    1,
+    1
+   ],
+   "drop term": [
+    79,
+    11
+   ],
+   "drop input": [
+    38,
+    0
+   ],
+   "change input": [
+    177,
+    43
+   ],
+   "factor": [
+    792,
+    18
+   ],
+   "linear": [
+    792,
+    22
+   ],
+   "no interaction": [
+    18,
+    3
+   ],
+   "merge": [
+    72,
+    2
+   ],
+   "look inside: sum": [
+    18,
+    1
+   ],
+   "look inside: log of sum": [
+    18,
+    0
+   ],
+   "drop factor": [
+    77,
+    18
+   ],
+   "resolve: two terms": [
+    48,
+    48
+   ],
+   "resolve: one term": [
+    72,
+    71
+   ],
+   "look inside: power of sum": [
+    14,
+    0
+   ],
+   "add hole": [
+    21,
+    2
+   ],
+   "look inside: sum, beside": [
+    2,
+    0
+   ],
+   "look inside: log of sum, beside": [
+    2,
+    0
+   ],
+   "look inside: power of sum, beside": [
+    2,
+    0
+   ],
+   "rounding": [
+    0,
+    153
+   ]
+  },
+  "truth": {
+   "score": 530.7355638315943,
+   "holes": 1,
+   "key": "H(log(x1/x2)) + log(x1) + x1/x2",
+   "text": "3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106"
+  }
+ },
+ "empirical/planck/2": {
+  "target": "log(2*h*nu^3/c^2/(exp(h*nu/(k*T)) - 1))   (generated, inputs nu, T)",
+  "n": 100,
+  "d": 2,
+  "result": "-6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + H(log(x1), (log(x1) - log(x2))) + 9.67e-06",
+  "score": 521.8736401048881,
+  "holes": 1,
+  "key": "(1 + 0.5*x1^2)^0.5*1/x2 + H((log(x1) - log(x2)), log(x1))",
+  "err": {},
+  "right": null,
+  "alternatives": [
+   [
+    521.1228548994053,
+    1,
+    "-4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + H((log(x1) - log(x2)), log(x2)) + 4.27e-06",
+    null
+   ]
+  ],
+  "steps": 9,
+  "fits": 3337,
+  "seconds": 111.24649977684021,
+  "cpu": 210.01999999999998,
+  "path": [
+   "linear",
+   "change input",
+   "resolve: one term",
+   "resolve: one term",
+   "add hole",
+   "change input",
+   "change input",
+   "drop term",
+   "rounding",
+   "change input"
+  ],
+  "rules": {
+   "outer function: log(m) + c": [
+    1,
+    1
+   ],
+   "outer function: c - log(m)": [
+    1,
+    1
+   ],
+   "outer function: 1/(m)": [
+    1,
+    1
+   ],
+   "drop term": [
+    67,
+    4
+   ],
+   "drop input": [
+    51,
+    0
+   ],
+   "change input": [
+    244,
+    74
+   ],
+   "factor": [
+    1143,
+    14
+   ],
+   "linear": [
+    1143,
+    25
+   ],
+   "no interaction": [
+    26,
+    5
+   ],
+   "merge": [
+    104,
+    2
+   ],
+   "look inside: sum": [
+    26,
+    0
+   ],
+   "look inside: log of sum": [
+    26,
+    0
+   ],
+   "drop factor": [
+    62,
+    0
+   ],
+   "resolve: two terms": [
+    40,
+    40
+   ],
+   "resolve: one term": [
+    60,
+    59
+   ],
+   "look inside: power of sum": [
+    34,
+    0
+   ],
+   "add hole": [
+    3,
+    2
+   ],
+   "look inside: sum, beside": [
+    2,
+    0
+   ],
+   "look inside: log of sum, beside": [
+    2,
+    0
+   ],
+   "look inside: power of sum, beside": [
+    2,
+    0
+   ],
+   "rounding": [
+    0,
+    70
+   ]
+  },
+  "truth": {
+   "score": 530.7355638315943,
+   "holes": 1,
+   "key": "H(log(x1/x2)) + log(x1) + x1/x2",
+   "text": "3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106"
+  }
+ }
+}

@@ -31,9 +31,11 @@ below it. Each is judged as the result is, and the report counts the runs in
 which the result or one of its alternatives is right.
 
 --off leaves out the rules whose names match one of the regular expressions
-given, e.g. '^power$' 'two functions' ', beside', and --library has the
-functions of one input in place of all of them. The report ends with the fits
-of each rule and the number of results that came by it.
+given, in place of those of CFG['off']: 'one input' '^peel$' '^power$' is the
+default without the rule "power", and '^resolve' has the rules for a hole of
+one input in place of the rule "resolve". --library has the functions of one
+input in place of all of them. The report ends with the fits of each rule and
+the number of results that came by it.
 """
 import argparse
 import json

@@ -73,9 +73,13 @@ functions of one input:
 | drop input, drop factor, drop term | the model without it |
 | add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
 | look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum; for a hole of one input also a sum of two functions of it, and `log|sum|` of a sum that changes sign; all for the hole alone and for the hole with the terms of the same inputs beside it, which the result then replaces as well |
-| resolve | for a hole of one input: one term or two from families of functions of that input, each scored by the evidence in closed form ("One rule for a hole of one input" below); off by default |
+| resolve | for a hole of one input: one term or two from families of functions of that input, each scored by the evidence in closed form ("One rule for a hole of one input" below) |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |
 | outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m`; `1/m` also for targets of both signs, where a pole of the target is a zero of `m`; there it is no result if the noise is above 30% of a target |
+
+For a hole of one input the rule `resolve` is in the place of "factor",
+"linear", "peel" and the look inside, which are off by default for such a
+hole (`CFG['off']`).
 
 The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p`, `sin(a + b·u)` and
 `sin(a + b·u)²`, with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
@@ -908,9 +912,11 @@ noise. Right of 2, in `results/scaling_n10000.txt`:
 
 ## All the sets with the search as it is
 
-`run_baseline.py reference --sets benchmark srsd srsd2 srsd3 empirical` runs
-the search on these sets with the default settings: 168 searches, 523,315
-fits (`results/baseline_reference.txt`, 29 November). "Before" is the pass of
+`run_baseline.py reference --sets benchmark srsd srsd2 srsd3 empirical --off
+'^resolve'` runs the search on these sets with the rules for a hole of one
+input that were the default until the rule `resolve` took their place (the
+last bullet): 168 searches, 523,315 fits (`results/baseline_reference.txt`,
+29 November). "Before" is the pass of
 that morning (`results/baseline_full.txt`). Since it, a hole has the cost of
 a function, a result under the reciprocal is left out where the noise is not
 small beside the targets, the look inside proposes a sum of two functions
@@ -958,6 +964,9 @@ alternatives in 126, with 2.8 models kept on average.
   average, and 1 to 372 s.
 - **The examples of PySR's documentation** are not in this pass. In the pass
   before they are found in all three seeds.
+- **With the rule `resolve`**, the default now, 124 are right and 126 with
+  the alternatives, as here, in 20% fewer fits ("One rule for a hole of one
+  input").
 
 ## Alternatives to the result
 
@@ -1012,9 +1021,10 @@ of `(1 − c·x2²)^p`, one of them the formula, that run has 10 alternatives.
 Most of the rules that were added for single runs are about a hole of one
 input: the library tried on it without a look ("factor" and "peel"), and the
 look inside with its sum, its two functions, its power and its logarithm of
-a sum and its `log|sum|`. The rule `resolve` is for the place of all of
-these. It is off by default: `CFG['off']` has `'^resolve'`, and
-`off=('one input', '^peel$')` runs the search with it in their place.
+a sum and its `log|sum|`. The rule `resolve` is in the place of all of
+these. They are off by default: `CFG['off']` has `'one input'` and
+`'^peel$'`, and `off=('^resolve',)` runs the search with them and without
+the rule.
 
 **The score of a candidate is exact and in closed form.** A term
 `w·a(x)·f(u)` with a Gaussian weight changes the covariance of the targets
@@ -1066,6 +1076,59 @@ takes 18% fewer fits, and 25 of the 41 results came by the rule.
   above the formula: a family with a parameter that the data do not fix can
   stand in for a simpler function, at no cost. The result passes as right.
 - The other 36 results have the same structure as without the rule.
+
+**On all the sets** (`results/baseline_resolve.txt`, against
+`results/baseline_reference.txt` of the same commit):
+
+| Set | Runs | Right with the rule | Without |
+|---|---|---|---|
+| Benchmark | 51 | 45 | 46 |
+| SRSD, first sample | 30 | 28 | 28 |
+| SRSD, second sample | 30 | 27 | 26 |
+| SRSD, third sample | 30 | 24 | 24 |
+
+124 of the 141 runs are right with the rule and 124 without, and 126 with
+the alternatives in both. The 168 searches take 416,467 fits against
+523,315, 20% fewer. 118 of the results came by the rule, 140 have the same
+structure as without it, and 8 have a hole, against 9. Both passes ran
+beside other runs, so their times are no measure; the check runs alone took
+14% less processor time with the rule (84 minutes against 98).
+
+- II.11.28, seed 0, is lost and bonus.20, seed 0, is gained, as in the check
+  runs. For the other seed of bonus.20 neither result is right, and only
+  without the rule one of its alternatives is.
+- Four results are the formula where the search without the rule has
+  `(1 + c·x2³)^0.5` for `(1 − c·x2²)^−0.5`: ii.13.34 and i.48.2, both seeds.
+  That form scores 0.5 to 1.9 above the formula, and the rule does not
+  propose it. bonus.1, seed 0, is the formula, 23 above the long expression
+  that the search without the rule ends at.
+- Two results have `(1 + c·u)^p` with a large `c` for `u^p`: I.37.4, seed 1,
+  above, and `(1 + 9.2e29·x1)^−1` for `1/x1` in i.38.12, seed 1, 3.4 above
+  the formula. Both pass as right.
+- Bode's law is found in all three seeds. Planck's law is not: the results
+  are at 522.7, 529.5 and 521.9, where the model of `truth.py`, with a hole
+  of `log(ν/T)`, has 530.7. Without the rule two seeds end at that model, at
+  527.7, and the third at 536.4 with an expression that is not the law.
+  Leavitt is not the law with or without the rule.
+
+**The special rules that remain,** each left out on the targets with a
+result that came by it, with the rule `resolve` on
+(`results/baseline_loo_*.txt`, with `--off` and `--library` of
+`run_baseline.py`):
+
+- "add hole", 11 runs: 4 of the 8 that are judged by number are right
+  without it, against 7. i.6.20b in one seed, bonus.20 and i.16.6 are lost,
+  two more results score 60 and 320 lower, and Planck's law ends at 396.
+- "power of sum", 6 runs: 5 right against 6. iii.10.19 ends at a hole in one
+  seed and has the logarithm of its sum under the root in the other.
+- "power", 5 runs: both seeds of bonus.1 are right with and without it. In
+  seed 1 the result without it is a long expression, 17 below the formula.
+- The squares of sines in the library, 9 runs: 5 right against 6. bonus.20,
+  seed 0, ends at a hole, and bonus.1, seed 1, as without "power". I.50.26
+  is the same in its three seeds.
+- "log of sum", the look inside with the terms beside a hole, and "no
+  interaction": no result of the pass came by any of them, and they have 2%
+  of its fits. Without the three, the 41 check runs have the same results.
 
 ## Limitations, issues and ideas
 

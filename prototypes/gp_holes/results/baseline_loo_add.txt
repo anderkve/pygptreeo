@@ -1,0 +1,89 @@
+
+srsd i.6.20b:  exp(-((theta - theta1) / sigma) ** 2 / 2) / (sqrt(2 * pi) * sigma)   [100 points, 3 inputs]
+  seed 0: 0.399*exp(-0.5*((x1 - x2)/x3)^2)*(1/x3) - 1.13e-09
+          score 590.5, holes 0, RIGHT; in: rms 0.0015, relative 0.0012; out: rms 0.0032, relative 0.0011; 4 steps, 2536 fits, 127 s
+          right formula +327.4: exp(-0.5*(1/x3^2)*(x1 - x2)^2 - 1*log(x3) - 0.92)
+  seed 1: exp(-0.488*(1/x3^2)*((x1 - x2)^2 - 0.106*exp(-0.251*x1)) - 1.72)
+          score 657.2, holes 0; in: rms 3.3, relative 0.6; out: rms 8.6e+18, relative 1.3; 4 steps, 2473 fits, 57 s
+          alternative -1.0: exp(-0.487*(1/x3^2)*((x1 - x2)^2 - 0.101*cos(0.141*x2)) - 1.7)
+          right formula +426.5: exp(-0.5*(1/x3^2)*(x1 - x2)^2 - 0.998*log(x3) - 0.92)
+
+srsd2 bonus.20:  1 / (4 * pi) * 7.2973525693e-3 ** 2 * 6.626e-34 ** 2 / (9.10938356e-31 ** 2 * 2.99792458e8 ** 2) * (omega_0 / omega) ** 2 * (omega_0 / omega + omega / omega_0 - sin(beta) ** 2)   [100 points, 3 inputs]
+  seed 0: exp(0.337*cos(2*x3)*(1 + 0.289*(log(x1) - log(x2))^2)^-2 + H((log(x1) - log(x2))) - 56)
+          score 1086.3, holes 1; in: rms 0.00076, relative 0.0047; out: rms 1.3e+02, relative 0.0051; 8 steps, 5566 fits, 244 s
+          right formula +23.0: 2.5e-29*(x1/x2)^3 + 2.51e-29*(x1/x2) - 2.51e-29*(x1/x2)^2*sin(1*x3)^2 - 6.37e-33
+  seed 1: exp(-0.662*sin(-0.0515 + 1.01*x3)^2*(1 + 0.3*log(x1/x2)^2)^-2 + H(log(x1/x2)) - 33.9)
+          score 1091.0, holes 1; in: rms 0.0043, relative 0.0035; out: rms 94, relative 0.0045; 7 steps, 4510 fits, 198 s
+          alternative -0.9: exp(-0.664*sin(1*x3)^2*(1 + 0.296*log(x1/x2)^2)^-2 + H(log(x1/x2)) - 36.4)
+          alternative -2.3: exp(0.33*sin(1.47 + 2.03*x3)*(1 + 0.296*log(x1/x2)^2)^-2 + H(log(x1/x2)) - 46.7)
+          right formula +27.1: 2.5e-29*(x1/x2)^3 + 2.49e-29*(x1/x2) - 2.49e-29*(x1/x2)^2*sin(1*x3)^2 + 8.37e-33
+
+srsd3 i.16.6:  (u + v) / (1 + u * v / 2.99792458e8 ** 2)   [100 points, 2 inputs]
+  seed 0: H(x1, (x1 + 2*x2)) + 368
+          score 326.4, holes 1; in: rms 0.011, relative 0.003; out: rms 0.28, relative 0.0043; 1 steps, 573 fits, 38 s
+          alternative -0.0: H(x1, x2) + 7.98
+          alternative -0.2: H((x1 + 0.5*x2), x2) + 9.56
+          alternative -0.6: H((x1 + x2), x2) + 9.3
+          alternative -1.9: H(x1, (x1 + x2)) + 604
+          alternative -2.9: H(x1, (x1 + 11.7*(x1 + 2*x2))) + 398
+          right formula +39.8: 1*(x1 + x2)*(1 + 1.15e-17*(x2*x1))^-1 - 2.16e+03
+  seed 1: -354*exp(-9.44e-08*x1) + 1*(x1 + x2) - 2.76e+03
+          score 338.7, holes 0, RIGHT; in: rms 0.031, relative 0.0023; out: rms 2.4e+06, relative 0.0028; 2 steps, 491 fits, 68 s
+          alternative -2.2, RIGHT: 1*(x1 + x2) - 3.8e+03
+          alternative -3.0, RIGHT: 1*(x1 + x2)*(1 + 2.24e-10*x1)^-0.5 - 4.05e+03
+          alternative -3.0, RIGHT: 1*(x1 + x2)*(1 + 1.11e-10*x1)^-1 - 4.05e+03
+          right formula +28.5: 1*(x1 + x2)*(1 + 1.09e-17*(x2*x1))^-1 - 2.33e+03
+
+srsd3 i.32.17:  (1 / 2 * 8.854e-12 * 2.99792458e8 * Ef ** 2) * (8 * pi * r ** 2 / 3) * (omega ** 4 / (omega ** 2 - omega_0 ** 2) ** 2)   [100 points, 4 inputs]
+  seed 0: exp(2*log(x2) - 396*(1 + 0.5*x1^2)^-0.00259 - 2*(log|(1 - 1*(x4/x3)^2)|) + 392)
+          score 1133.6, holes 0, RIGHT; in: rms 0.063, relative 0.0066; out: rms 3.6e+03, relative 0.0082; 10 steps, 5960 fits, 268 s
+          right formula -89.5: 0.0111*x1^2*x2^2*(1 - 1*(x4/x3)^2)^-2 - 1.46e-05
+  seed 1: exp(2*log|x1| + 2*log(x2) - 1*(log|(1 - 1*(x4/x3)^2)^2|) - 4.49)
+          score 1049.4, holes 0, RIGHT; in: rms 10, relative 0.0011; out: rms 17, relative 0.0016; 9 steps, 6141 fits, 179 s
+          right formula -70.5: 0.0111*x1^2*x2^2*(1 - 1*(x4/x3)^2)^-2 + 1.7e-06
+
+empirical planck:  log(2*h*nu^3/c^2/(exp(h*nu/(k*T)) - 1))   (generated, inputs nu, T)   [100 points, 2 inputs]
+  seed 0: -565*(1/x2)*(1 + 7.21e-27*x1^2)^0.5 + H(log(x1)) - 0.000551
+          score 395.9, holes 1; ; 3 steps, 1055 fits, 59 s
+          alternative -2.6: -411*(1/x2)*(1 - 1*exp(-8.58e+12/x1))^-1 + 0.0394*log(x1)^2 - 58.3
+          alternative -2.8: 1/(H(log(x1), (log(x1) - 8.34e-07*(log(x1)*(log(x1)/x2^0.0234)^4))) - 0.00241)
+          right formula +134.9: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+  seed 1: -565*(1/x2)*(1 + 7.21e-27*x1^2)^0.5 + H(log(x1)) - 0.00055
+          score 395.9, holes 1; ; 3 steps, 1041 fits, 57 s
+          alternative -2.8: 1/(H(log(x1), (log(x1) - 8.34e-07*(log(x1)*(log(x1)/x2^0.0234)^4))) - 0.00241)
+          right formula +134.9: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+  seed 2: -565*(1/x2)*(1 + 7.21e-27*x1^2)^0.5 + H(log(x1)) - 0.002
+          score 395.9, holes 1; ; 3 steps, 1042 fits, 55 s
+          alternative -2.8: 1/(H(log(x1), (log(x1) - 8.34e-07*(log(x1)*(log(x1)/x2^0.0234)^4))) - 0.00241)
+          right formula +134.9: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+
+set        target            right     search      score     by eye no formula    crashed  kept  seconds  result - right formula
+srsd       i.6.20b               1          1                                                 1       92  -327.4, -426.5
+srsd2      bonus.20                         2                                                        221  -23.0, -27.1
+srsd3      i.16.6                1          1                                                 1       53  -39.8, -28.5
+srsd3      i.32.17               2                                                            2      223  +89.5, +70.5
+empirical  planck                           3                                                         57  -134.9*, -134.9*, -134.9*
+
+rule                               short fits  full fits  results  right
+change input                             3238        197        9      2
+drop factor                               308         43        1      1
+drop input                                573         81        4      2
+drop term                                 400         29        1      1
+factor                                  10694        108        3      1
+linear                                  10691        190        7      2
+look inside: log of sum                   202          0        0      0
+look inside: power of sum                  96          1        0      0
+look inside: sum                          292         19        2      1
+merge                                    1492         64        4      3
+no interaction                            373         40        0      0
+outer function: 1/(m)                      11         11        0      0
+outer function: c - log(m)                  9          9        0      0
+outer function: exp(m)                      6          6        5      2
+outer function: log(m) + c                  9          9        0      0
+outer function: sqrt(m)                     6          6        0      0
+power                                     496         54        0      0
+resolve: one term                         441        434        7      3
+resolve: two terms                        294        294        0      0
+rounding                                    0        151        1      1
+
+8 runs judged by number: the result is right in 4, and the result or one of its alternatives in 4, with 2.4 models kept on average

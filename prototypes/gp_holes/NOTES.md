@@ -25,29 +25,31 @@ search" on.
 
 **The check runs.** `python run_baseline.py NAME --check` takes half an hour
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
-empirical laws. `results/baseline_check.txt` has them for the last commit
-(29 November): 33 of the 37 runs with a rule are right, and 34 with the
-alternatives; in the pass of that morning these runs have 34 and 35.
-Not right are II.11.28 in two of three seeds (in seed 1 another function
-fits within the noise; in seed 2 the result is the form of the formula, with
-constants too far off outside the box of the data), I.30.5 (no arcsin in the
-library) and SRSD bonus.20 (a hole under a logarithm, 26 below the formula;
-see "Targets over many decades"). Three of the 4 laws are found: Bode's law
-is 1.8 above the result, `0.399·x1·(1 − 0.026·x1)^−2 − 0.39`, and the search
-does not come to it. Two more results are below the right formula: i.6.20b
-in seed 0 by 8 (a sum in its exponent has a second function with a weight of
-3e-4, which no rule takes out), and bonus.19 and Rydberg by 1 to 2, where
-the fit of the formula ends at another constant.
+empirical laws. `results/baseline_resolve_check.txt` has them for the
+default (29 November): 33 of the 37 runs with a rule are right, and 35 with
+the alternatives. `results/baseline_check.txt` has them with the rules for a
+hole of one input as they were (`--off '^resolve'`): 33 and 34.
+Not right are II.11.28 in its three seeds (in seeds 0 and 1 another function
+fits within the noise, and one of the alternatives is right; in seed 2
+the result is the form of the formula, with constants too far off outside
+the box of the data) and I.30.5 (no arcsin in the library). The 4 laws are
+found. Two more results are below the right formula: i.6.20b in seed 0 by 8
+(a sum in its exponent has a second function with a weight of 3e-4, which no
+rule takes out), and bonus.19 and Rydberg by 1 to 2, where the fit of the
+formula ends at another constant.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
-sets. `results/baseline_reference.txt` has it for the default of the evening
-of 29 November, without the examples of PySR's documentation: 168 searches,
-523,315 fits. Right are 46 of 51 on the benchmark and 28, 26 and 24 of 30 on
-the three SRSD samples: 124 of the 141 runs that are judged by number, and
-126 with the alternatives (README, "All the sets with the search as it is").
+sets. `results/baseline_resolve.txt` has it for the default (29 November),
+without the examples of PySR's documentation: 168 searches, 416,467 fits.
+Right are 45 of 51 on the benchmark and 28, 27 and 24 of 30 on the three
+SRSD samples: 124 of the 141 runs that are judged by number, and 126 with
+the alternatives (README, "One rule for a hole of one input").
+`results/baseline_reference.txt` is the same commit with the rules for a
+hole of one input as they were (`--off '^resolve'`): 523,315 fits, and 124
+and 126 as well (README, "All the sets with the search as it is").
 The pass of that morning (`results/baseline_full.txt`, 180 searches in 125
 minutes) had 117 and 123, and the one before it 113, with BIC. The tables of
 the README before "A faster search" are from the search as it was then.
@@ -270,10 +272,12 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. The pass with the rule `resolve` in the place of the rules for a hole of
-   one input, at the commit of the reference pass, and from the two the
-   default. Then the special rules that remain, each left out on the runs
-   whose result came by it. As a later pass: no floor in the full fits, with
+1. To decide, from the two passes and the runs without one rule each (the
+   proposal below, "The full pass" and "The special rules that remain"):
+   whether the rules that `resolve` is in the place of are taken out now or
+   after the fourth sample, and whether "log of sum" and the look inside
+   with the terms beside a hole go as well. Then one pass with what is left,
+   as the baseline. As a later pass: no floor in the full fits, with
    relative noise of at most 15% ("Targets over many decades").
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
@@ -295,8 +299,9 @@ terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
-as the rule `resolve`, off by default; what came of it is below the
-proposal and in the README ("One rule for a hole of one input").
+as the rule `resolve`, which is the default since the full pass with it;
+what came of it is below the proposal and in the README ("One rule for a
+hole of one input").
 
 *Why.* The rules have a core that follows from the model (split a hole, pull
 out a factor, merge two inputs, drop a part, a function around the
@@ -370,9 +375,9 @@ the counts, the fits, and the number of rules and of lines that go. Then
 both on the fourth SRSD sample, which neither has seen.
 
 *As built.* `resolve` and `families` in `gpholes.py`, about 170 lines. The
-rules it is for the place of have "one input" in their names
-(`off=('one input', '^peel$')`); "power" and the squares of sines are still
-on, since they also act where a hole has several inputs. Four things were
+rules it is in the place of have "one input" in their names and are off by
+default (`off=('one input', '^peel$')`); "power" and the squares of sines
+are still on, since they also act where a hole has several inputs. Four things were
 not in the proposal:
 
 - The parameters of a family are fitted, from the best of a few starting
@@ -396,6 +401,42 @@ not in the proposal:
 
 *The check runs* have 33 of 37 right with it, against 33, and 35 against 34
 with the alternatives, with 18% fewer fits (README).
+
+*The full pass* (`results/baseline_resolve.txt` against
+`results/baseline_reference.txt`, the same commit): 124 of 141 right with
+the rule and 124 without, 126 and 126 with the alternatives, and 20% fewer
+fits. So the rule does not find more; it finds the same with one mechanism
+and fewer fits, and it is the default since. In six runs its result is the
+formula where the other is not (ii.13.34 and i.48.2 in both seeds, bonus.1
+and bonus.20 in one), and in three the other way (II.11.28, and the two
+with `(1 + c·u)^p` for `u^p`, see Issues). Planck's law is no better.
+
+What goes if the rules for a hole of one input are taken out: 57 lines of
+`moves` and `inside`, and seven names of rules. A copy of `gpholes.py`
+without them gives the same results, fits and counts of rules on 8 runs.
+The proposal has both on the fourth sample, so they are still there.
+
+*The special rules that remain,* each left out on the targets with a result
+that came by it (README, the same section; `results/baseline_loo_*.txt`):
+
+- Needed: "add hole" (3 of 8 runs lost without it) and "power of sum"
+  (iii.10.19).
+- For one formula each, with the result right either way or the run one
+  that changes with any change: "power" (bonus.1, seed 1) and the squares of
+  sines in the library (bonus.20, seed 0; bonus.1, seed 1).
+- Not needed on these sets: "log of sum" and the look inside with the terms
+  beside a hole, which no result came by and which were each added for one
+  target (bonus.1 and i.32.17), and "no interaction", which follows from the
+  model. Without the
+  three the check runs have the same results, with 1% fewer fits.
+
+*Tried and left out:* the families also for what the input of a hole is the
+logarithm of, `x1/x2` for `log(x1) − log(x2)`. The hole that Planck's law
+ends at is `log|1 − exp(−c·u)|` in `u = x1/x2`, which is a family, and the
+search has `log(u)` as its input. With that, one of the three seeds has no
+hole left, at 526.3 against 522.7, with `(1 − exp(a/x1))^−1/x2` from an
+earlier step still in the place of `x1/x2`, and the other two are the same.
+That is one result, and not the law, so it is not in the rule.
 
 **A full fit from two starts** (29 November). The short fit of a candidate
 has a floor on its noise, and the full fit started from where the short fit
@@ -967,6 +1008,10 @@ Also:
   the size of the gaps between forms that fit equally well (II.11.28), and
   it grows if the bounds of the noise are widened. Every model has the same
   noise parameters, so a fixed cost for them, as BIC has, would not do this.
+- A family of `resolve` with a parameter that the data do not fix stands in
+  for a simpler function: `(1 + 42.9·x2)^0.5` for `x2^0.5` (I.37.4, seed 1)
+  and `(1 + 9.2e29·x1)^−1` for `1/x1` (i.38.12, seed 1), 0.6 and 3.4 above
+  the formula. The cost from the curvature is small for such a parameter.
 - The benchmark has not been run with the polynomial in the library.
 - A numerical criterion of success (an error below the noise outside the
   range of the data) also counts close approximations as right, for both

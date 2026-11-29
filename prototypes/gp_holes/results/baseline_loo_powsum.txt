@@ -1,0 +1,62 @@
+
+srsd i.27.6:  1 / (1 / d1 + n / d2)   [100 points, 3 inputs]
+  seed 0: 1/(0.994*(1/x1) + 0.998*(x2/x3) + 0.115)
+          score 400.6, holes 0, RIGHT; in: rms 0.0018, relative 0.0032; out: rms 0.026, relative 0.0032; 3 steps, 2960 fits, 87 s
+          alternative -1.6, RIGHT: 1/(0.994*(1/x1) + 1.41*(1 + 0.5*(x2/x3)^2)^0.5 - 0.096)
+          alternative -1.8, RIGHT: 1/(0.994*(1/x1) + 0.998*(1 + 1*(x2/x3)^2)^0.5 + 0.00763)
+          alternative -2.2, RIGHT: 1/(0.994*(1/x1) + 0.706*(1 + 2*(x2/x3)^2)^0.5 + 0.0609)
+          right formula +0.0: 1/(0.994*(1/x1) + 0.998*x2*(1/x3) + 0.115)
+  seed 1: 1/(1*(1/x1) + 0.998*(x2/x3) - 0.0275)
+          score 426.9, holes 0, RIGHT; in: rms 0.00087, relative 0.0012; out: rms 0.0084, relative 0.0016; 3 steps, 3523 fits, 115 s
+          right formula -1.2: 1/(1*(1/x1) + 0.998*x2*(1/x3) - 0.0236)
+
+srsd iii.10.19:  mom * sqrt(Bx ** 2 + By ** 2 + Bz ** 2)   [100 points, 4 inputs]
+  seed 0: 1.41*x1*log((1 + 0.5*((x2^2 + x3^2) + x4^2)))^0.5 + 6.6e-30
+          score 426.5, holes 0, RIGHT; in: rms 0.0019, relative 0.0019; out: rms 0.053, relative 0.0032; 5 steps, 2890 fits, 138 s
+          alternative -0.3, RIGHT: 0.999*x1*log((1 + 1*((x2^2 + x3^2) + x4^2)))^0.5 + 6.39e-30
+          alternative -1.5, RIGHT: 0.707*x1*log((1 + 2*((x2^2 + x3^2) + x4^2)))^0.5 + 5.97e-30
+          right formula +6.1: 0.998*x1*((x2^2 + x3^2) + x4^2)^0.5 + 6.81e-30
+  seed 1: x1*H(x2, x3, x4) - 3.85e-29
+          score 189.2, holes 1; in: rms 0.14, relative 0.024; out: rms 6.3, relative 0.11; 1 steps, 2778 fits, 150 s
+          alternative -2.3: x1*H(x2, x3, (x3 + 7.21*x4)) - 2.92e-29
+          alternative -3.0: x1*H(x2, x3, (x2 + 77.9*x4)) - 3.78e-29
+          right formula +234.5: 1*x1*((x2^2 + x3^2) + x4^2)^0.5 + 6.42e-30
+
+srsd2 i.34.14:  (1 + v / 2.99792458e8) / sqrt(1 - v ** 2 / 2.99792458e8 ** 2) * omega_0   [100 points, 2 inputs]
+  seed 0: 0.999*(x1 + x2) + 3.18e+06
+          score 397.5, holes 0, RIGHT; in: rms 0.00081, relative 0.0006; out: rms 0.0022, relative 0.0007; 3 steps, 679 fits, 26 s
+          right formula -7.7: 0.988*x1 + 0.999*x2 + 3.31e+06
+  seed 1: 2.5e+10*log((exp(3.99e-11*x2) + 4.47e-11*x1)) + 2.85e+06
+          score 358.1, holes 0, RIGHT; in: rms 0.0012, relative 0.00067; out: rms 0.0036, relative 0.0008; 1 steps, 660 fits, 38 s
+          alternative -1.3, RIGHT: 1.04*x1 + 0.999*x2 + 2.52e+06
+          alternative -1.7, RIGHT: 0.999*x2 + 8.6e+07*sin(1.41e-08*x1) + 3.95e+06
+          right formula -1.3: 1.04*x1 + 0.999*x2 + 2.52e+06
+
+set        target            right     search      score     by eye no formula    crashed  kept  seconds  result - right formula
+srsd       i.27.6                2                                                            2      101  -0.0, +1.2
+srsd       iii.10.19             1          1                                                 1      144  -6.1, -234.5
+srsd2      i.34.14               2                                                            2       32  +7.7, +1.3
+
+rule                               short fits  full fits  results  right
+add hole                                  118          0        0      0
+change input                             1589        110        1      1
+drop factor                                98         19        0      0
+drop input                                225         27        0      0
+drop term                                 127         20        2      2
+factor                                   4711         50        2      1
+linear                                   4710         96        0      0
+look inside: log of sum                    84          6        2      2
+look inside: sum                          117         21        3      3
+merge                                     736         22        2      2
+no interaction                            184          3        0      0
+outer function: 1/(m)                       6          6        2      2
+outer function: c - log(m)                  4          4        0      0
+outer function: exp(m)                      4          4        0      0
+outer function: log(m) + c                  4          4        0      0
+outer function: sqrt(m)                     4          4        0      0
+power                                      69         30        1      1
+resolve: one term                          56         56        0      0
+resolve: two terms                         38         38        0      0
+rounding                                    0         80        2      2
+
+6 runs judged by number: the result is right in 5, and the result or one of its alternatives in 5, with 2.5 models kept on average

@@ -1,0 +1,76 @@
+
+srsd2 bonus.1:  (Z_1 * Z_2 * alpha * 1.054571817e-34 * 2.99792458e8 / (4 * E_n * sin(theta / 2) ** 2)) ** 2   [100 points, 4 inputs]
+  seed 0: 1/(3e+56*x3^2*(1/x2^2)*(1/x1^2)*sin(0.5*x4)^4 + 9.81e+12)
+          score 1668.3, holes 0, RIGHT; in: rms 3.3e+05, relative 0.003; out: rms 6.1e+02, relative 0.003; 5 steps, 5707 fits, 205 s
+          right formula +0.0: 1/(3e+56*x3^2*(1/x1^2)*(1/x2^2)*sin(0.5*x4)^4 + 9.9e+12)
+  seed 1: exp(-2*log(x3) + 2*log(x2/x4^2) + 2*log(x1) + 0.0645*x4^2 + 8.2*(log|(1 - 0.0253*x4^2)^-0.5|) - 127)
+          score 1913.3, holes 0, RIGHT; in: rms 3.2e+03, relative 0.003; out: rms nan, relative 0.0032; 14 steps, 12213 fits, 525 s
+          right formula +16.9: 1/(3e+56*x3^2*(1/x1^2)*(1/x2^2)*sin(0.5*x4)^4 - 4.12e+13)
+
+empirical planck:  log(2*h*nu^3/c^2/(exp(h*nu/(k*T)) - 1))   (generated, inputs nu, T)   [100 points, 2 inputs]
+  seed 0: 31.7*(1/x2)*(1 - 1*exp(6.61e+11/x1))^-1 + H((log(x1) - log(x2))) + 3.01*log(x1) - 107
+          score 519.0, holes 1; ; 9 steps, 2837 fits, 113 s
+          alternative -0.1: 0.0737*(1/x2)*(1 - 1*exp(1.53e+09/x1))^-1 + H(log(x1), (log(x1) - log(x2))) + 9.48e-06
+          alternative -0.9: 15.9*(1/x2)*(1 - 1*exp(3.31e+11/x1))^-1 + H((log(x1) - log(x2)), log(x2)) - 5.97e-06
+          alternative -2.2: 24.4*(1/x2)*(1 - 1*exp(5.08e+11/x1))^-1 + H((log(x1) - log(x2))) + H(log(x1)) - 0.00129
+          alternative -2.7: 0.346*(1/x2)*(1 - 1*exp(7.2e+09/x1))^-1 + exp(-0.00267*log(x1))*H((log(x1) - log(x2))) + 1.1e+03
+          right formula +11.7: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+  seed 1: -3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 809*(1 + 0.00524*log(x1))^0.5 - 932*(1 - 0.000171*log(x2))^-1*(1 + 0.00136*log((x1 + 2.91e+10*x2)))^-1 + 0.809
+          score 529.5, holes 0; ; 10 steps, 2641 fits, 165 s
+          alternative -0.2: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 568*(1 + 0.00765*log(x1))^0.5 - 688*(1 + 0.00043*log(x2))^0.5*(1 - 0.0032*log((x1 + 2.69e+10*x2)))^0.5 - 0.000197
+          alternative -0.2: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 573*(1 + 0.00758*log(x1))^0.5 - 693*(1 - 0.000106*log(x2))^-2*(1 - 0.00318*log((x1 + 2.69e+10*x2)))^0.5 - 0.000192
+          alternative -0.3: -3.39e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 868*(1 + 0.00486*log(x1))^0.5 - 1.01e+03*(1 - 0.000294*log(x2))^-0.5*(1 + 0.00124*log((x1 + 2.85e+10*x2)))^-1 + 19.5
+          alternative -0.5: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 497*(1 + 0.00886*log(x1))^0.5 + (1 - 0.000484*log(x2))^-0.5*H(log((x1 + 2.73e+10*x2))) - 0.000177
+          alternative -0.6: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 852*(1 + 0.00496*log(x1))^0.5 - 975*(1 - 0.000342*log(x2))^-0.5*(1 + 0.00273*log((x1 + 2.99e+10*x2)))^-0.5 - 5.14e-05
+          alternative -0.7: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 793*(1 + 0.00534*log(x1))^0.5 - 915*(1 + 0.000327*log(x2))^0.5*(1 + 0.00138*log((x1 + 2.79e+10*x2)))^-1 - 4.17e-05
+          alternative -0.7: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 802*(1 + 0.00528*log(x1))^0.5 - 924*(1 - 8.06e-05*log(x2))^-2*(1 + 0.00136*log((x1 + 2.79e+10*x2)))^-1 - 4.22e-05
+          alternative -0.7: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 793*(1 + 0.00535*log(x1))^0.5 - 915*(1 + 0.000326*log(x2))^0.5*(1 + 0.00138*log((x1 + 2.79e+10*x2)))^-1 - 4.15e-05
+          alternative -0.7: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 802*(1 + 0.00528*log(x1))^0.5 - 924*(1 - 8.04e-05*log(x2))^-2*(1 + 0.00136*log((x1 + 2.79e+10*x2)))^-1 - 4.26e-05
+          alternative -0.8: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 660*(1 + 0.00651*log(x1))^0.5 - 781*(1 - 0.000368*log(x2))^-0.5*(1 - 0.000759*log((x1 + 2.69e+10*x2)))^2 - 0.000173
+          alternative -1.0: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 850*(1 + 0.00497*log(x1))^0.5 - 972*(1 - 0.000305*log(x2))^-0.5*(1 + 0.00269*log((x1 + 2.79e+10*x2)))^-0.5 - 2.76e-05
+          alternative -1.4: -3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 844*(1 + 0.00501*log(x1))^0.5 - 968*(1 - 0.000352*log(x2))^-0.5*(1 + 0.00276*log((x1 + 3.03e+10*x2)))^-0.5 - 0.0001
+          alternative -1.9: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 - 1.02e+03*(1 - 0.00372*log(x1))^0.5 + 19*(1 + 0.00401*log(x2))^-0.5*(1 + 0.5*log((x1 + 3.43e+10*x2)))^0.5 + 860
+          alternative -2.0: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.01e+03*(1 - 0.00376*log(x1))^0.5 + 13.2*(1 + 0.00415*log(x2))^-0.5*(1 + 1*log((x1 + 3.44e+10*x2)))^0.5 + 851
+          alternative -2.0: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.02e+03*(1 - 0.00373*log(x1))^0.5 + 19*(1 + 0.00199*log(x2))^-1*(1 + 0.5*log((x1 + 3.44e+10*x2)))^0.5 + 859
+          alternative -2.0: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1e+03*(1 - 0.00379*log(x1))^0.5 + 9.3*(1 + 0.00429*log(x2))^-0.5*(1 + 2*log((x1 + 3.48e+10*x2)))^0.5 + 845
+          alternative -2.0: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.02e+03*(1 - 0.00373*log(x1))^0.5 + 19*(1 - 0.000977*log(x2))^2*(1 + 0.5*log((x1 + 3.45e+10*x2)))^0.5 + 856
+          alternative -2.1: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.01e+03*(1 - 0.00374*log(x1))^0.5 + 19*(1 - 0.00383*log(x2))^0.5*(1 + 0.5*log((x1 + 3.45e+10*x2)))^0.5 + 855
+          alternative -2.5: -3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + 813*(1 + 0.00522*log(x1))^0.5 - 936*(1 + 0.000372*log(x2))^0.5*(1 + 0.00137*log((x1 + 3.07e+10*x2)))^-1 - 0.0403
+          alternative -2.9: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 1.02e+03*(1 - 0.00373*log(x1))^0.5 + 18.9*(1 + 0.00389*log(x2))^-0.5*(1 + 0.5*log((x1 + 3.4e+10*x2)))^0.5 + 857
+          alternative -3.0: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 - 973*(1 - 0.00105*log(x1))^2 + 19.9*(1 + 0.00476*log(x2))^-0.5*(1 + 0.5*log((x1 + 3.36e+10*x2)))^0.5 + 809
+          right formula +1.2: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+  seed 2: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + H(log(x1), (log(x1) - log(x2))) + 9.67e-06
+          score 521.9, holes 1; ; 9 steps, 3337 fits, 111 s
+          alternative -0.8: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + H((log(x1) - log(x2)), log(x2)) + 4.27e-06
+          right formula +8.9: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+
+set        target            right     search      score     by eye no formula    crashed  kept  seconds  result - right formula
+srsd2      bonus.1               2                                                            2      365  -0.0, -16.9
+empirical  planck                           3                                                        130  -11.7*, -1.2*, -8.9*
+
+rule                               short fits  full fits  results  right
+add hole                                  118          8        3      0
+change input                             2772        200        4      1
+drop factor                               417         46        1      1
+drop input                                454         64        1      1
+drop term                                 456         54        3      1
+factor                                   9124         79        2      1
+linear                                   9124        130        4      1
+look inside: log of sum                   135          0        0      0
+look inside: log of sum, beside             8          0        0      0
+look inside: power of sum                 273          0        0      0
+look inside: power of sum, beside           8          0        0      0
+look inside: sum                          264          5        1      1
+look inside: sum, beside                    8          0        0      0
+merge                                    1168         29        0      0
+no interaction                            292         27        1      0
+outer function: 1/(m)                       7          5        1      1
+outer function: c - log(m)                  7          7        0      0
+outer function: exp(m)                      4          2        1      1
+outer function: log(m) + c                  7          7        0      0
+outer function: sqrt(m)                     4          4        0      0
+resolve: one term                         336        333        4      1
+resolve: two terms                        224        224        1      1
+rounding                                    0        296        3      1
+
+2 runs judged by number: the result is right in 2, and the result or one of its alternatives in 2, with 1.0 models kept on average

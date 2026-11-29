@@ -29,8 +29,8 @@ CFG = dict(
     # Functions of one input; 'sin2' is the square of a sine. Also 'poly'.
     library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin', 'sin2'),
     # Rules that are left out: regular expressions for their names (see search). The rule 'resolve'
-    # is for the place of those for a hole of one input: off=('one input', '^peel$').
-    off=('^resolve',),
+    # is in the place of the other rules for a hole of one input; off=('^resolve',) has those.
+    off=('one input', '^peel$'),
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
     # The rule 'symmetry': 'off'; 'add'; 'replace', for it in place of the rules that it stands
     # in for (see moves); or 'first', where the best models get those rules once it has nothing new.
@@ -1139,7 +1139,7 @@ def families(f, X):
             out.append((lambda th, values=values: np.log(np.abs(1 + th[0] * values(th[1:]))),
                         lambda th, node=node: Node('logabs', [aff(node, th, 1.0)]), at, [(None, None)] + bounds))
     for values, node, starts, bounds in waves:
-        for p in (2.0, 3.0, 4.0) if 'sin2' in kinds else ():
+        for p in (2.0, 3.0, 4.0):
             out.append((lambda th, values=values, p=p: values(th) ** p,
                         lambda th, node=node, p=p: Node('pow', [node(th)], [p], [False]), starts, bounds))
         if 'logabs' in kinds:
