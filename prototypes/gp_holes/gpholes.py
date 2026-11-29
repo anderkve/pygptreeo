@@ -1773,6 +1773,8 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                 short = {id(rm[1]): rm for rm in order[:top_k]}
                 for w in targets:
                     short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:3]})
+                # ... and for the candidates of 'resolve', which the evidence has ranked already.
+                short.update({id(rm[1]): rm for rm in order if rm[0].startswith('resolve')})
                 short = list(short.values())
                 if verbose > 1:
                     for rule, m in short:
