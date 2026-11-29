@@ -548,8 +548,9 @@ class Model:
     def fit(self, X, y, w=None, maxiter=200, restarts=0, rng=None, quick=False):
         """Maximise the evidence over the free parameters. The score is the log
         evidence less a cost for each parameter (see cost), each symbolic
-        function, each term and each free exponent; with CFG['costs'] = 'bic'
-        it has BIC for the parameters and no cost for a term. score0 has BIC
+        function, each term, each hole and each free exponent; with
+        CFG['costs'] = 'bic' it has BIC for the parameters and no cost for a
+        term or a hole. score0 has BIC
         and leaves out the cost of the exponents, for models that have not
         been through snap; a quick fit has BIC in its score as well. Without
         w the relative noise follows y (see search)."""
@@ -579,9 +580,10 @@ class Model:
         self.score0 = base - 0.5 * self.n_par * np.log(len(y))
         self.score = self.score0 - CFG['power_cost'] * self.n_free_powers()
         if CFG['costs'] == 'curvature' and not quick:
-            # A parameter that the data do not narrow costs nothing, so each term has the cost of a function.
+            # A parameter that the data do not narrow costs nothing, so each term and each hole has the
+            # cost of a function.
             self.score = (base - self.cost(X, y, slots, w, cache)
-                          - CFG['node_cost'] * len(self.terms)
+                          - CFG['node_cost'] * (len(self.terms) + self.n_holes())
                           - np.log(CFG['simple_odds']) * self.n_free_powers())
         return self
 
