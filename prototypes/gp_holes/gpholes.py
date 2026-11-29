@@ -1539,6 +1539,15 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                 break
             stale = 0           # the best model is a rounding that has not been refined: go on from it
     ranked = sorted(seen.values(), key=lambda m: -m.score)
+    # The noise is carried through the reciprocal to first order, which holds for noise that is small
+    # beside each target, and a target of both signs comes as close to zero as its noise allows. There
+    # a model under the reciprocal is no result if the noise is above 30% of a target: the noise that
+    # is given, or the noise of the same size of the best model without a function around it, if that
+    # is above its floor.
+    if y.min() < 0 < y.max():
+        level = noise if noise is not None else np.exp(next(m for m in ranked if m.warp is None).hyp[1])
+        if (np.where(level > 1e-3, level, 0.0) > 0.3 * np.abs(y)).any():
+            ranked = [m for m in ranked if m.warp != 'inv']
     near = sum(m.score > ranked[0].score - CFG['within'] for m in ranked)
     best = [m.condition(X, *targets[m.warp]) for m in ranked[:max(keep, near)]]
     return best[0], trace, dict(n_fits=n_fits, n_models=len(tried), seconds=time.time() - t0,
