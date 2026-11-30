@@ -27,6 +27,7 @@ import argparse
 import copy
 
 import numpy as np
+from threadpoolctl import threadpool_limits
 
 from gpholes import Model, Node, Term, library, nice, pairings, transforms, var, warp
 
@@ -215,6 +216,7 @@ def models(name, X, inputs=None):
     return out
 
 
+@threadpool_limits.wrap(limits=1)       # as in search
 def truth(name, X, y, y_scale, inputs=None, noise=None):
     """The alternative of the formula of a target with the best score, as an
     entry of the results. None if there is none. The parameters of the formula

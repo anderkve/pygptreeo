@@ -1686,6 +1686,7 @@ def transforms(y, y_scale, noise=None):
     return targets, outer
 
 
+@threadpool_limits.wrap(limits=1)       # so that a result does not depend on the number of cores
 def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
            max_steps=40, workers=4, seed=0, verbose=True, keep=5, model=None, noise=None, **cfg):
     """Beam search from a single hole. Each step refines the `beam` best
