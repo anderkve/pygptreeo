@@ -1231,10 +1231,12 @@ size (`run_held_out.py --scaled`), run once after the others were in.
   scores 120 to 163 above the three results (`truth.py`): these are misses
   of the search. The results are the first terms of its series without the
   root, `x1 + x2 − c·sin²((θ1 − θ2)/2)·…`. Under the root, a hole of
-  `θ1 − θ2`, `x1` and `x2` scores no higher than the hole of the four
-  inputs (−48 for both in seed 1), and the model two steps on,
-  `√(x1² + x2² + x1·x2·H(θ1 − θ2))`, scores 166. The search follows the
-  score step by step, and the first step shows no gain.
+  `θ1 − θ2`, `x1` and `x2` scores 26 to 59 above the hole of the four
+  inputs (−22 against −48 in seed 1). In the search the fit of that
+  candidate ends at a second optimum, with the misfit taken as noise of
+  23%, and another merge is taken. And a function around the expression is
+  offered to the first hole only, so the merge of the angles that the
+  search finds without the root is never tried under it.
 - **PySR** has the inputs in their units in the protocol, as for the
   samples before, and settings that were not tuned. Its three equations
   with a relative error of 1 or more in every run (ii.15.4, ii.34.11,

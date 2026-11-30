@@ -439,21 +439,20 @@ sample, with the search held fixed").
   period is not told from a power of its input. To weigh: `sin(u)` and
   `cos(u)` at a frequency of exactly 1, with no parameter, for an input
   whose range fits an angle in radians.
-- *i.29.16: a first step that shows no gain.* The formula under the root
-  scores 261 in seed 1 and the result 98. Under the root, fitted in full:
-  `H(x1, x2, x3, x4)` −48.0, `H(x3 − x4, x1, x2)` −48.4,
-  `H(x1 − x2, x3, x4)` −43.0, which the search takes, and
-  `x1² + x2² + x1·x2·H(x3 − x4)` 166. Without the root the merge of the two
-  angles gains 59. The squared targets go over 4.6 decades, and with either
-  hole the fit has a relative noise of 23% where the data have 1%: a hole
-  of three inputs on 100 points does not hold the function, so the right
-  merge is not seen. A function around the expression has only its best
-  model refined in a step, so a second path under it is not followed. The
-  search is greedy ("Questions to discuss"), and this is a clear case of
-  what that costs. A look inside the hole would not help either: its sums
-  have one function of each input, and this one has a product of three.
-  The README has a made-up target of the same form as not found ("A look
-  inside a hole").
+- *i.29.16: a fit at a second optimum.* The formula under the root scores
+  261 in seed 1 and the result 98. Under the root, fitted in full:
+  `H(x1, x2, x3, x4)` −48.0 and `H(x3 − x4, x1, x2)` −21.8 with the
+  coefficient of `x4` held at −1 (in seeds 0 and 2: −42.2 and 16.4, −10.5
+  and 22.1). With the coefficient free the fit of seed 1 ends at −48.4,
+  with a coefficient of 3.05 and the misfit taken as relative noise of 23%
+  where the data have 1%; the short fits of the search end there as well,
+  and it takes `H(x1 − x2, x3, x4)` at −43.0. So the right first step does
+  gain, and the fit hides it. A second cause: `moves` offers a function
+  around the expression only to a model with no symbolic function, which is
+  the first hole, so the merge of the two angles, the best first step
+  without a function by 60, is never tried under the root. A first reading
+  of this miss, that the step shows no gain, came from the fit at −48.4;
+  two agents of the search study found the other optimum independently.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
