@@ -1,0 +1,27 @@
+run                   formula |  stored right  fits |  second right  fits |   reset right  fits
+srsd4/i.29.16/0         257.2 |   131.3 True   5612 |   264.2 True   8461 |   264.1 True   5356
+srsd4/i.29.16/1         260.9 |    98.1 False  5992 |   261.9 True   9763 |   261.9 True   6112
+srsd4/i.29.16/2         284.7 |   165.2 False  5013 |   292.0 True   8770 |   291.9 True   5347
+srsd/i.12.4/0           702.2 |   702.2 True    439 |   702.2 True    757 |   702.2 True    439
+empirical/rydberg/0     147.6 |   147.1 None   1127 |   147.1 None   1153 |   147.1 None   1128
+srsd4/ii.21.32/0        515.9 |   515.9 True   1343 |   515.9 True   2189 |   515.9 True   1345
+benchmark/I.6.2/0       271.5 |   272.5 True   1497 |   272.5 True   1497 |   272.5 True   1497
+empirical/newton/0       43.7 |    43.7 None   2315 |    43.7 None   3170 |    43.7 None   2315
+benchmark/I.10.7/0      297.3 |   297.4 True   2404 |       -           - |   297.4 True   2403
+srsd/iii.10.19/0        432.6 |   432.6 True   2555 |       -           - |   432.6 True   2551
+srsd/i.6.20b/1         1083.7 |  1083.7 True   2776 |       -           - |  1083.7 True   2948
+benchmark/toy/0         283.1 |   283.1 True   2869 |       -           - |   283.1 True   2873
+srsd/i.27.6/0           400.6 |   401.4 True   3185 |       -           - |   401.4 True   3185
+benchmark/I.37.4/0      279.3 |   279.3 True   3450 |       -           - |   279.3 True   3287
+srsd2/bonus.19/0        540.2 |   540.2 True   4685 |       -           - |   540.2 True   4494
+benchmark/I.8.14/0      268.6 |   268.6 True   4810 |       -           - |   268.6 True   4826
+benchmark/I.12.11/0     276.6 |   276.6 True   8372 |       -           - |   276.6 True   7221
+14 easy runs, fits: stored 41827, reset 40512; the 5 with the second start: stored 6721, second start 8766
+i.29.16, fits: stored 16617, second start 26994, reset 16815
+second starts: i.29.16/0 3030, i.29.16/1 3783, i.29.16/2 3357, i.12.4/0 318, rydberg/0 25, ii.21.32/0 846, I.6.2/0 0, newton/0 855
+max |score - stored| over the easy runs, reset: 0.02; second start: 0.00
+easy runs whose text differs from the stored, reset: srsd4/ii.21.32/0, benchmark/toy/0, benchmark/I.37.4/0, srsd2/bonus.19/0
+   srsd4/ii.21.32/0: 8.97e+09*(x1/x2)*(1 - 3.33e-09*x3)^-1 + 1.25e+03  ->  8.97e+09*(1/x2)*x1*(1 - 3.33e-09*x3)^-1 + 1.25e+03
+   benchmark/toy/0: 0.499*x3^2 + 1*sin(2*x1)*x2 + 0.00186  ->  0.499*x3^2 + 1*sin(2*x1)*x2 + 0.00183
+   benchmark/I.37.4/0: 2*cos(1*x3)*(x1*x2)^0.5 + 1*(x1 + x2) - 0.00047  ->  2*cos(1*x3)*x2^0.5*x1^0.5 + 1*(x1 + x2) - 0.000466
+   srsd2/bonus.19/0: -4.8e+42*(1/x2^2)*x1 + 1.07e+26*x3^2*x4 - 5.36e+25*x3^2 + 3e+24  ->  -1.2e+42*(1 + 0.5*x2)^-2*x1 + 1.07e+26*x3^2*x4 - 5.36e+25*x3^2 + 3e+24

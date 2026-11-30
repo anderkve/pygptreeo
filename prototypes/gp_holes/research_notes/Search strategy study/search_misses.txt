@@ -1,0 +1,82 @@
+Runs in which the right formula (truth.py, fitted to the same data) scores more than 1 above the result of the search.
+These are misses of the search, not of the score. Columns: run (set/target/seed), score of the result, score of the right
+formula, holes in the right formula's model, holes in the result, right by the error rule (None: judged by form), fits, seconds.
+
+benchmark/I.12.11/2         275.8    278.1  0 0  True    8757    93
+    result:        1*x1*sin(1*x5)*x3*(x4 - 0.0189*(1/x2^0.5)) + 1*x1*x2 + 0.00253
+    right formula: 1*x1*x2 + 1*x1*x3*x4*sin(1*x5) - 0.000179
+benchmark/I.40.1/0          273.1    276.1  0 0  True    4462    37
+    result:        1*x1*exp(-0.999/(x4/(x2*x3))) - 2.61e-05
+    right formula: 1*x1*exp(-0.999*((x2*x3)/x4)) - 2.62e-05
+benchmark/I.40.1/1          291.2    294.2  0 0  True    4003    39
+    result:        0.997*exp(-0.997/(x4/(x2*x3)))*x1 + 0.000135
+    right formula: 0.997*x1*exp(-0.997*((x2*x3)/x4)) + 0.000135
+benchmark/I.40.1/2          278.6    281.6  0 0  True    4373    39
+    result:        1*x1*exp(-1/(x4/(x2*x3))) - 7.21e-05
+    right formula: 1*x1*exp(-1*((x2*x3)/x4)) - 7.21e-05
+benchmark/isothermal/0      279.6    282.6  0 0  True    4770    42
+    result:        0.999*x1*x2*(log(x3) - log(x4)) + 0.00122
+    right formula: 0.999*x1*x2*log(x3/x4) + 0.00122
+benchmark/isothermal/1      296.3    299.3  0 0  True    4355    36
+    result:        0.999*x2*x1*(log(x3) - log(x4)) + 0.00581
+    right formula: 0.999*x1*x2*log(x3/x4) + 0.0058
+benchmark/isothermal/2      283.5    285.3  0 0  True    4774    40
+    result:        1*x2*x1*(log(x3) - log(x4)) - 0.00199
+    right formula: 1*x1*x2*log(x3/x4) - 0.00224
+benchmark/I.8.14/2          267.9    271.3  0 0  True    5000    47
+    result:        sqrt(0.998*(x3 - x4)^2*(1 - 0.00235*x1)^-0.5 + 0.998*(x1 - x2)^2 - 0.00192)
+    right formula: sqrt(0.999*(x1 - x2)^2 + 1*(x3 - x4)^2 - 0.00184)
+srsd/i.6.20b/0              911.3    917.9  0 0  True    2807    28
+    result:        exp(-0.5*(1/x3^2)*((x1 - x2)^2 - 7.3e-05*cos(0.398*x2)) - 0.999*log(x3) - 0.921)
+    right formula: exp(-0.5*(1/x3^2)*(x1 - x2)^2 - 1*log(x3) - 0.92)
+srsd/i.39.11/1              659.1    670.3  0 0  True    2512    42
+    result:        0.00648*x3*x2*(1 - 1.01*exp(-0.00649*x1))^-1 - 0.0011
+    right formula: 1*x2*x3*(1/x1)*(1 - 1/x1)^-1 - 0.000631
+srsd2/bonus.14/0            660.6    892.9  0 0  False   5334    63
+    result:        0.286*x1*cos(1*x2)*log(x5)*(1/x3^2)*x4^3 - 0.998*x1*cos(1*x2)*(x3 - 0.0894*x4) + 0.0131
+    right formula: -1*x1*cos(1*x2)*x3 + 1*x1*cos(1*x2)*x4^3*(1/x3^2) - 1.5*x1*cos(1*x2)*x4^3*(1/x3^2)*(1 + 0.5*x5)^-1 + 0.000252
+srsd2/bonus.14/1            400.9    641.6  0 0  False   6515    77
+    result:        0.276*x1*cos(1*x2)*log(x5)*(1/x3^2)*x4^3 - 1.05*x1*cos(1*x2)*(x3 - 0.172*x4) - 0.00548
+    right formula: -0.999*x1*cos(1*x2)*x3 + 1*x1*cos(1*x2)*x4^3*(1/x3^2) - 1.5*x1*cos(1*x2)*x4^3*(1/x3^2)*(1 + 0.5*x5)^-1 + 0.00011
+srsd2/bonus.20/0           1097.8   1109.3  0 0  True    5464    73
+    result:        2.5e-29*(1/x2^3)*x1^3 + 1.26e-29*cos(2*x3)*(x1/x2)^2 + 2.49e-29*(x1/x2) - 1.23e-29*(x1/x2)^2 + 1.56e-32
+    right formula: 2.5e-29*(x1/x2)^3 + 2.51e-29*(x1/x2) - 2.51e-29*(x1/x2)^2*sin(1*x3)^2 - 6.37e-33
+srsd2/bonus.20/1           1090.9   1118.1  0 1  False   4794    85
+    result:        exp(-0.662*sin(-0.0515 + 1.01*x3)^2*(1 + 0.3*log(x1/x2)^2)^-2 + H(log(x1/x2)) - 35.1)
+    right formula: 2.5e-29*(x1/x2)^3 + 2.49e-29*(x1/x2) - 2.49e-29*(x1/x2)^2*sin(1*x3)^2 + 8.37e-33
+srsd3/i.15.3x/0             518.5    527.6  0 0  True    2562    29
+    result:        -0.998*(x2*x3)*(1 - 1.04e-17*x2^2)^-0.5 + 1*x1 - 0.00829
+    right formula: 0.999*(x1 - (x2*x3))*(1 - 1.02e-17*x2^2)^-0.5 + 0.0115
+srsd3/i.16.6/0              332.4    366.1  0 0  True     729     8
+    result:        1/(0.991*(1/(x1 + x2)) + 3.79e-10*sin(2.98e-08*x1) - 6.91e-11)
+    right formula: 1*(x1 + x2)*(1 + 1.15e-17*(x2*x1))^-1 - 2.16e+03
+srsd3/i.16.6/1              338.7    367.2  0 0  True     505     5
+    result:        -354*exp(-9.44e-08*x1) + 1*(x1 + x2) - 2.76e+03
+    right formula: 1*(x1 + x2)*(1 + 1.09e-17*(x2*x1))^-1 - 2.33e+03
+srsd3/bonus.4/0             338.2    348.4  0 0  True    4832    47
+    result:        sqrt(2.01*(1/x1)*((x2 - x3) - 2*exp(-3.39e+23*(x4/x5^4))) + 0.0291)
+    right formula: 1.42*(1/x1^0.5)*(x2 - x3)^0.5 + 0.000464
+empirical/planck/0          529.5    530.7  1 0  None    2422    64
+    result:        -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 690*(1 + 0.00622*log(x1))^0.5 - 810*(1 - 0.000415*log(x2))^-0.5*(1 - 0.00278*log((x1 + 3e+10*x2)))^0.5 - 0.000205
+    right formula: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+empirical/planck/1          521.9    530.7  1 1  None    3427    51
+    result:        -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + H(log(x1), (log(x1) - log(x2))) + 9.67e-06
+    right formula: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+empirical/planck/2          529.7    530.7  1 0  None    2699    99
+    result:        -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + 652*(1 + 0.00659*log(x1))^0.5 - 770*(1 - 9.74e-05*log(x2))^-2*(1 - 0.00288*log((x1 + 2.78e+10*x2)))^0.5 - 2.39
+    right formula: 3*log(x1) - 4.8e-11*(x1/x2) + H(log(x1/x2)) - 106
+docs/simple/0               803.4    807.1  0 0  None    9907   101
+    result:        1*x1^2*(1 + 2.57e-10*x4)^-2 + 2*cos(1*x4) - 2
+    right formula: 2*cos(1*x4) + 1*x1^2 - 2
+docs/simple/2               791.7    797.6  0 0  None   10984   108
+    result:        1*x1^2*(1 - 3.95e-10*x4)^-2 + 2*cos(1*x4) - 2
+    right formula: 2*cos(1*x4) + 1*x1^2 - 2
+srsd4/i.29.16/0             131.3    257.2  0 0  True    5612    55
+    result:        -2.12*sin(0.489*(x3 - x4))^2*(1/((1/x2^2 + 1/x1^2) - 0.0317*cos(3.11*x3))^0.5) + 1.01*(x1 + x2) + 0.000701
+    right formula: sqrt(0.995*x1^2 + 0.996*x2^2 + 1.99*x1*x2*cos(0.999*(x3 - x4)) + 1.93e-05)
+srsd4/i.29.16/1              98.1    260.9  0 0  False   5992    63
+    result:        -2.26*sin(0.507*(x3 - x4))^2*(1/((1/x1^2 + 1/x2^2) + 0.0099*log(x3))^0.5) + 1.02*(x2 + x1) + 7.44e-05
+    right formula: sqrt(0.999*x1^2 + 1*x2^2 + 2*x1*x2*cos(1*(x3 - x4)) - 0.000197)
+srsd4/i.29.16/2             165.2    284.7  0 0  False   5013    52
+    result:        -2.56*sin(0.502*(x3 - x4))^2*(1/((1/x2 + 1/x1) + 0.0279*sin(1.06*x4))) + 1.01*(x1 + x2) - 0.000212
+    right formula: sqrt(1*x1^2 + 1*x2^2 + 2.01*x1*x2*cos(1*(x3 - x4)) - 4.12e-05)

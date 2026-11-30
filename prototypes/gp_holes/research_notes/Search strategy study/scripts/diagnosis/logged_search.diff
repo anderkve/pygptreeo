@@ -1,0 +1,75 @@
+--- gpholes.py
++++ gpholes.py (with every candidate logged)
+@@ -51,6 +51,9 @@
+ OUTER_TEXT = {'log': 'exp({m})', 'exp': 'log({m}) + {c}', 'expneg': '{c} - log({m})', 'inv': '1/({m})',
+               'sqrt': '({m})^2', 'square': 'sqrt({m})'}
+ QUICK = 20      # iterations of the short fit of a candidate
++FULL_RESTARTS = 0
++PER_OUTER = 3   # diagnosis: full fits for this many candidates of each outer function
++LOG = None      # diagnosis: a list that the search appends its candidates to
+ # The relative noise is at most 30%: with more, a constant explains any data as noise.
+ JITTER = 1e-8       # without a floor on the noise: added to the diagonal of the covariance, as a fraction of it
+ LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1), 'outside': (-9, 1),
+@@ -1547,7 +1550,9 @@
+     if before is not None:
+         fits.append(copy.deepcopy(model))
+         fits[1].hyp[:] = before
+-    return snap(max((m.fit(X, y, w, maxiter=300) for m in fits), key=lambda m: m.score), X, y, w)
++    # diagnosis: FULL_RESTARTS further starts of the first fit, with the variances and the noise redrawn
++    return snap(max((m.fit(X, y, w, maxiter=300, restarts=FULL_RESTARTS if m is model else 0,
++                           rng=np.random.default_rng(0)) for m in fits), key=lambda m: m.score), X, y, w)
+ 
+ 
+ def transforms(y, y_scale, noise=None):
+@@ -1627,6 +1632,8 @@
+                         front.append(first)
+                         own[w] += 1
+                 todo = list({m.key(): m for m in front if m.key() not in expanded}.values())
++                if LOG is not None:
++                    LOG.append(('step', step, [(m.key(), float(m.score)) for m in todo]))
+                 every = CFG['symmetry'] in ('off', 'add')
+                 if CFG['symmetry'] == 'first' and (not todo or stale >= patience):
+                     todo, every = [m for m in ranked[:beam] if m.key() not in listed], True
+@@ -1648,6 +1655,7 @@
+                              and not any(re.search(o, rule) for o in CFG['off'])]
+                     for rule, c in found:
+                         c.path = m.path + (rule,)
++                        c.parent = m.key()
+                     cands += found
+                 # A structure gets quick fits in at most two steps.
+                 for key in {c.key() for _, c in cands}:
+@@ -1669,10 +1677,15 @@
+                 order = sorted(best.values(), key=lambda rm: -rm[1].score0)
+                 short = {id(rm[1]): rm for rm in order[:top_k]}
+                 for w in targets:
+-                    short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:3]})
++                    short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:PER_OUTER]})
+                 # ... and for the candidates of 'resolve', which the evidence has ranked already.
+                 short.update({id(rm[1]): rm for rm in order if rm[0].startswith('resolve')})
+                 short = list(short.values())
++                if LOG is not None:
++                    chosen = {id(m) for _, m in short}
++                    for (rule, c), m in zip(cands, quick):
++                        LOG.append(('quick', step, rule, getattr(m, 'parent', None), m.key(), float(m.score0),
++                                    float(m.score), id(m) in chosen, float(np.exp(m.hyp[1])), float(np.exp(m.hyp[3]))))
+                 if verbose > 1:
+                     for rule, m in short:
+                         print(f"        quick {m.score0:9.2f}  {rule:14s} {m.key()}")
+@@ -1684,6 +1697,8 @@
+                     tried.update((k.key(), m.key()))
+                     if verbose > 1:
+                         print(f"        full  {m.score:9.2f}  {rule:14s} {m.key()}")
++                    if LOG is not None:
++                        LOG.append(('full', step, rule, getattr(m, 'parent', None), k.key(), m.key(), float(m.score)))
+                     if m.key() not in seen or m.score > seen[m.key()].score:
+                         seen[m.key()] = m
+                         m.rule = rule
+@@ -1726,6 +1741,8 @@
+                 break
+             stale = 0           # the best model is a rounding that has not been refined: go on from it
+     ranked = sorted(seen.values(), key=lambda m: -m.score)
++    if LOG is not None:
++        LOG.append(('seen', dict(seen), set(expanded)))
+     # The noise is carried through the reciprocal to first order, which holds for noise that is small
+     # beside each target, and a target of both signs comes as close to zero as its noise allows. There
+     # a model under the reciprocal is no result if the noise is above 30% of a target: the noise that

@@ -1,0 +1,28 @@
+Runs with the exchange between functions (sampling/exchange.diff), against the stored results.
+Scores: stored result, new result, right formula (truth.py, stored). Right by the rule: stored > new.
+Handed over after the first step: models of holes only that were offered other functions; their short and full fits.
+
+run                        stored      new  formula        right          fits  models short full  same result
+srsd4/i.29.16/1              98.1    261.9    260.9 False > True    5992>  5959       5    22   11  no
+srsd4/i.29.16/0             131.3    264.1    257.2  True > True    5612>  5383       6    24   13  no
+srsd4/i.29.16/2             165.2    291.9    284.7 False > True    5013>  5446       6    24   14  no
+srsd2/bonus.7/0             365.4    365.4    365.4  True > True    2427>  2564      10    28    8  yes
+srsd2/bonus.7/1             404.0    404.0    404.0  True > True    2891>  2642       9    26    6  yes
+srsd2/bonus.20/1           1090.9   1089.3   1118.1 False > False   4794>  3718      10    27   11  yes
+benchmark/I.6.2/0           272.5    272.5    271.5  True > True    1497>  1519       6    22    8  yes
+srsd/i.12.4/0               702.2    702.2    702.2  True > True     439>   449       2     6    4  yes
+empirical/rydberg/0         147.1    147.1    147.6  None > None    1127>  1143       5    14    5  yes
+srsd4/ii.21.32/0            515.9    515.9    515.9  True > True    1343>  1353       2     6    4  yes
+srsd/i.6.20b/1             1083.7   1083.7   1083.7  True > True    2776>  2782       1     5    1  yes
+benchmark/I.8.14/0          268.6    268.6    268.6  True > True    4810>  4849       7    28   21  yes
+srsd/i.27.6/0               401.4    401.4    400.6  True > True    3185>  3260      11    52   28  yes
+srsd/iii.10.19/0            432.6    432.6    432.6  True > True    2555>  2555       0     0    0  yes
+empirical/newton/0           43.7     43.7     43.7  None > None    2315>  2320       1     5    1  yes
+benchmark/I.10.7/0          297.4    297.4    297.3  True > True    2404>  2425       5    21    6  yes
+benchmark/toy/0             283.1    283.1    283.1  True > True    2869>  2869       0     0    0  yes
+benchmark/I.37.4/0          279.3    279.3    279.3  True > True    3450>  3494       6    30   14  yes
+srsd2/bonus.19/0            540.2    540.2    540.2  True > True    4685>  4700       3     9    6  yes
+benchmark/I.12.11/0         276.6    276.6    276.6  True > True    8372>  8372       0     0    0  yes
+hard: fits 26729 > 25712 (-3.8%); handed over 46 models, 151 short and 63 full fits
+easy: fits 41827 > 42090 (+0.6%); handed over 49 models, 198 short and 98 full fits
+wall-clock 32.4 min, processor 39.1 min, 2 workers

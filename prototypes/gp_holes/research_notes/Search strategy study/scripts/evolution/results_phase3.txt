@@ -1,0 +1,22 @@
+Phase 3 of `evolution`. Changes: evolution/second_start.diff (folder gp3), evolution/reset_ls.diff (folder gp3r).
+Searches: evolution/p3_table.txt, p3_second.json, p3_reset.json, p3_noise10.json (workers=2).
+
+Node tests (gp3/p3_node.py; i.29.16, first step under the square root; place of the right merge among 132 structures, score0 after the short fit):
+  data noise 1%   seed 1: search 8th (-46.4) | ls reset 1st (-17.9) | second start 0.1% 1st (-22.0), 1% 1st (-18.2), 10% 1st (-18.3); best other -41.4
+                  seed 0: search 4th (-40.9) | ls reset 1st (22.2)  | 1st (18.2), 1st (21.7), 1st (21.9); best other -37.7
+                  seed 2: search 10th (-10.8)| ls reset 1st (26.5)  | 1st (17.4), 1st (25.7), 1st (26.0); best other -5.8
+  data noise 10%  seed 1: search 8th (-52.3) | ls reset 12th | second start 8th at each level; first -46.8
+                  seed 0: search 5th (-47.8) | ls reset 9th  | second start 5th at each level; first -44.1
+Reset value of a length scale at its bound (gp3/p3_reset_values.py; short fit of the right merge):
+  seed 1: -1: -17.9, 0: -17.9, 0.5: -17.9, 1: -17.9, 2: -46.1, 3: -46.1, 4: -46.1
+  seed 0: -1: -42.2, 0: 22.2, 0.5: 22.2, 1: 22.2, 2: -41.0, 3: -40.9, 4: -40.9
+  seed 2: -1: 4.5, 0: 26.5, 0.5: 26.5, 1: 26.5, 2: 26.4, 3: 25.7, 4: -9.4
+i.29.16 with 10% noise (gp3/p3_noise10.py, p3_noise10b.py; best of 13 or 7 starts):
+  seed 1: none: H(4 inputs) -66.6, H(x3-x4,x1,x2) -35.2 | sqrt: H(4) -53.6, H(x3-x4,x1,x2) -54.5,
+          H(x1,x2)+cos*H(x1,x2) -15.5, x1^2+x2^2+cos*H(x1,x2) 8.5, ..+cos*x1*H(x2) 23.2, formula 35.0
+  seed 0: none: -57.0, -29.0 | sqrt: -48.8, -50.8, -16.2, 4.9, 19.8, 29.8
+  search, seed 1, reset variant: 41.2 (formula 35.0), 4328 fits, relative error outside 0.029, not right by the rule:
+          -2.4*sin(0.502*(x3 - x4))^4*(1/(1/x1^2 + 1/x2^2)^0.5) + 0.97*(x1 + x2) + 0.000912
+First hole under each function, 1% noise (gp/p3_roots.py): under sqrt the log length scales of both angles are 5.0 in seeds 0, 1, 2;
+  without a function none is at the bound.
+Processor seconds: second start 1132, reset 1804, 10% search 127, node tests about 400.

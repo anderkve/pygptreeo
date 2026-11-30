@@ -1,0 +1,28 @@
+--- gpholes.py	2026-11-30 15:10:20.757619849 +0000
++++ sampling/gp3_clean/gpholes.py	2026-11-30 19:06:59.338750717 +0000
+@@ -745,16 +745,19 @@
+ 
+ def moves(model, X, outer=(), every=True):
+     """All one-step refinements of a model, as (rule, new model). outer has
+-    the functions that can go around a model without symbolic functions, as
++    the functions that can go around a model of holes only, as
+     (name, offset, warp_args). Without `every`, the rules that the rule
+     'symmetry' stands in for are left out: the merges, the factors but the
+     logarithm, and the functions that a hole is linear in."""
+     out = []
+-    if model.warp is None and model.n_nodes() == 0:
+-        for name, offset, args in outer:
+-            m = copy.deepcopy(model)
+-            m.warp, m.offset, m.warp_args, m.fresh = name, offset, args, True
+-            out.append((f"outer function: {OUTER_TEXT[name].format(m='m', c='c')}", m))
++    # A model of holes only is tried under every other function, and under none: the inputs
++    # that it has merged or dropped are those of the target, whatever the function.
++    if all(t.feats is not None and not t.factors for t in model.terms):
++        for name, offset, args in [(None, 0.0, None), *outer]:
++            if name != model.warp:
++                m = copy.deepcopy(model)
++                m.warp, m.offset, m.warp_args, m.fresh = name, offset, args, True
++                out.append((f"outer function: {OUTER_TEXT[name].format(m='m', c='c') if name else 'none'}", m))
+ 
+     # A model with no hole left gets a new one beside its terms, in one input or
+     # in all of them. It is kept only if it scores above this model (see search).

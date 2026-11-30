@@ -1,0 +1,27 @@
+Outputs of the phase-1 experiments of `evolution` (scripts in evolution/gp/, run from that folder).
+
+exp_i2916.py 1          i.29.16, seed 1, under the square; fits with 3 restarts, simple values held
+  root H(x1,x2,x3,x4) -48.0 | H(x3-x4,x1,x2) -21.8 (rel. noise 0.011) | H(x1-x2,x3,x4) -40.8
+  x1^2+x2^2+H(x3-x4,x1,x2) -32.5 | ..+x1*H(x3-x4,x2) 129.4 | ..+x1*x2*H(x3-x4) 219.1 | formula 260.9
+  closed-form gain of a term beside the root hole: all below 3 (no signal)
+exp_i2916_fit.py 1      first step as the search fits it: right merge is structure 8 of 132 (-46.4), full fit -48.4
+exp_i2916_restarts.py 1 right merge, 12 random starts: 3 reach -22 (c held) or -25 (c free); wrong merge at best -41; root -48
+exp_i2916_which.py 1    40 random starts, 20 iterations, c free: 5 reach -18 to -19, the others -46 to -49
+exp_i2916_smooth.py S   second start (log amp and ls of holes 0.5..1.5, const 0, noise logs -6, -6, -4.6; rescale; 20 its):
+  seed 1: right merge 1st of 132 at -18.0; next -26.3, -26.3 (x3-x4 beside x3 or x4); then -43.8
+  seed 0: 1st at 21.8; next 11.9, 11.7; then -38.4
+  seed 2: 1st at 26.2; next 12.8, 12.4; then -5.8
+exp_i2916_path.py S     greedy steps with moves + inside + resolve, top 12 to a full fit, from the right merge at its good optimum
+  seed 1: -21.8 -> 134.6 (linear) -> 185.0 (look inside: sum) -> 243.0 (factor) -> 262.0 (resolve); 604 fits; formula 260.9
+  seed 0:  16.4 -> 143.0 -> 192.4 -> 242.1 -> 257.2; 604 fits; formula 257.2
+  seed 2:  22.1 -> 150.0 (linear, sin^2) -> 213.7 (look inside: power of sum) -> 276.6 -> 291.9 as (x1+x2)^2 - 4*x1*x2*sin(0.5*(x3-x4))^2; 602 fits; formula 284.7
+exp_reopen.py bonus.14 0   result rebuilt 657.5 | log(x5)->H(x5) 880.9 | then H(log(x5)) 898.8, resolve two terms 890.5 (formula; truth 892.9); 66 fits
+                           (x3-c*x4)->H(x3,x4) 647.1, back to 660.6 | first term -> x1*cos(x2)*H(x3,x4,x5) 473.5 -> 605.9
+exp_reopen.py bonus.14 1   400.9 | 627.5 | 643.9 with H(log(x5)), 638.0 resolve two terms (truth 641.6); 67 fits
+exp_reopen.py i.16.6 0     (x1+x2) 320.4 | (x1+x2)*H(x1,x2) 354.0 -> merge 362.5 -> resolve 366.2 as (1+c*x1*x2)^-0.5 (truth 366.1); 138 fits
+                           (x1+x2)+H(x1,x2) 330.1 -> 330.3
+exp_reopen.py i.16.6 1     336.6 | 352.5 -> 364.7 -> 368.4 (truth 367.2); 138 fits
+From results/baseline_default.json and baseline_srsd4_default.json (225 runs): 'factor' and 'linear' are 385,771 of 553,073 short fits.
+
+Phase 2 check (OMP_NUM_THREADS=1):
+exp_reopen.py i.15.3x 0    result rebuilt 518.5 | x1 -> x1*H(x2) 513.6 | x1*H(x3) 514.0 | x1*H(x1,x2,x3) 510.0; all return to 518.5 (truth 527.6)

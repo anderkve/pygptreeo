@@ -460,6 +460,103 @@ sample, with the search held fixed").
   of this miss, that the step shows no gain, came from the fit at −48.4;
   two agents of the search study found the other optimum independently.
 
+**The search study** (30 November; `research_notes/Search strategy study/`).
+The question: is a greedy search the right kind, or should it be
+evolutionary, annealed or sampled? Four agents worked on it apart, each from
+one starting point (populations, stochastic sampling, tree search, and the
+stored failures). Each wrote a memo, read and commented on the other three,
+and then built one thing and ran it in searches. The folder has the memos
+of the three phases, the diffs, the tables and the scripts.
+
+*The answer of all four: no new algorithm.* What it rests on:
+
+- The evidence is sharp. Over the candidates of one model, `exp(score)` is
+  worth 1 to 4 of them (one logged search, 5,670 candidates, 2.2% above
+  their parent). A chain that accepts by the evidence takes the best, as
+  the search does, and at a temperature that would cross the smaller misses
+  it walks at random.
+- A search has some tens of expansions and a few thousand fits. An
+  evolutionary search over whole expressions lives on very many cheap
+  evaluations of blind changes; at 10 to 100 ms a fit every candidate has
+  to be a directed proposal, which the rules and the hole give. Tree search
+  with statistics over nodes has none at that size, and a hole is the value
+  of a node already.
+- Restarts buy little: of two stored passes that differ in the last digits
+  of their fits, the better removes 2 of 23 misses.
+- A population would pay where a right path trails with correct fits, no
+  single later choice repairs it, and the trailing model can be told from
+  its rivals. Of the 225 stored runs that is i.15.3x in one seed, for a
+  gain of 9, and perhaps bonus.20 in one.
+- On targets built against the search (two wrong functions at once; 6 and 8
+  inputs; bonus.7 and bonus.20 without a function around the expression) it
+  fails in 4 of 5 runs, three times for want of a way back or of a rule,
+  with a gain at each step once the move is there. PySR with scaled inputs
+  does not find the target with two wrong functions either. The one case
+  for more paths is bonus.7 without a function, where the evidence prefers
+  a wrong exponent of the merge with correct fits; the default solves it
+  under the root.
+
+*What the misses are.* 26 of the 225 runs have the right formula more than
+1 above the result (`search_misses.txt`); 16 of them pass as right.
+
+| Kind | Runs | What it needs |
+|---|---|---|
+| A. The right function at a higher cost, as `log x3 − log x4` | 7 | a last pass |
+| B. The formula reached and fitted too low | 3 | a refit from new starts |
+| C. A leftover that no rule removes, as a summand of no weight | 3 | a last pass |
+| D. No way there by the rules (i.16.6, i.39.11) | 3 | a rule |
+| E. A candidate inherits a fit that ignores its inputs (i.29.16) | 3 | the fit |
+| F. Outrun by another path (i.15.3x) | 1 | more paths |
+| G. Holes that cannot hold the function on the way (bonus.14, bonus.20) | 3 | a way back |
+| Not looked at (Planck) | 3 | |
+
+Of the 20 wrong results among the 186 runs that are judged by number, 5 are
+misses of the search. The search is one-way: but for the drops and "add
+hole", every rule refines, and a function that was chosen is not looked at
+again.
+
+*What was built and run in searches,* each alone, on its hard runs and on
+14 easy ones:
+
+- *The exchange between the functions around the expression*
+  (`exchange.diff`, 15 lines): a model of holes only, with the inputs it has
+  merged or dropped, is offered the other functions. i.29.16 is right in
+  its three seeds (264.1, 261.9 and 291.9, with the formula at 257.2, 260.9
+  and 284.7). The 17 other runs end at the stored model and score, and the
+  models handed over take 0.75% of the fits.
+- *A length scale at its upper bound starts at 1 in the short fit of a
+  candidate* (`reset_ls.diff`, 5 lines): i.29.16 is right in its three
+  seeds as well, with 1% more fits, and the 14 easy runs keep their scores
+  with 3% fewer; one result is in a worse form at the same score. A second
+  short fit from another start does the same at 62% more fits
+  (`second_start.diff`).
+- *"Open" in the place of "add hole", and "drop inner"* (`open.diff`, 39
+  lines added and 13 removed): a model with no hole left gets one back,
+  beside its terms, as a new factor of a term, or in the place of a factor.
+  i.16.6 gains 30 in both seeds, to within 3 of the formula. bonus.14 ends
+  at the formula with one hole left, 20 and 6 above the formula: its miss
+  of the search becomes a miss of the score. No verdict changes in the easy
+  runs; fits rise by 4% there and by 20% in the hard runs.
+
+*Suggested and not yet run in a search:* a last pass beside the roundings
+(a refit from new starts, zero as a simple value of a coefficient inside a
+sum, `u/v` for `1/(v/u)`, `log(u/v)`: kinds A, B and C, 13 runs); a start of
+`resolve` with its zero just outside the data (i.39.11); the best model
+without a hole returned beside a result that has one; a factor put back
+into the hole of its term (the target with two wrong functions: 500, then
+590, 622 and the formula at 667); a power of an input as a factor while the
+input stays in the hole (bonus.20 without a function: 812 at 30% noise to
+911 at 1.4%).
+
+*Found on the way:* a plain factor from the library is `x^1` and counts as
+a function, so one formula has two scores, 3 apart for each such factor
+(toy: 283.1 and 286.1). Not checked here yet.
+
+*Unsolved:* bonus.20 in one seed, i.15.3x, Planck's law; the cost above 6
+inputs (8,895 fits at 6, and 6,527 for the first two steps at 8); 10% noise,
+where the evidence prefers an approximation; an exponent that the evidence
+gets wrong with correct fits.
+
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
 what came of it is below the proposal and in the README ("One rule for a
@@ -1289,7 +1386,8 @@ Also:
 
 ## Questions to discuss
 
-- **The search.** It is greedy: a beam of the best models, refined step by
+- **The search.** (Looked into on 30 November: "The search study" above.)
+  It is greedy: a beam of the best models, refined step by
   step, so it can stop at a form that is only locally best. Alternatives to
   weigh: moves that make a part of a model a hole again (so that a step can be
   undone), stochastic search over models (simulated annealing, MCMC),

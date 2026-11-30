@@ -1,0 +1,20 @@
+--- gpholes.py	2026-11-30 15:10:20.757619849 +0000
++++ gpholes.py	2026-11-30 19:16:11.521758453 +0000
+@@ -1520,12 +1520,16 @@
+     beat (`floor`) is fitted as in a full fit, to be compared with one. The
+     constant starts no smaller than in a new model: in the model that the
+     candidate was made from, a hole can have taken its place. `before` keeps
+-    the constant and the noise levels of that model for the full fit."""
++    the constant and the noise levels of that model for the full fit. A
++    length scale at its upper bound starts at 1: there the hole ignores the
++    input, and the fit of a candidate does not come back from it."""
+     model, X, (y, w) = args
+     fresh = model.__dict__.pop('fresh', False)
+     model.fine = hasattr(model, 'floor')
+     model.before = None if fresh else model.hyp.copy()
+     model.hyp[0] = max(model.hyp[0], -1.0)
++    for t in model.terms:
++        t.ls[t.ls > LOG_BOUNDS['ls'][1] - 0.01] = 1.0
+     return model.rescale(X, y, w).fit(X, y, w, maxiter=QUICK, restarts=3 if fresh else 0,
+                                       rng=np.random.default_rng(0))
+ 
