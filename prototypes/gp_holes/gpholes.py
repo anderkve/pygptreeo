@@ -13,8 +13,8 @@ import time
 from multiprocessing import Pool
 
 import numpy as np
-from scipy.linalg import cho_factor, cho_solve, cholesky, solve_triangular
-from scipy.linalg.lapack import dpotri
+from scipy.linalg import cholesky, solve_triangular
+from scipy.linalg.lapack import dpotrf, dpotri, dpotrs, dtrtrs
 from scipy.optimize import minimize
 from threadpoolctl import threadpool_limits
 
@@ -322,23 +322,26 @@ class Term:
         if 'E' not in c or c['free_u']:
             c['V'] = self.inputs(X, X)
             c['E'] = (c['V'][:, None] - c['V'][None]) ** 2
-        c['k'], c['g'] = kernel(c['E'] @ np.exp(-2 * self.ls))
-        c['K'] = c['K'] * c['k']
+        w = np.exp(-2 * self.ls)
+        c['k'], c['g'] = kernel(c['E'][:, :, 0] * w[0] if len(w) == 1 else c['E'] @ w)
+        c['K'] *= c['k']
 
     def grad(self, W, c):
         """The derivatives of the negative log evidence with respect to the
         log amplitude, the log length scales, a(x) at each point and the
         standardised hole inputs at each point, from the pieces in c and
-        W = K^-1 - alpha alpha^T of the whole model."""
+        W = K^-1 - alpha alpha^T of the whole model. The last two are None
+        where c says that no parameter is free there."""
         A2 = np.exp(2 * self.amp[0])
         d_amp = np.sum(W * c['K'])
         if self.feats is None:
-            return d_amp, None, A2 * (W @ c['a']), None
+            return d_amp, None, A2 * (W @ c['a']) if c.get('free_a', True) else None, None
         w = np.exp(-2 * self.ls)
-        Q = A2 * W * c['P'] * c['g']
+        A2W = A2 * W
+        Q = A2W * c['P'] * c['g']
         d_ls = 0.5 * w * (Q.ravel() @ c['E'].reshape(-1, len(w)))
-        d_a = (A2 * W * c['k']) @ c['a']
-        d_V = (Q @ c['V'] - Q.sum(1)[:, None] * c['V']) * w
+        d_a = (A2W * c['k']) @ c['a'] if c.get('free_a', True) else None
+        d_V = (Q @ c['V'] - Q.sum(1)[:, None] * c['V']) * w if c.get('free_u', True) else None
         return d_amp, d_ls, d_a, d_V
 
 
@@ -438,11 +441,12 @@ class Model:
         return var + s2[1] * w[0] if self.warp else var
 
     def covariance(self, K, w):
-        """K with the noise on its diagonal. Noise that is given or has no
-        floor can be far below the variance of the model at a point, so K
-        then has a jitter in proportion to that variance."""
+        """K with the noise added to its diagonal, in place. Noise that is
+        given or has no floor can be far below the variance of the model at a
+        point, so K then has a jitter in proportion to that variance."""
         d = self.noise(len(K), w)
-        return K + np.diag(d + JITTER * np.diag(K) if self.low() or w[2] is not None else d)
+        K.flat[::len(K) + 1] += d + JITTER * np.diag(K) if self.low() or w[2] is not None else d
+        return K
 
     def solve(self, X, y, w, cache):
         """The Cholesky factor of the covariance matrix of the targets and
@@ -450,12 +454,16 @@ class Model:
         each term (see Term.train)."""
         for t, c in zip(self.terms, cache):
             t.train(X, c)
-        K = self.covariance(sum(c['K'] for c in cache) + np.exp(2 * self.hyp[0]) + np.zeros((len(y), len(y))), w)
-        try:
-            chol = cho_factor(K, lower=True, check_finite=True)
-        except (np.linalg.LinAlgError, ValueError):
+        K = np.zeros((len(y), len(y)))
+        for c in cache:
+            K += c['K']
+        K += np.exp(2 * self.hyp[0])
+        if not np.isfinite(self.covariance(K, w)).all():
             return None
-        return chol, cho_solve(chol, y)
+        U, info = dpotrf(K, lower=False)    # LAPACK called directly: scipy's wrappers take as long again
+        if info:
+            return None
+        return U.T, dpotrs(U, y, lower=False)[0]
 
     def holes(self, X, y, w):
         """What the fit says of each hole at the data: for each term None or
@@ -496,11 +504,13 @@ class Model:
             solved = self.solve(X, y, w, cache)
             if solved is None:
                 return 1e10, np.zeros(len(p))
-            chol, alpha = solved
+            L, alpha = solved
             c2 = np.exp(2 * self.hyp[0])
-            inv = dpotri(chol[0], lower=True)[0]         # the lower triangle of the inverse
-            W = np.tril(inv) + np.tril(inv, -1).T - np.outer(alpha, alpha)
-            nll = 0.5 * y @ alpha + np.log(np.diag(chol[0])).sum() + 0.5 * n * np.log(2 * np.pi)
+            inv = dpotri(L, lower=True)[0]      # the lower triangle of the inverse, zeros above it
+            W = inv + inv.T
+            W.flat[::n + 1] *= 0.5
+            W -= np.outer(alpha, alpha)
+            nll = 0.5 * y @ alpha + np.log(np.diag(L)).sum() + 0.5 * n * np.log(2 * np.pi)
             diag = np.diag(W)
             if self.low() or w[2] is not None:  # the jitter of covariance() changes with the terms and the constant
                 W = W + JITTER * np.diag(diag)
@@ -1186,14 +1196,14 @@ def resolve(model, X, y, w, n_one=3, n_two=2):
                     L = None
             if L is None:
                 continue
-            Ly = solve_triangular(L, y, lower=True, check_finite=False)
+            Ly, LT = solve_triangular(L, y, lower=True, check_finite=False), L.T
 
             def white(v):
                 """L^-1 of the term a*v, scaled to unit mean square; None if it cannot be a term."""
                 v = a * v
                 if not np.isfinite(v).all() or not v.std() > 0:
                     return None
-                return solve_triangular(L, v / np.sqrt(np.mean(v ** 2)), lower=True, check_finite=False)
+                return dtrtrs(LT, v / np.sqrt(np.mean(v ** 2)), lower=0, trans=1)[0]
 
             def gain(x):
                 rho = (x @ Ly) ** 2 / (x @ x) if x is not None else 1.0
