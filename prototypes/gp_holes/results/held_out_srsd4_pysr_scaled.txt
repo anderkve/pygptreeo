@@ -1,0 +1,136 @@
+i.12.1:  mu * Nn   [100 points, 2 inputs]
+  seed 0: x1 * (x0 * ((((x1 * -0.0002885176) * x0) * (cos(square(x0)) - cos(x0))) + 0.2681969))
+          relative error in 0.00053 out 0.00053  RIGHT  best on the front 0.00041  65 s  
+  seed 1: x0 * (((cos((sin(x1) * (sqrt(exp(0.22503565 + x1)) + (x0 * 0.69963604))) + 0.69963604) * -0.0024561903) + 0.21960291) * x1)
+          relative error in 0.0052 out 0.0052  RIGHT  best on the front 0.00014  60 s  
+  seed 2: ((x0 + -0.0055402517) * x1) * ((sin(x1 * 60.91665) * (0.0006251249 * log(x1))) + (0.12979119 - (0.00020056868 * x0)))
+          relative error in 0.007 out 0.011  best on the front 0.00082  60 s  
+
+i.15.10:  m_0 * v / sqrt(1 - v ** 2 / 2.99792458e8 ** 2)   [100 points, 2 inputs]
+  seed 0: ((((x0 * (-5.7318623e-5 - (exp(x1) * -5.843265e-6))) / cos(x1)) - -0.2311992) * x1) * x0
+          relative error in 0.0024 out 0.0024  RIGHT  best on the front 0.00074  65 s  
+  seed 1: (((((sin((square(x0) * -0.033053648) - ((0.8529528 - x1) * 4.113974)) * x0) - cos(square(x1))) * -0.00046291001) - -0.18665703) * x1) * x0
+          relative error in 0.0022 out 0.0024  RIGHT  best on the front 0.0006  60 s  
+  seed 2: ((((sin((x1 - cos(x0 * x1)) + (x0 * x1)) + sin(sin(sin(x1 - (x0 * -0.16461384))))) * 0.0013845289) - -0.11539282) * x0) * x1
+          relative error in 0.009 out 0.0082  RIGHT  best on the front 0.0011  60 s  
+
+i.15.3t:  (t - u * x / c ** 2) / sqrt(1 - u ** 2 / 2.99792458e8 ** 2)   [100 points, 3 inputs]
+  seed 0: x0 * (((exp(x0) * 8.649402e-6) / sin((sin(x2 / sin(1.2790724 - x2)) / cos(x0)) / 0.65314)) + 0.5199805)
+          relative error in 0.0021 out 0.0023  RIGHT  best on the front 0.00062  66 s  
+  seed 1: ((((((x1 * 0.35117745) + sin(x2 * cos(x0))) * sin(x1 / 0.937536)) + -0.22544798) * (-0.001875508 * x0)) + 0.44401452) * x0
+          relative error in 0.0017 out 0.0022  RIGHT  best on the front 0.0015  60 s  
+  seed 2: x0 * ((((0.0014352478 * sin(x2 / log(x0))) + 0.00027439525) / cos(x0 * 0.22713536)) + 0.418096)
+          relative error in 0.0026 out 0.0024  RIGHT  best on the front 0.00034  60 s  
+
+i.26.2:  sin(theta1) / sin(theta2)   [100 points, 2 inputs]
+  seed 0: ((((square(x1) * 0.005405852) + (0.070827015 / x1)) * ((cos(x0) + 2.0419676) + (cos(-0.18515587 / x1) * -0.036428735))) + 0.015067305) * x0
+          relative error in 0.0046 out 0.021  best on the front 0.0077  65 s  
+  seed 1: ((0.42819303 - (sin(x0 / 0.00029572938) * -0.0017353906)) / sin(x1 * 0.9048742)) * sin(x0 * 0.80171853)
+          relative error in 0.0029 out 0.0044  RIGHT  best on the front 0.0025  60 s  
+  seed 2: sin(((sin(1.3490659 / sin(x1 / 0.00480489)) * 0.012503113) + 0.77287215) * x0) * (0.43962783 / sin(x1 * 0.8061186))
+          relative error in 0.0096 out 0.011  best on the front 0.0047  60 s  
+
+i.29.16:  sqrt(x1 ** 2 + x2 ** 2 + 2 * x1 * x2 * cos(theta1 - theta2))   [100 points, 4 inputs]
+  seed 0: sqrt(square(x1 / 1.1331139) + (x0 * (x0 + ((x1 * cos((x3 - x2) * 3.2413557)) * ((exp(x0) * -0.0004481229) + 1.7526299))))) * 0.4933577
+          relative error in 0.0037 out 0.0033  RIGHT  best on the front 0.0031  65 s  
+  seed 1: sqrt((square(x0) * 0.13683404) + (x1 * (0.24011676 * (x1 + (x0 * (1.51498 * cos((x3 * 2.8585007) - (x2 / 0.2868257))))))))
+          relative error in 0.0026 out 0.0028  RIGHT  best on the front 0.0028  60 s  
+  seed 2: (cos(sqrt(x0) * (square(cos(x1 * 0.088034436) * sin((x2 - (x3 * 1.1848806)) * 1.2828383)) + 0.13500114)) * (x1 * 0.3518332)) + ((x0 * 0.33117828) + -0.08532035)
+          relative error in 0.041 out 0.047  best on the front 0.025  60 s  
+
+i.43.31:  mob * 1.380649e-23 * T   [100 points, 2 inputs]
+  seed 0: ((-8.3527884e-5 / (x0 + -3.5594316)) + x0) * (((-0.00012511155 / (cos(x1) + 0.28815034)) + x1) / (3.7291594 + (-0.0043336726 / (cos(x0 + -0.8253882) + 0.29797575))))
+          relative error in 0.0014 out 0.0015  RIGHT  best on the front 9.2e-05  67 s  
+  seed 1: ((0.00063229224 / cos(x0)) - (x0 * x1)) * ((-0.0002397048 / (sin(x1 * x0) + -0.12294258)) + -0.21822059)
+          relative error in 0.0041 out 0.005  RIGHT  best on the front 0.00013  60 s  
+  seed 2: ((((x1 * cos((x0 - -2.8584921) * x0)) - x0) * 0.00018531908) + 0.12958625) * ((x0 - 0.0053535467) * x1)
+          relative error in 0.0056 out 0.0082  RIGHT  best on the front 0.001  60 s  
+
+ii.2.42:  kappa * (T2 - T1) * A / d   [100 points, 5 inputs]
+  seed 0: ((x3 * (x0 * (((((x0 * (x2 * 0.004950104)) + x2) / 1.239289) - x1) * -0.008689995))) + (exp(x2) * -3.0780137e-7)) / x4
+          relative error in 0.011 out 0.015  best on the front 0.01  65 s  
+  seed 1: (((x3 - (sin(x2) * ((x3 * 0.02702486) / exp(x1)))) * ((x1 * -0.08846864) + (x2 - x1))) / x4) * ((x0 - 0.007914247) * -0.027126553)
+          relative error in 0.01 out 0.012  best on the front 0.0036  60 s  
+  seed 2: (((((cos(x2 * (sin(x4) * -4.0652885)) * (x0 + -0.33142927)) - -0.37551662) * x1) * x3) - (x2 * sqrt(x3))) * (0.010704221 / x4)
+          relative error in 1.2 out 1  best on the front 0.9  60 s  
+
+ii.11.27:  n * alpha / (1 - (n * alpha / 3)) * 8.854e-12 * Ef   [100 points, 3 inputs]
+  seed 0: x1 * (x2 * ((((sin(x1) + ((x2 - (sin(x1) / cos(x2))) * -0.13673002)) * -0.000389975) + 0.06609039) * x0))
+          relative error in 0.0035 out 0.0037  RIGHT  best on the front 0.0017  65 s  
+  seed 1: x2 * (((x1 + ((x1 * -0.013282912) * sin(sin(square(x0 - -0.049866907)) + cos(x1)))) * 0.0443391) * x0)
+          relative error in 0.008 out 0.0078  RIGHT  best on the front 0.0017  60 s  
+  seed 2: (((((((((x1 * ((cos(x2) + -0.15585746) * x1)) + 2.7500334) * x0) * 2.4669382e-6) + -4.66404e-5) * x2) + 0.03769244) * x0) * x2) * x1
+          relative error in 0.0029 out 0.0036  RIGHT  best on the front 0.00057  60 s  
+
+ii.15.4:  -mom * B * cos(theta)   [100 points, 3 inputs]
+  seed 0: (x0 * x1) * ((sin((x2 * 3.27587) + -1.5700784) * 0.18575858) + (((x2 + sin(x2 / log(sin(x2)))) * 0.0014737379) * sin(x1 + (x2 / x0))))
+          relative error in 0.005 out 0.0074  RIGHT  best on the front 0.0047  66 s  
+  seed 1: (((((0.0044209603 / cos(x1 * x1)) + -13.216659) * cos(x2 / 0.34972593)) / (78.54529 - sin((x2 / (x1 * 0.051028736)) - -0.34109515))) * x1) * x0
+          relative error in 0.0081 out 0.0081  RIGHT  best on the front 0.0033  60 s  
+  seed 2: (sin(square((x1 * x0) * -0.11564019)) / exp(cos((x2 - (x1 * 0.51406777)) + -0.76964253))) - square(x1 * (x0 * -0.06502301))
+          relative error in 1 out 1  best on the front 1  60 s  
+
+ii.21.32:  q / (4 * pi * 8.854e-12 * r * (1 - v / 2.99792458e8))   [100 points, 3 inputs]
+  seed 0: x0 * ((((((x2 * 0.023463748) + 0.18314767) * x2) + (sin(41.43368 / sin(x0)) * 0.06247111)) + 4.2755537) / (x1 * 37.6304))
+          relative error in 0.0089 out 0.01  RIGHT  best on the front 0.006  65 s  
+  seed 1: (x0 * (((8.319749e-5 / (x0 + -2.1554995)) + 0.009274411) * ((x2 / 2.717673) + (6.186119 + (sin(x0 * 6.2349596) * -0.08971835))))) / x1
+          relative error in 0.012 out 0.013  best on the front 0.0093  60 s  
+  seed 2: x0 / (x1 * ((((square(sin(sin(7.048831 / x2))) + x2) * -0.29533553) + 7.154204) + (square(sin((sin(x2) + -0.5255462) + x0)) * -0.10101217)))
+          relative error in 0.0094 out 0.011  best on the front 0.0018  60 s  
+
+ii.34.11:  g_ * q * B / (2 * m)   [100 points, 4 inputs]
+  seed 0: ((cos((0.12915255 / square(x3)) - sin(x3 * x0)) * -0.0008414608) - -0.08247882) * ((x1 * (x0 * x2)) / (x3 - -0.0013108153))
+          relative error in 0.0024 out 0.003  RIGHT  best on the front 0.0013  65 s  
+  seed 1: (x0 - -0.0012424226) * ((x1 * x2) * ((-6.4952865 / x3) / (sin(sin(x3) + (((x0 * -0.74181753) - (x1 * -6.428858)) + -0.9927867)) + -86.98995)))
+          relative error in 0.008 out 0.0079  RIGHT  best on the front 0.0021  60 s  
+  seed 2: (x2 * (((0.036202163 - (((x0 * cos(square(square(x0 * x3) * -0.4679004))) - sin(x1 / -0.29581752)) * -0.00017241071)) * x1) * x0)) / x3
+          relative error in 0.0043 out 0.006  RIGHT  best on the front 0.0041  60 s  
+
+ii.34.29a:  q * 6.626e-34 / (4 * pi * m)   [100 points, 2 inputs]
+  seed 0: x0 * ((((((cos(x1 / -0.00033731453) / square(cos(sin(x0)))) + x0) * -0.00038337588) * sin((x0 + 2.1634123) / (-1.6017005 / x0))) + 0.121898435) / x1)
+          relative error in 0.0018 out 0.0018  RIGHT  best on the front 0.00083  65 s  
+  seed 1: x0 * (((0.00066611794 * cos((cos((x0 / 0.00066611794) / x1) - x0) * cos(exp(x0 * 0.9904009)))) - -0.07014096) / x1)
+          relative error in 0.0092 out 0.0092  RIGHT  best on the front 9.9e-05  60 s  
+  seed 2: (((((cos(x1 / 0.001949531) + 0.45891434) * (sin(cos(log(x1)) + (x0 * 10.595898)) * 0.002317566)) * cos(cos(x0 / 0.50302243))) + 0.15256524) / x1) * x0
+          relative error in 0.0042 out 0.0038  RIGHT  best on the front 0.00061  60 s  
+
+ii.37.1:  mom * (1 + chi) * B   [100 points, 3 inputs]
+  seed 0: (((x0 * x2) * 1.06640055e-5) + (x1 * (((x0 + ((x2 * 0.1822534) * x0)) * 3.7863134e-5) + 0.025438037))) * ((x0 * x2) + -0.011925154)
+          relative error in 0.023 out 0.038  best on the front 0.004  65 s  
+  seed 1: x2 * ((x1 * 0.066530906) * ((square(sin(square(x2 * 4.6137886)) + x0) * 0.001070043) + x0))
+          relative error in 0.0035 out 0.0045  RIGHT  best on the front 0.00087  60 s  
+  seed 2: (x1 * x0) * (((x2 * 2.5950758e-5) - (-0.030676931 - (sin((0.18496859 / exp(x0)) - ((x2 * x0) * x0)) * -0.0002281857))) * x2)
+          relative error in 0.0038 out 0.0044  RIGHT  best on the front 0.0014  60 s  
+
+iii.12.43:  n * (6.626e-34 / (2 * pi))   [100 points, 1 inputs]
+  seed 0: (x0 * exp(sin(0.35717127 / sin(x0 / -0.00035189593)) * 0.009385072)) * 1.9094108
+          relative error in 0.0047 out 0.0046  RIGHT  best on the front 0.0018  65 s  
+  seed 1: x0 * ((sin(1.134744 / (cos(x0) + 0.0037325865)) * -0.016719501) + 1.7917768)
+          relative error in 0.0026 out 0.0045  RIGHT  best on the front 0.0027  60 s  
+  seed 2: (x0 + (-0.00020920439 / (x0 + -1.5330453))) / 0.5276255
+          relative error in 0.0011 out 0.001  RIGHT  best on the front 0.001  60 s  
+
+iii.17.37:  beta * (1 + alpha * cos(theta))   [100 points, 3 inputs]
+  seed 0: ((sin(sin((cos((x0 / -0.002101048) + x0) + x1) * 1.3368379) + (x1 * (cos(x0) + -1974.489))) * 0.0069793067) + 0.52154636) * x0
+          relative error in 0.0096 out 0.0096  RIGHT  best on the front 0.00051  65 s  
+  seed 1: x0 * (((square(x2 * x0) / cos(x0 + 0.30219328)) * -8.378708e-6) + 0.44522744)
+          relative error in 0.0019 out 0.0019  RIGHT  best on the front 0.00028  60 s  
+  seed 2: x0 / sqrt(sqrt(((cos((x1 * -18.769457) - log(square(x2))) + cos((x2 * 32.077305) + x1)) / 0.7013953) + 32.435326))
+          relative error in 0.0076 out 0.0078  RIGHT  best on the front 0.0015  60 s  
+
+equation     right front
+i.12.1           2     3
+i.15.10          3     3
+i.15.3t          3     3
+i.26.2           1     3
+i.29.16          2     2
+i.43.31          3     3
+ii.2.42          0     1
+ii.11.27         3     3
+ii.15.4          2     2
+ii.21.32         1     3
+ii.34.11         3     3
+ii.34.29a        3     3
+ii.37.1          2     3
+iii.12.43        3     3
+iii.17.37        3     3

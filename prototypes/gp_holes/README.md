@@ -1181,29 +1181,32 @@ not been used (`srsd_sample4.json`), with 100 points, 1% relative noise and
 3 seeds, and the rule for a right result of the samples before. Beside it,
 the same search with the earlier rules for a hole of one input in the place
 of `resolve`, and PySR as before, with 60 s for the three seeds and 10
-minutes for seeds 0 and 1. No run was repeated.
+minutes for seeds 0 and 1. No run was repeated. The last two columns are
+not of the protocol: PySR at 60 s with each input in units of its median
+size (`run_held_out.py --scaled`), run once after the others were in.
 
-| Equation | Search | Earlier rules | PySR, 60 s | Front | PySR, 10 min, of 2 | Front |
-|---|---|---|---|---|---|---|
-| i.12.1 `μ·N` | 3 | 3 | 3 | 3 | 1 | 2 |
-| i.15.10 `m0·v/√(1 − v²/c²)` | 3 | 3 | 3 | 3 | 2 | 2 |
-| i.15.3t `(t − u·x/c²)/√(1 − u²/c²)` | 3 | 3 | 3 | 3 | 2 | 2 |
-| i.26.2 `sin θ1/sin θ2` | 1 | 1 | 3 | 3 | 2 | 2 |
-| i.29.16 `√(x1² + x2² + 2·x1·x2·cos(θ1 − θ2))` | 1 | 1 | 1 | 1 | 1 | 1 |
-| i.43.31 `μ·k·T` | 3 | 3 | 0 | 1 | 2 | 2 |
-| ii.2.42 `κ·(T2 − T1)·A/d` | 3 | 3 | 2 | 2 | 0 | 1 |
-| ii.11.27 `n·α·ε0·E/(1 − n·α/3)` | 3 | 3 | 1 | 3 | 2 | 2 |
-| ii.15.4 `−μ·B·cos θ` | 3 | 3 | 0 | 0 | 0 | 0 |
-| ii.21.32 `q/(4π·ε0·r·(1 − v/c))` | 3 | 3 | 0 | 0 | 0 | 2 |
-| ii.34.11 `g·q·B/(2·m)` | 3 | 3 | 0 | 0 | 0 | 0 |
-| ii.34.29a `q·h/(4π·m)` | 3 | 3 | 2 | 2 | 2 | 2 |
-| ii.37.1 `μ·(1 + χ)·B` | 3 | 3 | 0 | 0 | 0 | 0 |
-| iii.12.43 `n·ħ` | 3 | 3 | 3 | 3 | 2 | 2 |
-| iii.17.37 `β·(1 + α·cos θ)` | 3 | 3 | 2 | 3 | 0 | 2 |
-| Total | 41 of 45 | 41 | 23 | 27 | 16 of 30 | 22 |
+| Equation | Search | Earlier rules | PySR, 60 s | Front | PySR, 10 min, of 2 | Front | PySR, scaled, 60 s | Front |
+|---|---|---|---|---|---|---|---|---|
+| i.12.1 `μ·N` | 3 | 3 | 3 | 3 | 1 | 2 | 2 | 3 |
+| i.15.10 `m0·v/√(1 − v²/c²)` | 3 | 3 | 3 | 3 | 2 | 2 | 3 | 3 |
+| i.15.3t `(t − u·x/c²)/√(1 − u²/c²)` | 3 | 3 | 3 | 3 | 2 | 2 | 3 | 3 |
+| i.26.2 `sin θ1/sin θ2` | 1 | 1 | 3 | 3 | 2 | 2 | 1 | 3 |
+| i.29.16 `√(x1² + x2² + 2·x1·x2·cos(θ1 − θ2))` | 1 | 1 | 1 | 1 | 1 | 1 | 2 | 2 |
+| i.43.31 `μ·k·T` | 3 | 3 | 0 | 1 | 2 | 2 | 3 | 3 |
+| ii.2.42 `κ·(T2 − T1)·A/d` | 3 | 3 | 2 | 2 | 0 | 1 | 0 | 1 |
+| ii.11.27 `n·α·ε0·E/(1 − n·α/3)` | 3 | 3 | 1 | 3 | 2 | 2 | 3 | 3 |
+| ii.15.4 `−μ·B·cos θ` | 3 | 3 | 0 | 0 | 0 | 0 | 2 | 2 |
+| ii.21.32 `q/(4π·ε0·r·(1 − v/c))` | 3 | 3 | 0 | 0 | 0 | 2 | 1 | 3 |
+| ii.34.11 `g·q·B/(2·m)` | 3 | 3 | 0 | 0 | 0 | 0 | 3 | 3 |
+| ii.34.29a `q·h/(4π·m)` | 3 | 3 | 2 | 2 | 2 | 2 | 3 | 3 |
+| ii.37.1 `μ·(1 + χ)·B` | 3 | 3 | 0 | 0 | 0 | 0 | 2 | 3 |
+| iii.12.43 `n·ħ` | 3 | 3 | 3 | 3 | 2 | 2 | 3 | 3 |
+| iii.17.37 `β·(1 + α·cos θ)` | 3 | 3 | 2 | 3 | 0 | 2 | 3 | 3 |
+| Total | 41 of 45 | 41 | 23 | 27 | 16 of 30 | 22 | 34 | 41 |
 
 (`results/baseline_srsd4_default.txt` and `baseline_srsd4_earlier.txt`,
-`held_out_srsd4_pysr.txt` and `held_out_srsd4_pysr_600s.txt`.)
+`held_out_srsd4_pysr.txt`, `held_out_srsd4_pysr_600s.txt` and
+`held_out_srsd4_pysr_scaled.txt`.)
 
 - The 45 searches took 14 minutes on 4 cores, 14 s at the median, with
   83,009 fits. With the earlier rules the verdict is the same in every run,
@@ -1214,7 +1217,8 @@ minutes for seeds 0 and 1. No run was repeated.
   a factor or a term of the formula is within the noise there (i.15.10,
   i.15.3t, ii.11.27, ii.37.1, iii.17.37; `1 + χ` with `χ` above 10⁴, for
   one). The search is right in all 30 runs of the ten, and PySR in 17 at
-  60 s.
+  60 s, and in 28 with scaled inputs. Of the 15 runs of the other five the
+  search has 11 and PySR with scaled inputs 6, with 11 on its front.
 - By eye, 38 of the 41 right results are the formula as far as the data
   show it, with a small constant added. ii.21.32 in seed 1 has
   `(1 − 1.77e-9·v)^−2` for `(1 − 3.34e-9·v)^−1`. Two are approximations of
@@ -1231,15 +1235,20 @@ minutes for seeds 0 and 1. No run was repeated.
   inputs (−48 for both in seed 1), and the model two steps on,
   `√(x1² + x2² + x1·x2·H(θ1 − θ2))`, scores 166. The search follows the
   score step by step, and the first step shows no gain.
-- **PySR** has the inputs in their units, as for the samples before, and
-  the settings of the protocol, which were not tuned. Its three equations
+- **PySR** has the inputs in their units in the protocol, as for the
+  samples before, and settings that were not tuned. Its three equations
   with a relative error of 1 or more in every run (ii.15.4, ii.34.11,
-  ii.37.1) are products of inputs of both signs, down to 1e-25 in size. By eye, one of
-  its 23 right results at 60 s is the formula (i.29.16, seed 1) and two are
-  approximations (iii.17.37); the others are the formula with further small
-  terms, as in `x1·x2·(13.5 + 0.048/(sin(x2/0.003) + (0.14/x1)²))` for
-  i.12.1. With 10 minutes it has 16 of 30 right, against 17 at 60 s for
-  the same two seeds, and 22 against 19 on its front.
+  ii.37.1) are products of inputs of both signs, down to 1e-25 in size.
+  With 10 minutes it has 16 of 30 right, against 17 at 60 s for the same
+  two seeds, and 22 against 19 on its front.
+- **With scaled inputs PySR has 34 right, and 41 on its front.** The units
+  cost it 11 runs, so 41 against 34 is the comparison to go by. Its numbers
+  for the earlier samples, which have the inputs in their units as well,
+  are likely too low in the same way. By eye, its right results are mostly
+  the formula with further small terms, with the inputs scaled or not, as
+  in `x1·x2·(13.5 + 0.048/(sin(x2/0.003) + (0.14/x1)²))` for i.12.1. It
+  finds the formula of i.29.16 in two of the three seeds, in one of them
+  with a small further term.
 
 ## Limitations, issues and ideas
 

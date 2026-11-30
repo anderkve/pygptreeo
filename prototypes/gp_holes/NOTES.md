@@ -416,13 +416,21 @@ sample, with the search held fixed").
   runs right. Of the other five it has ii.2.42, ii.15.4 and ii.21.32 in
   every seed and i.26.2 and i.29.16 in one seed each, both by an
   approximation that passes the rule. So the sample says that the search is
-  reliable on the easy equations, where PySR at these settings is not, and
-  little about the hard ones.
-- *PySR as a baseline.* It has the inputs in their units, down to 1e-25,
-  and no setting was tuned. Three equations fail in every run with a
-  relative error of 1 or more, all products of inputs of both signs. A
-  comparison that is to be published needs PySR with scaled inputs beside
-  this one, with its settings fixed before a sample is drawn.
+  reliable on the easy equations, and little about the hard ones.
+- *PySR as a baseline.* In the protocol it has the inputs in their units,
+  down to 1e-25, and three equations fail in every run with a relative
+  error of 1 or more, all products of inputs of both signs. A pass with
+  each input in units of its median size, run after the others and not of
+  the protocol (`run_held_out.py --scaled`), has 34 of 45 right and 41 on
+  its front: 28 of the 30 runs of the ten products, and 6 of the 15 of the
+  other five, 11 on its front. So the units cost PySR 11 runs here, and
+  likely on the three samples before as well, whose PySR numbers are with
+  the inputs in their units. What holds with scaled inputs: 41 against 34
+  for the equation that each code returns, in 14 s against 60 s, and the
+  search returns the formula where PySR's choice mostly has further small
+  terms. Its front has a right equation as often as the search has one. A
+  comparison that is to be published needs the scaled inputs, and PySR's
+  settings, fixed before a sample is drawn.
 - *i.26.2: a sine over a quarter of a period.* The library has a sine only
   where the data show 0.4 of a period (`sine`), and the angles here go from
   0 to π/2. Some limit is needed, since a sine over a small part of its
