@@ -95,8 +95,10 @@ The log evidence at the fitted parameters, minus a cost for each fitted
 parameter, minus 3 for each symbolic function, each term and each hole, minus
 `log 100` for each exponent that is not a simple number (`NICE` in
 `gpholes.py`): prior odds of 100 to 1 that an exponent is simple
-(`CFG['simple_odds']`). Fitted exponents, coefficients of merged inputs and
-phases are rounded to simple values where that raises the score.
+(`CFG['simple_odds']`). An input is no function, and neither is `u^1` or a
+product `u·v` of two inputs, however a formula is written. Fitted exponents,
+coefficients of merged inputs and phases are rounded to simple values where
+that raises the score.
 
 **The cost of a parameter** is the logarithm of the range that its prior
 allows over the width that the data leave it, `√(2π/H)` with `H` the second

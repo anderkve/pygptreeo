@@ -57,6 +57,12 @@ LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1),
               'relative': (-9, np.log(0.3)), 'factor': (-1, 1)}
 
 
+def counts(node):
+    """Whether a node is a function in the score: not an input, nor u^1 or a
+    product u*v, which only write inputs in another way."""
+    return node.kind != 'var' and not (node.kind in ('pow', 'mono') and node.th[0] == 1 and not node.free[0])
+
+
 def nice(node, k):
     """The simple values of parameter k of a node, or None."""
     if node.kind == 'pow':
@@ -384,8 +390,8 @@ class Model:
         return sum(t.feats is not None for t in self.terms)
 
     def n_nodes(self):
-        """The number of symbolic functions (the inputs themselves do not count)."""
-        return sum(node.kind != 'var' for t in self.terms for node in t.nodes())
+        """The number of symbolic functions (see counts)."""
+        return sum(counts(node) for t in self.terms for node in t.nodes())
 
     def n_free_powers(self):
         return sum(node.free[EXPONENT[node.kind]] for t in self.terms for node in t.nodes()
@@ -1129,11 +1135,11 @@ def resolve(model, X, y, w, n_one=3, n_two=2):
                 return -r.fun, tuple(r.x)
 
             fams = families(t.feats[0], X)
-            base = sum(nd.kind != 'var' for nd in t.feats[0].walk())
+            base = sum(counts(nd) for nd in t.feats[0].walk())
 
             def cost(parts):
                 """The cost in the score of the terms `parts`, as (family, parameters) or None for a constant."""
-                nodes = sum(sum(nd.kind != 'var' for nd in fam[1](th).walk()) - base for fam, th in parts if fam)
+                nodes = sum(sum(counts(nd) for nd in fam[1](th).walk()) - base for fam, th in parts if fam)
                 return CFG['node_cost'] * (nodes + len(parts)) + 6.0 * sum(len(th) for fam, th in parts if fam)
 
             found = []                  # (gain less cost, L^-1 of the fitted sum, terms)
