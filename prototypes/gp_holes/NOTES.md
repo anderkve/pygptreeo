@@ -343,6 +343,8 @@ the full pass and the held-out sample.
    `run_scaling.py` and `run_benchmark.py`, and what `gpholes.py` had for it
    alone. That is 115 lines of `gpholes.py` and the 233 of `local.py`;
    commit 98cc175 has the code, and the README the record of what both did.
+   The 41 check runs are the same without it in every run: result, score,
+   alternatives and number of fits.
    Still open, as a later pass: no floor in the full fits, with relative
    noise of at most 15% ("Targets over many decades"), and with it a floor
    for targets without noise that is the same for every model (Issues).
