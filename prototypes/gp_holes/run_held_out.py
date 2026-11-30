@@ -1,6 +1,7 @@
 """The GP-hole search and PySR on targets that were not used to develop the search.
 
     python run_held_out.py --set docs|empirical|srsd|srsd2|... --code gp_holes|pysr [--seeds 3] [--seconds 60]
+                           [--scaled]
 
 docs: the examples of PySR's documentation, with the data drawn as there.
 empirical: EmpiricalBench of the PySR paper (empirical_bench.json, written by
@@ -10,6 +11,7 @@ srsd_sample2.json, ..., written by make_srsd_sample.py), with 100 points drawn f
 1% relative noise. A result is right if it has no hole and its median relative error is
 below 1% for inputs from ranges half a decade wider on each side.
 PySR gets the settings of the documentation or of the paper, and names the inputs from x0.
+With --scaled it has each input in units of its median size.
 """
 import argparse
 import json
@@ -139,6 +141,7 @@ if __name__ == '__main__':
     ap.add_argument('--seconds', type=float, default=60)
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--only', nargs='*')
+    ap.add_argument('--scaled', action='store_true')
     a = ap.parse_args()
     if a.code == 'pysr':
         from pysr import PySRRegressor
@@ -166,9 +169,10 @@ if __name__ == '__main__':
             predict = lambda Z: model.predict(Z) * ystd
         else:
             scale = ystd if a.set.startswith('srsd') else 1.0     # the targets of SRSD in units of their spread
+            unit = np.median(np.abs(X), 0) if a.scaled else 1.0
             model = PySRRegressor(niterations=1000000, timeout_in_seconds=a.seconds, verbosity=0,
-                                  progress=False, temp_equation_file=True, **settings).fit(X, y / scale)
-            result, predict = model.get_best()['equation'], lambda Z: model.predict(Z) * scale
+                                  progress=False, temp_equation_file=True, **settings).fit(X / unit, y / scale)
+            result, predict = model.get_best()['equation'], lambda Z: model.predict(Z / unit) * scale
             front = [f"front {int(c):3d}  {e}" for c, e in zip(model.equations_['complexity'],
                                                               model.equations_['equation'])]
         report = errors(predict, tests, ystd)
@@ -182,7 +186,7 @@ if __name__ == '__main__':
                 counts[1] += right or any(relative(lambda Z: m.predict(Z) * ystd, tests) < 0.01
                                           and not m.n_holes() for m in others)
             if a.code == 'pysr':        # ... or some equation of the front
-                best = min(relative(lambda Z: model.predict(Z, index=i) * scale, tests)
+                best = min(relative(lambda Z: model.predict(Z / unit, index=i) * scale, tests)
                            for i in range(len(model.equations_)))
                 counts[1] += best < 0.01
                 report += f"  best on the front {best:.2g}"
