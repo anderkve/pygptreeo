@@ -15,9 +15,9 @@ and its rms error outside the training box is below the noise, one of the srsd
 sets if it has no hole and its median relative error is below 1% for the wider
 ranges. The results of empirical and docs are judged by the form of the formula.
 
-With --check only the 41 runs of CHECK are done, which take about half an hour
-in place of the hours of all 150: the runs that the changes to the search have
-been tried on.
+With --check only the 41 runs of CHECK are done, which take 20 minutes in place
+of the 100 of all 180: the runs that the changes to the search have been tried
+on.
 
 The right formula is that of truth.py, fitted to the same data. A result that
 is not right is put down to the search if the right formula scores higher by

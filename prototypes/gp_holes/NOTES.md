@@ -23,39 +23,41 @@ search" on.
   which proposes a sum, a power of a sum or the logarithm of a sum from the
   values of a hole.
 
-**The check runs.** `python run_baseline.py NAME --check` takes 23 minutes
+**The check runs.** `python run_baseline.py NAME --check` takes 18 minutes
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
 empirical laws. `results/baseline_default_check.txt` has them for the
-default, taken from the full pass (29 November): 33 of the 37 runs with a
-rule are right, and 35 with the alternatives, in 110,788 fits.
+default, taken from the full pass (30 November): 34 of the 37 runs with a
+rule are right, and 35 with the alternatives, in 110,451 fits.
 `results/baseline_check.txt` has them with the rules for a hole of one input
-as they were (`--off '^resolve'`): 33 and 34, in 134,142 fits.
-Not right are II.11.28 in its three seeds (in seeds 0 and 1 another function
+as they were (`--off '^resolve'`, 29 November): 33 and 34, in 134,142 fits.
+Not right are II.11.28 in two of its three seeds (in seed 1 another function
 fits within the noise, and one of the alternatives is right; in seed 2
 the result is the form of the formula, with constants too far off outside
 the box of the data) and I.30.5 (no arcsin in the library). The 4 laws are
-found. Two more results are below the right formula: i.6.20b in seed 0 by 8
-(a sum in its exponent has a second function with a weight of 3e-4, which no
-rule takes out), and bonus.19 and Rydberg by 1 to 2, where the fit of the
-formula ends at another constant.
+found. Two more results are below the right formula: i.6.20b in seed 0 by 7
+(a sum in its exponent has a second function with a weight of 7e-5, which no
+rule takes out), and bonus.20 by 11, a longer expression that passes as
+right.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
-sets. `results/baseline_default.txt` has it for the default (29 November):
-180 searches in 125 minutes on 4 cores, alone on the machine, with 498,066
-fits. Right are 45 of 51 on the benchmark and 28, 27 and 24 of 30 on the
-three SRSD samples: 124 of the 141 runs that are judged by number, and 126
+sets. `results/baseline_default.txt` has it for the default (30 November):
+180 searches in 99 minutes on 4 cores, alone on the machine, with 496,119
+fits. Right are 46 of 51 on the benchmark and 28, 27 and 24 of 30 on the
+three SRSD samples: 125 of the 141 runs that are judged by number, and 126
 with the alternatives. Without the examples of PySR's documentation it is
-168 searches in 91 minutes, with 416,998 fits.
-`results/baseline_resolve.txt` has these 168 from before "log of sum" and
-the look inside with the terms beside a hole went out of the default: the
-same result and score in every run, in 416,467 fits (README, "One rule for a
-hole of one input"). `results/baseline_reference.txt` is that commit with
-the rules for a hole of one input as they were (`--off '^resolve'`): 523,315
-fits, and 124 and 126 as well (README, "All the sets with the search as it
-is").
+168 searches in 72 minutes, with 417,272 fits.
+`results/baseline_default_3c2a415.txt` is the pass of 29 November, before
+the changes of "The review of the code" below: 124 and 126, in 125 minutes.
+`results/baseline_resolve.txt` has its 168 searches from before "log of sum"
+and the look inside with the terms beside a hole went out of the default:
+the same result and score in every run, in 416,467 fits against 416,998
+(README, "One rule for a hole of one input").
+`results/baseline_reference.txt` is that commit with the rules for a hole of
+one input as they were (`--off '^resolve'`): 523,315 fits, and 124 and 126
+as well (README, "All the sets with the search as it is").
 The pass of that morning (`results/baseline_full.txt`, 180 searches in 125
 minutes) had 117 and 123, and the one before it 113, with BIC. The tables of
 the README before "A faster search" are from the search as it was then.
@@ -244,23 +246,79 @@ The README has the measurements, in "Larger data sets".
   "symmetry" (`results/baseline_symmetry_*`, `baseline_srsd3_*`) are from
   before.
 
+**The review of the code** (30 November). Two reviews, made independently
+of each other, looked for time to save and for code to take out with no
+loss in the results. Taken from them (README, "A review of the code"):
+
+- *The evidence in fewer passes over its matrices:* the covariance is built
+  in place, LAPACK is called directly, and the derivatives that no free
+  parameter needs are left out. Each of the 41 check runs has the same
+  result, score and number of fits, with 22% less processor time.
+- *One thread of the numerical library in the main process,* as in the
+  workers. The first fit and the work of each step that is not a fit ran on
+  all cores, and a result changed in its last digits with their number. The
+  first fit takes a quarter of the processor time now (0.5 s against 1.8),
+  and a pass is no slower.
+- *Terms made from one term have nodes of their own.* A rule that puts
+  several terms in the place of one gave them the same factors, so that the
+  fit had one parameter as two variables, each with the gradient of its own
+  term, and its cost was counted twice. In four searches that was 12 to 128
+  of the 3,000 to 6,000 models fitted. With the fix the 180 searches of the
+  pass have the same results, and 159 the same number of fits
+  (`results/baseline_default.txt` against
+  `results/baseline_default_59fdc6f.txt`, the pass with the first two
+  changes).
+
+*How far the last digits of a fit move a search.* The pass with one thread
+differs from the pass of 29 November in nothing else. Of its 180 searches 32
+are the same in every number, and 168 end with a score within 0.5. Of the
+other 12, six are Planck's law, which has its hole in another seed, and an
+example of PySR's documentation, both in their three seeds. II.11.28, seed
+0, is right where it was not, i.39.11, seed 1, and bonus.4 end 11 and 6
+lower and pass as before, and iii.15.12, seed 0, has the term beside its
+hole in another form, 7 lower. The counts of the pass change by one run.
+
+*Not taken:*
+
+- Fewer or shorter short fits: one start for each structure, a cut after 5
+  iterations, no second start of a full fit. Each loses candidates that the
+  results came by, as both reviews measured ("The short fits cannot be cut
+  early").
+- The jobs handed to the workers in another way, and the kernel computed in
+  place: no gain was measured.
+- A skip of the work for a hole of one input that the default throws away by
+  the name of its rule: it goes with those rules after the fourth sample
+  (Next steps, 1).
+- The removal of the rule "symmetry", which is off: about 290 lines with
+  `kernel2` and the derivatives in `hole_values`, the largest part that
+  could go. It is the one part that makes candidates for a hole of several
+  inputs from the data, as `resolve` does for one input, and the ideas for
+  such holes start from its relations (Ideas). Whether it goes is to be
+  decided with what is built for them.
+- The removal of options that are off and that other scripts or the README
+  use: `'poly'`, the `'rbf'` kernel, `costs='bic'`, noise that is given, the
+  outer function `'sqrt'`.
+
 **Practical.**
 
 - The prototype needs numpy, scipy and threadpoolctl; the docs set also pysr
   and scikit-learn. The first import of pysr sets up Julia, which takes some
   minutes.
-- A search gives the same result every time for the same data and seed. A
-  change that does not alter the path of a search leaves its score the same
-  to two decimals, so two versions can be compared run by run
-  (`results/baseline_check.json`).
+- A search gives the same result every time for the same data and seed,
+  whatever the number of cores. A change that does not alter the path of a
+  search leaves its score the same to two decimals, so two versions can be
+  compared run by run (`results/baseline_default.json`). A change that
+  alters the last digits of a fit does alter paths ("The review of the
+  code"), and is judged on the counts of a pass.
 - Run times vary by 10% between runs on a shared machine. The number of fits
   is the steadier measure.
-- A search on 100 points takes about 20 s on 4 cores, 80 s of processor time,
-  and between 2 s and 2 minutes. By the number of inputs, over the 41 check
-  runs and the 30 runs of the third SRSD sample: 8 to 9 s and 1,000 to 1,300
-  fits for 2 inputs, 16 to 24 s and 2,000 to 3,000 fits for 3, 35 to 51 s and
-  4,300 to 5,600 fits for 4, and 39 to 69 s and 4,600 to 6,900 fits for 5.
-  With the rule "symmetry" as `'first'` the mean is 8 to 12 s.
+- A search on 100 points takes 24 s on 4 cores at the median, 97 s of
+  processor time on average, and between 2 s and 2 minutes. By the number of
+  inputs, over the 141 runs of the benchmark and the SRSD samples in the
+  full pass: 8 s and 700 fits for 2 inputs, 24 s and 2,300 fits for 3, 43 s
+  and 4,400 fits for 4, and 71 s and 6,900 fits for 5. The rule "symmetry"
+  as `'first'` took a third of the fits when it was measured (README, "The
+  symmetries of a hole").
 - What is under "Speed" and "The short fit cannot be much shorter" was
   measured with a copy of the search that logged every candidate of every
   step and its short fit. It is not in the repository.
@@ -436,7 +494,7 @@ that came by it (README, the same section; `results/baseline_loo_*.txt`):
   model. Without the three the check runs have the same results, with 1%
   fewer fits. The first two are off by default since, and the full pass has
   the same result and score in each of its 168 searches
-  (`results/baseline_default.txt`).
+  (`results/baseline_default_3c2a415.txt`).
 
 *Tried and left out:* the families also for what the input of a hole is the
 logarithm of, `x1/x2` for `log(x1) − log(x2)`. The hole that Planck's law
@@ -1025,7 +1083,8 @@ Also:
   is left on the diagonal is 1e-8 of the model's own variance at each point,
   which depends on the form of the model and on the variances of its
   weights. One function then scores differently in two forms, and in two
-  fits of one form. In the pass of the default, 3 of the 12 results for the
+  fits of one form. In the pass of the default of 29 November
+  (`results/baseline_default_3c2a415.txt`), 3 of the 12 results for the
   examples of PySR's documentation are the formula in a form that is not
   plain. `2·cos(x4) + x1² − 2`, seed 2, has a factor `(1 − 2e-10·x2)^−1` at
   793.9, where the search has the plain formula at 791.2 and the fit of
@@ -1035,7 +1094,9 @@ Also:
   where the constant under the logarithm matters. With the rules for a hole
   of one input as they were the three are the same, but for the factor,
   which is `exp(6e-10·x2)`, and a constant under the logarithm that is
-  negative in one seed (`results/baseline_docs_old.txt`). The pass of
+  negative in one seed (`results/baseline_docs_old.txt`). In the pass of 30
+  November, which differs in the last digits of its fits, the first target
+  has such a factor in two seeds, `(1 ± 3e-10·x4)^−2`. The pass of
   the morning of 29 November, with the floor of 1.6e-4 in the full fits, had
   the plain formula in all 12 runs. A floor that is the same for every
   model, set by the targets and not by the model, would take this away; it

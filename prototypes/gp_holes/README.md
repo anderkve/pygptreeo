@@ -966,7 +966,7 @@ alternatives in 126, with 2.8 models kept on average.
 - **The examples of PySR's documentation** are not in this pass. In the pass
   before they are found in all three seeds. In the pass of the default
   (`results/baseline_default.txt`) all 12 results are the function on the
-  data, and 3 of them not in a plain form: one with a factor that is 1, and
+  data, and 4 of them not in a plain form: two with a factor that is 1, and
   two under a logarithm that are off outside the range of the data. These
   targets have no noise (NOTES.md, Issues).
 - **With the rule `resolve`**, the default now, 124 are right and 126 with
@@ -1140,7 +1140,37 @@ The first two of the last bullet are off by default since
 target. "No interaction" follows from the model and stays. With this
 default the 168 searches of the table have the same result and score in
 every run, in 416,998 fits and 91 minutes on 4 cores
-(`results/baseline_default.txt`).
+(`results/baseline_default_3c2a415.txt`).
+
+## A review of the code
+
+Two reviews of the code, made independently of each other, looked for time
+to save and for code to take out with no loss in the results. Three changes
+came of them (NOTES.md has what was not taken, and why).
+
+- **The evidence** is evaluated in fewer passes over its matrices. Each of
+  the 41 check runs has the same result, score and number of fits, with 22%
+  less processor time.
+- **One thread of the numerical library in the main process**, as in the
+  workers. A result no longer depends on the number of cores. The results
+  change in the last digits of their fits, and some searches with them.
+- **Terms made from one term have parameters of their own.** A rule that puts
+  several terms in the place of one gave them the same factors, and the fit
+  had such a parameter twice. No result came by a model of that kind: all
+  180 are the same with the fix.
+
+| Pass of the default, 180 searches | Right of 141 | With alternatives | Fits | Minutes | Processor minutes |
+|---|---|---|---|---|---|
+| Before (`results/baseline_default_3c2a415.txt`) | 124 | 126 | 498,066 | 125 | 446 |
+| The first two changes (`results/baseline_default_59fdc6f.txt`) | 125 | 126 | 496,065 | 99 | 344 |
+| All three (`results/baseline_default.txt`) | 125 | 126 | 496,119 | 99 | 347 |
+
+- The gain of one run is II.11.28 in seed 0, a target on which two functions
+  fit within the noise. Of the 180 searches, 168 end with a score within 0.5
+  of the pass before and 32 are the same in every number; the counts of a
+  pass are steadier than its single runs.
+- A search on 100 points takes 24 s on 4 cores at the median, and from 2 s
+  to 2 minutes.
 
 ## Limitations, issues and ideas
 
