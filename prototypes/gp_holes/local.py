@@ -9,13 +9,18 @@ matrix of blocks plus one of low rank, and the evidence and its gradient cost
 one Cholesky factor per block: the cost grows in proportion to the number of
 points. A model without a hole needs no blocks.
 
-    search(X, y, model=LocalModel)
+    search(X, y, model=LocalModel, off=OFF)
+
+The rule "resolve" needs the covariance of all the points as one matrix, so
+with OFF the search has the rules for a hole of one input in its place.
 """
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
 from scipy.linalg.lapack import dpotri
 
 from gpholes import Model, hole_values, kernel, unwarp
+
+OFF = ('^resolve', 'log of sum$', ', beside$')      # CFG['off'] for a search with LocalModel
 
 
 def partition(V, nbar, theta, rng):

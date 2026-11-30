@@ -225,7 +225,7 @@ The README has the measurements, in "Larger data sets".
 - `local.py`: `LocalModel`, a model whose holes are GPs within blocks of at
   most 100 points, with the formula one for all points. The evidence is exact
   for this model and its cost grows in proportion to the number of points.
-  `search(X, y, model=LocalModel)`, and `run_benchmark.py --local`.
+  `search(X, y, model=LocalModel, off=OFF)`, and `run_benchmark.py --local`.
 - `bigdata.py`: `distil`, the predictions of a GPTree of all the points as the
   data of a search on 100 of them, and `validate`, the best models of a search
   fitted to all the points, with a GPTree for each hole, and compared on
@@ -340,7 +340,8 @@ the full pass and the held-out sample.
    fourth sample, which both variants are run on (`--off '^resolve' 'log of
    sum$' ', beside$'` for the one with them). After it they go, with the
    code of "log of sum" and of the look inside with the terms beside a hole,
-   which are off in both: about 100 lines. As a later pass: no floor in the
+   which are off in both: about 100 lines. The search with holes in blocks
+   uses them (Issues), which is to be settled first. As a later pass: no floor in the
    full fits, with relative noise of at most 15% ("Targets over many
    decades").
 2. The protocol of the comparison, written down before the data are drawn:
@@ -1102,6 +1103,13 @@ Also:
   model, set by the targets and not by the model, would take this away; it
   changes the score, so it belongs with the pass without a floor (Next
   steps, 1).
+- The rule `resolve` needs the covariance of all the points as one matrix,
+  which a model with holes in blocks (`local.py`) has not. A search with
+  `LocalModel` failed in that rule from 29 November, when it became the
+  default, until 30 November; it has the rules for a hole of one input in
+  the place of `resolve` now (`local.OFF`). Those rules can go only when
+  `resolve` has a form in blocks, or if the search in blocks is to do
+  without them.
 - The benchmark has not been run with the polynomial in the library.
 - A numerical criterion of success (an error below the noise outside the
   range of the data) also counts close approximations as right, for both

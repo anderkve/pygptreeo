@@ -57,8 +57,10 @@ if __name__ == '__main__':
     ap.add_argument('--verbose', action='store_true')
     ap.add_argument('--local', action='store_true')
     a = ap.parse_args()
+    local = {}
     if a.local:
-        from local import LocalModel
+        from local import OFF, LocalModel
+        local = dict(model=LocalModel, off=OFF)
     summary = []
     for target in TARGETS:
         if a.only and target[0] not in a.only:
@@ -68,7 +70,7 @@ if __name__ == '__main__':
         for seed in range(a.seeds):
             text, holes, err, trace, info = run(target, a.n, a.noise, seed, a.verbose, beam=a.beam,
                                                  kernel=a.kernel, workers=a.workers, node_cost=a.node_cost,
-                                                 power_cost=a.power_cost, model=LocalModel if a.local else None)
+                                                 power_cost=a.power_cost, **local)
             print(f"  seed {seed}: {text}\n          holes {holes}, rmse in {err['in']:.4f} "
                   f"out {err['out']:.4f}, {len(trace) - 1} steps, {info['n_fits']} fits, "
                   f"{info['seconds']:.0f} s", flush=True)

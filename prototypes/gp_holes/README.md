@@ -799,18 +799,20 @@ thousands of fits. Two ways to use more points were tried, both with trees of
 local GPs as in pygptreeo.
 
 **Holes of local GPs in the search** (`local.py`,
-`search(X, y, model=LocalModel)`, `run_benchmark.py --local`). The points of
-a model are divided into blocks of at most 100 points, the leaves of a tree
-of cuts through the inputs of all its holes: a set of more points is cut at
-the median of the input of largest range, and a point within 5% of that
-range of the cut goes to either side (the overlap of pygptreeo). A hole has
-no covariance between points of different blocks. The weights of the symbolic
+`search(X, y, model=LocalModel, off=OFF)`, `run_benchmark.py --local`). The
+points of a model are divided into blocks of at most 100 points, the leaves
+of a tree of cuts through the inputs of all its holes: a set of more points
+is cut at the median of the input of largest range, and a point within 5% of
+that range of the cut goes to either side (the overlap of pygptreeo). A hole
+has no covariance between points of different blocks. The weights of the symbolic
 terms and the constant stay those of the whole model, so the formula is one
 for all points and only the holes are local. The covariance of the targets is
 then a matrix of blocks plus one of low rank. The evidence and its gradient
 are exact for this model, at the cost of a Cholesky factor per block, and
 with one block for all points they are those of the search as it was.
-Nothing else of the search changes. The blocks are in the evidence of the
+Of the search only the rule `resolve` changes: it needs the covariance of
+all the points as one matrix, so the rules for a hole of one input are in
+its place (`OFF`). The blocks are in the evidence of the
 prototype itself, and not GPTree objects: a GPTree fits the hyperparameters
 of every leaf, which takes 4 to 9 s for 10,000 points, and a search has
 1,000 to 7,000 fits. Here the blocks of a hole share its hyperparameters.
@@ -1156,8 +1158,8 @@ came of them (NOTES.md has what was not taken, and why).
   change in the last digits of their fits, and some searches with them.
 - **Terms made from one term have parameters of their own.** A rule that puts
   several terms in the place of one gave them the same factors, and the fit
-  had such a parameter twice. No result came by a model of that kind: all
-  180 are the same with the fix.
+  had such a parameter twice. The 180 results of the pass are the same with
+  the fix.
 
 | Pass of the default, 180 searches | Right of 141 | With alternatives | Fits | Minutes | Processor minutes |
 |---|---|---|---|---|---|

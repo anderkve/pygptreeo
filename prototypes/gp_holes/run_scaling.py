@@ -36,7 +36,7 @@ import numpy as np
 import run_held_out
 from bigdata import distil, validate
 from gpholes import search
-from local import LocalModel
+from local import OFF, LocalModel
 from targets import TARGETS, sample
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -115,7 +115,7 @@ def run(X, y, ystd, Xo, fo, relative, seed, m, local, workers):
     t0 = time.time()
     if local:
         _, _, info = search(data[0][:local], data[1][:local] / ystd, y_scale=ystd, seed=seed, verbose=False,
-                            workers=workers, keep=KEEP, model=LocalModel)
+                            workers=workers, keep=KEEP, model=LocalModel, off=OFF)
         t1 = time.time()
         out['local'] = entry(best(info['candidates'], data, rng), time.time() - t0)
         out['local'].update(fits=info['n_fits'], search_seconds=t1 - t0)
