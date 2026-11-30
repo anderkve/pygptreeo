@@ -350,13 +350,11 @@ the full pass and the held-out sample.
    relative noise of at most 15% ("Targets over many decades"), and with it
    a floor for targets without noise that is the same for every model
    (Issues). Decided on 30 November: the floor stays as it is for now.
-2. The protocol of the comparison, written down before the data are drawn:
-   the criterion, how a result with a hole counts, the seeds and the times
-   of the baselines ("What a paper needs"). It is below ("The protocol of
-   the fourth sample").
-3. A fourth SRSD sample (`make_srsd_sample.py --sample 4`; 52 equations are
-   left), drawn once the method is held fixed and run once, with the
-   baselines beside it. The first three samples are spent.
+2. Done: the protocol of the comparison, written down before the data
+   were drawn ("The protocol of the fourth sample", below).
+3. Done: the fourth SRSD sample, run once with the baselines beside it
+   ("The fourth sample: what came of it", below). 37 equations with at most
+   5 inputs are left for a fifth; the first four samples are spent.
 4. A learner for `GPTree(global_mean=...)` in this folder that runs the
    search on the coverage sample of the tree each time the number of points
    has doubled, compared with `'additive_gp'` and `'net'` on streams of up to
@@ -406,6 +404,47 @@ two holes (Ideas).
 - *After the runs* `truth.py` gets the formulas of the sample, for the score
   of the right formula beside each result. It tells a miss of the search
   from one of the score and does not enter the counts.
+
+**The fourth sample: what came of it** (30 November; README, "A fourth
+sample, with the search held fixed").
+
+- 41 of the 45 runs are right, with the default and with the earlier rules
+  for a hole of one input (the same verdict in every run), and 41 with the
+  alternatives. PySR has 23 at 60 s, 27 on its front, and 16 of 30 at 10
+  minutes, 22 on its front. No result is partly right: the one result with
+  a hole, i.26.2 in seed 2, is `x1·x2·H(x1/x2) + 0.99·x1/x2`, and
+  `sin(x1)/sin(x2)` is not of that form.
+- *What the number is worth.* Ten of the 15 equations are products of powers
+  of their inputs for the ranges of the data, and the search has all their
+  runs right. Of the other five it has ii.2.42, ii.15.4 and ii.21.32 in
+  every seed and i.26.2 and i.29.16 in one seed each, both by an
+  approximation that passes the rule. So the sample says that the search is
+  reliable on the easy equations, where PySR at these settings is not, and
+  little about the hard ones.
+- *PySR as a baseline.* It has the inputs in their units, down to 1e-25,
+  and no setting was tuned. Three equations fail in every run with a
+  relative error of 1 or more, all products of inputs of both signs. A
+  comparison that is to be published needs PySR with scaled inputs beside
+  this one, with its settings fixed before a sample is drawn.
+- *i.26.2: a sine over a quarter of a period.* The library has a sine only
+  where the data show 0.4 of a period (`sine`), and the angles here go from
+  0 to π/2. Some limit is needed, since a sine over a small part of its
+  period is not told from a power of its input. To weigh: `sin(u)` and
+  `cos(u)` at a frequency of exactly 1, with no parameter, for an input
+  whose range fits an angle in radians.
+- *i.29.16: a first step that shows no gain.* The formula under the root
+  scores 261 in seed 1 and the result 98. Under the root, fitted in full:
+  `H(x1, x2, x3, x4)` −48.0, `H(x3 − x4, x1, x2)` −48.4,
+  `H(x1 − x2, x3, x4)` −43.0, which the search takes, and
+  `x1² + x2² + x1·x2·H(x3 − x4)` 166. Without the root the merge of the two
+  angles gains 59. The squared targets go over 4.6 decades, and with either
+  hole the fit has a relative noise of 23% where the data have 1%: a hole
+  of three inputs on 100 points does not hold the function, so the right
+  merge is not seen. A function around the expression has only its best
+  model refined in a step, so a second path under it is not followed. The
+  search is greedy ("Questions to discuss"), and this is a clear case of
+  what that costs. A look inside the hole would not help either, for the
+  same reason.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
