@@ -755,12 +755,13 @@ def pairings(a, b, X):
 
 def moves(model, X, outer=(), every=True):
     """All one-step refinements of a model, as (rule, new model). outer has
-    the functions that can go around a model without symbolic functions, as
+    the functions that can go around a model of holes only, as
     (name, offset, warp_args). Without `every`, the rules that the rule
     'symmetry' stands in for are left out: the merges, the factors but the
     logarithm, and the functions that a hole is linear in."""
     out = []
-    if model.warp is None and model.n_nodes() == 0:
+    # Also with merged, dropped or changed inputs: these are of the target, whatever the function.
+    if model.warp is None and all(t.feats is not None and not t.factors for t in model.terms):
         for name, offset, args in outer:
             m = copy.deepcopy(model)
             m.warp, m.offset, m.warp_args, m.fresh = name, offset, args, True
