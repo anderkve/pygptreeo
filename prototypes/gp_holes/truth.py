@@ -1,7 +1,7 @@
 """The right formula of each target as a model that the search can write, and
 its score on a data set.
 
-    python truth.py [--sets benchmark srsd srsd2 srsd3 empirical docs]
+    python truth.py [--sets benchmark srsd srsd2 srsd3 srsd4 empirical docs]
 
 checks the formulas against the targets without noise.
 
@@ -131,6 +131,28 @@ FORMS = {
                 ('square', "T(pw(x1, -1), x2), T(pw(x1, -1), x3), T(pw(x1, -2), pw(x4, 2), pw(x5, -2))"),
                 "T(pw(x1, -0.5), pw(add(x2, x3, -1), 0.5))"],
     'bonus.13': "H(x3, x4, x5, factors=[x2])",                   # 1/sqrt of a sum is out of reach
+    # The fourth sample of SRSD.
+    'i.12.1': ["T(x1, x2)", ('log', "T(log(x1)), T(log(x2))")],
+    'i.15.10': ["T(x1, x2, aff(x2, -1/C**2, -0.5, 2))", "T(x1, x2)"],    # the factor is below 1.001
+    # The term in u and x is below 1% of t.
+    'i.15.3t': ["T(x1, aff(x2, -1/C**2, -0.5, 2)), T(x2, x3, aff(x2, -1/C**2, -0.5, 2))",
+                "T(x1), T(x2, x3)", "T(x1)", ('log', "T(log(x1))")],
+    'i.26.2': ('log', "H(x1), H(x2)"),                           # a quarter period is too little for a sine
+    'i.29.16': ('square', "T(pw(x1, 2)), T(pw(x2, 2)), T(x1, x2, cos(add(x3, x4, -1), 1))"),
+    'i.43.31': ["T(x1, x2)", ('log', "T(log(x1)), T(log(x2))")],
+    'ii.2.42': ["T(x1, add(x2, x3, -1), x4, pw(x5, -1))",
+                "T(x1, x2, x4, pw(x5, -1)), T(x1, x3, x4, pw(x5, -1))"],
+    # n*alpha is below 1e-6 in the data.
+    'ii.11.27': ["T(x1, x2, x3)", ('log', "T(log(x1)), T(log(x2)), T(log(x3))"),
+                 "T(mul(x1, x2), x3, aff(mul(x1, x2), -1/3, -1))"],
+    'ii.15.4': "T(x1, x2, cos(x3, 1))",
+    'ii.21.32': "T(x1, pw(x2, -1), aff(x3, -1/C, -1))",
+    'ii.34.11': "T(x1, x2, x3, pw(x4, -1))",
+    'ii.34.29a': "T(x1, pw(x2, -1))",
+    'ii.37.1': ["T(x1, x2, x3)", "T(x1, x3), T(x1, x2, x3)"],  # chi is above 1e4 in the data
+    'iii.12.43': ["T(x1)", ('log', "T(log(x1))")],
+    # alpha is below 1e-16 in the data.
+    'iii.17.37': ["T(x1)", ('log', "T(log(x1))"), "T(x1), T(x1, x2, cos(x3, 1))"],
 }
 
 
