@@ -352,7 +352,8 @@ the full pass and the held-out sample.
    (Issues). Decided on 30 November: the floor stays as it is for now.
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
-   of the baselines ("What a paper needs").
+   of the baselines ("What a paper needs"). It is below ("The protocol of
+   the fourth sample").
 3. A fourth SRSD sample (`make_srsd_sample.py --sample 4`; 52 equations are
    left), drawn once the method is held fixed and run once, with the
    baselines beside it. The first three samples are spent.
@@ -368,6 +369,43 @@ the full pass and the held-out sample.
 Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
+
+**The protocol of the fourth sample** (30 November), fixed before the draw.
+
+- *The method* is the search of `gpholes.py` as of commit dd070ee with its
+  default settings and 4 workers, run once. Beside it, also once: the same
+  with the rules for a hole of one input in the place of `resolve` (`--off
+  '^resolve' 'log of sum$' ', beside$'`). The comparison with PySR is that
+  of the default, whichever of the two has more right. Nothing of the search
+  or its settings changes after the draw and no run is repeated. A run that
+  fails counts as not right.
+- *The sample:* `make_srsd_sample.py --sample 4`, which draws 15 of the 52
+  equations with at most 5 inputs that are left (clone of the benchmark at
+  its commit 7d00b45). For each, 100 points from the ranges of the benchmark
+  with 1% relative noise, seeds 0, 1 and 2: 45 runs
+  (`run_baseline.py NAME --sets srsd4`).
+- *Right:* no hole, and a median relative error below 1% on 2,000 points
+  from ranges half a decade wider on each side, as for the three samples
+  before (`run_baseline.is_right`). The same rule for PySR. The formulas
+  are listed beside their verdicts; their form is not counted.
+- *A result with a hole* is not right. It is counted apart as partly right
+  if the formula is of the form of the result: with some function of the
+  inputs of each hole in the place of that hole, the result is right by the
+  rule above. A hole that has all the inputs of the formula can stand for
+  any function of them, so a result with such a hole is not partly right.
+  This is judged by hand, and each result with a hole is listed with the
+  reason.
+- *Second numbers:* the runs in which the result or one of its alternatives
+  (the models within 3 of its score) is right, and for PySR those with a
+  right equation on its front.
+- *PySR* 2.7.3 as for the samples before (`run_held_out.py --code pysr`):
+  `+ − × ÷`, sin, cos, exp, log, sqrt and square, the targets in units of
+  their spread, its own choice of the equation, 4 threads. 60 s for the
+  three seeds, which is the time of the search or more (26 s on average on
+  the samples before, 2 minutes at most), and 10 minutes for seeds 0 and 1.
+- *After the runs* `truth.py` gets the formulas of the sample, for the score
+  of the right formula beside each result. It tells a miss of the search
+  from one of the score and does not enter the counts.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;

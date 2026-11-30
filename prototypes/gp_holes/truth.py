@@ -266,9 +266,9 @@ def residuals(name, X, f, inputs=None):
 
 
 if __name__ == '__main__':
-    from run_baseline import SEEDS, problems
+    from run_baseline import SETS, problems
     ap = argparse.ArgumentParser()
-    ap.add_argument('--sets', nargs='*', default=list(SEEDS))
+    ap.add_argument('--sets', nargs='*', default=list(SETS))
     a = ap.parse_args()
     for which in a.sets:
         for name, text, seed, X, y, ystd, tests, inputs in problems(which):

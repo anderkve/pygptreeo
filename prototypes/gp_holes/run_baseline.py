@@ -1,16 +1,16 @@
 """The search on every set of targets, with the score of the right formula
 beside each result.
 
-    python run_baseline.py NAME [--sets benchmark srsd srsd2 srsd3 empirical docs] [--only TARGET ...] [--check]
-                           [--symmetry off|add|replace|first] [--within 3] [--costs bic|curvature] [--given]
-                           [--off RULE ...] [--library KIND ...]
+    python run_baseline.py NAME [--sets benchmark srsd srsd2 srsd3 srsd4 empirical docs] [--only TARGET ...]
+                           [--check] [--symmetry off|add|replace|first] [--within 3] [--costs bic|curvature]
+                           [--given] [--off RULE ...] [--library KIND ...]
 
 Writes results/baseline_NAME.json, with one entry per run, and the log
 results/baseline_NAME.txt. A call with a name that has been used goes on where
 the earlier one stopped.
 
 benchmark: the targets of run_benchmark.py, 100 points, 1% noise. The other sets
-are those of run_held_out.py. A result of benchmark is right if it has no hole
+are those of run_held_out.py. Without --sets it is all but srsd4. A result of benchmark is right if it has no hole
 and its rms error outside the training box is below the noise, one of the srsd
 sets if it has no hole and its median relative error is below 1% for the wider
 ranges. The results of empirical and docs are judged by the form of the formula.
@@ -49,7 +49,8 @@ from gpholes import CFG, search
 from targets import TARGETS
 from truth import truth
 
-SEEDS = dict(benchmark=3, srsd=2, srsd2=2, srsd3=2, empirical=3, docs=3)
+SEEDS = dict(benchmark=3, srsd=2, srsd2=2, srsd3=2, srsd4=3, empirical=3, docs=3)
+SETS = ('benchmark', 'srsd', 'srsd2', 'srsd3', 'empirical', 'docs')        # of a full pass
 NOISE = 0.01            # of the benchmark, and the largest relative error of a right result of srsd
 # The check runs: the seeds of some targets of each set.
 CHECK = dict(
@@ -191,7 +192,7 @@ def report(runs):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('name')
-    ap.add_argument('--sets', nargs='*', default=list(SEEDS))
+    ap.add_argument('--sets', nargs='*', default=list(SETS))
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--check', action='store_true')

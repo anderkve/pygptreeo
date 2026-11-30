@@ -1,12 +1,12 @@
 """The GP-hole search and PySR on targets that were not used to develop the search.
 
-    python run_held_out.py --set docs|empirical|srsd|srsd2 --code gp_holes|pysr [--seeds 3] [--seconds 60]
+    python run_held_out.py --set docs|empirical|srsd|srsd2|... --code gp_holes|pysr [--seeds 3] [--seconds 60]
 
 docs: the examples of PySR's documentation, with the data drawn as there.
 empirical: EmpiricalBench of the PySR paper (empirical_bench.json, written by
 make_empirical_bench.py), where the data are fixed and the seed is that of the search.
-srsd, srsd2: a random sample of the Feynman equations of the SRSD benchmark (srsd_sample.json,
-srsd_sample2.json, written by make_srsd_sample.py), with 100 points drawn from its ranges of the inputs and
+srsd, srsd2, ...: a random sample of the Feynman equations of the SRSD benchmark (srsd_sample.json,
+srsd_sample2.json, ..., written by make_srsd_sample.py), with 100 points drawn from its ranges of the inputs and
 1% relative noise. A result is right if it has no hole and its median relative error is
 below 1% for inputs from ranges half a decade wider on each side.
 PySR gets the settings of the documentation or of the paper, and names the inputs from x0.
