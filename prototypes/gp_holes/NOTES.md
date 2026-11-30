@@ -293,8 +293,8 @@ hole in another form, 7 lower. The counts of the pass change by one run.
   `kernel2` and the derivatives in `hole_values`, the largest part that
   could go. It is the one part that makes candidates for a hole of several
   inputs from the data, as `resolve` does for one input, and the ideas for
-  such holes start from its relations (Ideas). Whether it goes is to be
-  decided with what is built for them.
+  such holes start from its relations (Ideas). Decided on 30 November: it
+  stays for now.
 - The removal of options that are off and that other scripts or the README
   use: `'poly'`, the `'rbf'` kernel, `costs='bic'`, noise that is given, the
   outer function `'sqrt'`.
@@ -341,9 +341,11 @@ the full pass and the held-out sample.
    sum$' ', beside$'` for the one with them). After it they go, with the
    code of "log of sum" and of the look inside with the terms beside a hole,
    which are off in both: about 100 lines. The search with holes in blocks
-   uses them (Issues), which is to be settled first. As a later pass: no floor in the
-   full fits, with relative noise of at most 15% ("Targets over many
-   decades").
+   uses them (Issues), which is to be settled first. As a later pass: no
+   floor in the full fits, with relative noise of at most 15% ("Targets over
+   many decades"), and with it a floor for targets without noise that is the
+   same for every model (Issues). Decided on 30 November: the floor stays as
+   it is for now.
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
    of the baselines ("What a paper needs").
@@ -1102,7 +1104,7 @@ Also:
   the plain formula in all 12 runs. A floor that is the same for every
   model, set by the targets and not by the model, would take this away; it
   changes the score, so it belongs with the pass without a floor (Next
-  steps, 1).
+  steps, 1). Left as it is for now (decided on 30 November), to return to.
 - The rule `resolve` needs the covariance of all the points as one matrix,
   which a model with holes in blocks (`local.py`) has not. A search with
   `LocalModel` failed in that rule from 29 November, when it became the
