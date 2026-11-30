@@ -775,7 +775,7 @@ def moves(model, X, outer=(), every=True):
 
     def emit(rule, i, new_terms):
         m = copy.deepcopy(model)
-        m.terms[i:i + 1] = copy.deepcopy(new_terms)
+        m.terms[i:i + 1] = [copy.deepcopy(s) for s in new_terms]      # each term with nodes of its own
         out.append((rule, tidy(m)))
 
     for i, t in enumerate(model.terms):
@@ -976,7 +976,7 @@ def inside(model, X, y, w, n_best=2):
             def emit(what, new_terms):
                 m = copy.deepcopy(model)
                 m.terms = [c for k, term in enumerate(m.terms) if k not in gone
-                           for c in (copy.deepcopy(new_terms) if k == i else [term])]
+                           for c in ([copy.deepcopy(s) for s in new_terms] if k == i else [term])]
                 out.append((f"look inside: {what}{', beside' if gone else ''}"
                             f"{', one input' if len(t.feats) == 1 else ''}", tidy(m)))
 
@@ -1282,8 +1282,8 @@ def resolve(model, X, y, w, n_one=3, n_two=2):
                     kept.append((value, x, parts))
             for _, _, parts in kept:
                 m = copy.deepcopy(model)
-                m.terms[i:i + 1] = copy.deepcopy([Term(t.factors + ([fam[1](th)] if fam else []), None, t.amp[0])
-                                                  for fam, th in parts])
+                m.terms[i:i + 1] = [copy.deepcopy(Term(t.factors + ([fam[1](th)] if fam else []), None, t.amp[0]))
+                                    for fam, th in parts]
                 out.append((f"resolve: {'one term' if len(parts) == 1 else 'two terms'}", tidy(m)))
     return out
 
@@ -1529,7 +1529,7 @@ def symmetries(model, X, y, w):
 
             def emit(main, extra):
                 m = copy.deepcopy(model)
-                m.terms[i:i + 1] = copy.deepcopy([main] * (main is not None) + extra)
+                m.terms[i:i + 1] = [copy.deepcopy(s) for s in [main] * (main is not None) + extra]
                 out.append(('symmetry', tidy(m)))
 
             for _, j, nodes, beside in single(h, D, D2, base, X):
