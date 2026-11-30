@@ -225,11 +225,11 @@ The README has the measurements, in "Larger data sets".
 - `local.py`: `LocalModel`, a model whose holes are GPs within blocks of at
   most 100 points, with the formula one for all points. The evidence is exact
   for this model and its cost grows in proportion to the number of points.
-  `search(X, y, model=LocalModel, off=OFF)`, and `run_benchmark.py --local`.
+  Taken out on 30 November (Next steps, 1); commit 98cc175 has it.
 - `bigdata.py`: `distil`, the predictions of a GPTree of all the points as the
   data of a search on 100 of them, and `validate`, the best models of a search
   fitted to all the points, with a GPTree for each hole, and compared on
-  held-out points. `run_scaling.py` runs both and the search with local holes.
+  held-out points. `run_scaling.py` runs both.
   They need pygptreeo and scikit-learn, which the prototype did not need
   before.
 - `Model.holes` gives what a fit says of each hole, for the rules "look
@@ -286,9 +286,9 @@ hole in another form, 7 lower. The counts of the pass change by one run.
   early").
 - The jobs handed to the workers in another way, and the kernel computed in
   place: no gain was measured.
-- A skip of the work for a hole of one input that the default throws away by
-  the name of its rule: it goes with those rules after the fourth sample
-  (Next steps, 1).
+- A skip of the work for a hole of one input that the default threw away by
+  the name of its rule: that work went with those rules after the fourth
+  sample (Next steps, 1).
 - The removal of the rule "symmetry", which is off: about 290 lines with
   `kernel2` and the derivatives in `hole_values`, the largest part that
   could go. It is the one part that makes candidates for a hole of several
@@ -336,20 +336,17 @@ the full pass and the held-out sample.
 
 **Next steps, in this order.**
 
-1. The rules that `resolve` is in the place of stay in the code until the
-   fourth sample, which both variants are run on (`--off '^resolve' 'log of
-   sum$' ', beside$'` for the one with them). After it they go, with the
-   code of "log of sum" and of the look inside with the terms beside a hole,
-   which are off in both: about 100 lines. The search with holes in blocks,
-   which uses them (Issues), goes at the same time (decided on 30 November):
-   `local.py`, `--local` of `run_scaling.py` and `run_benchmark.py`, and
-   what `gpholes.py` has for it alone (`model` of `search`, `Model.low`, the
-   defaults of `free_a` and `free_u` in `Term.grad`, the test for `'K'` in
-   `inside`). Its section of the README and its results stay as the record
-   of the experiment. As a later pass: no floor in the full fits, with
-   relative noise of at most 15% ("Targets over many decades"), and with it
-   a floor for targets without noise that is the same for every model
-   (Issues). Decided on 30 November: the floor stays as it is for now.
+1. Done on 30 November, after the fourth sample: the rules that `resolve`
+   is in the place of are out of the code, with "log of sum" and the look
+   inside with the terms beside a hole, which were off as well. So is the
+   search with holes in blocks, which used them: `local.py`, `--local` of
+   `run_scaling.py` and `run_benchmark.py`, and what `gpholes.py` had for it
+   alone. That is 115 lines of `gpholes.py` and the 233 of `local.py`;
+   commit 98cc175 has the code, and the README the record of what both did.
+   Still open, as a later pass: no floor in the full fits, with relative
+   noise of at most 15% ("Targets over many decades"), and with it a floor
+   for targets without noise that is the same for every model (Issues).
+   Decided on 30 November: the floor stays as it is for now.
 2. Done: the protocol of the comparison, written down before the data
    were drawn ("The protocol of the fourth sample", below).
 3. Done: the fourth SRSD sample, run once with the baselines beside it
@@ -443,8 +440,10 @@ sample, with the search held fixed").
   merge is not seen. A function around the expression has only its best
   model refined in a step, so a second path under it is not followed. The
   search is greedy ("Questions to discuss"), and this is a clear case of
-  what that costs. A look inside the hole would not help either, for the
-  same reason.
+  what that costs. A look inside the hole would not help either: its sums
+  have one function of each input, and this one has a product of three.
+  The README has a made-up target of the same form as not found ("A look
+  inside a hole").
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
@@ -523,10 +522,10 @@ the counts, the fits, and the number of rules and of lines that go. Then
 both on the fourth SRSD sample, which neither has seen.
 
 *As built.* `resolve` and `families` in `gpholes.py`, about 170 lines. The
-rules it is in the place of have "one input" in their names and are off by
-default (`'one input'` and `'^peel$'` in `CFG['off']`); "power" and the
-squares of sines are still on, since they also act where a hole has several
-inputs. Four things were not in the proposal:
+rules it is in the place of had "one input" in their names and were off by
+default (`'one input'` and `'^peel$'` in `CFG['off']`) until they were taken
+out; "power" and the squares of sines are still on, since they also act
+where a hole has several inputs. Four things were not in the proposal:
 
 - The parameters of a family are fitted, from the best of a few starting
   values. With a grid of values in their place the ranking was poor: with
@@ -562,7 +561,8 @@ with `(1 + c·u)^p` for `u^p`, see Issues). Planck's law is no better.
 What goes if the rules for a hole of one input are taken out: 57 lines of
 `moves` and `inside`, and seven names of rules. A copy of `gpholes.py`
 without them gives the same results, fits and counts of rules on 8 runs.
-The proposal has both on the fourth sample, so they are still there.
+Both were run on the fourth sample, with the same verdict in every run, and
+the rules were taken out after it.
 
 *The special rules that remain,* each left out on the targets with a result
 that came by it (README, the same section; `results/baseline_loo_*.txt`):
@@ -576,9 +576,10 @@ that came by it (README, the same section; `results/baseline_loo_*.txt`):
   beside a hole, which no result came by and which were each added for one
   target (bonus.1 and i.32.17), and "no interaction", which follows from the
   model. Without the three the check runs have the same results, with 1%
-  fewer fits. The first two are off by default since, and the full pass has
-  the same result and score in each of its 168 searches
-  (`results/baseline_default_3c2a415.txt`).
+  fewer fits. The first two were off by default from then on, and the full
+  pass has the same result and score in each of its 168 searches
+  (`results/baseline_default_3c2a415.txt`). They are out of the code since
+  the fourth sample.
 
 *Tried and left out:* the families also for what the input of a hole is the
 logarithm of, `x1/x2` for `log(x1) − log(x2)`. The hole that Planck's law
@@ -1186,12 +1187,6 @@ Also:
   model, set by the targets and not by the model, would take this away; it
   changes the score, so it belongs with the pass without a floor (Next
   steps, 1). Left as it is for now (decided on 30 November), to return to.
-- The rule `resolve` needs the covariance of all the points as one matrix,
-  which a model with holes in blocks (`local.py`) has not. A search with
-  `LocalModel` failed in that rule from 29 November, when it became the
-  default, until 30 November; it has the rules for a hole of one input in
-  the place of `resolve` now (`local.OFF`). It goes with those rules after
-  the fourth sample (Next steps, 1).
 - The benchmark has not been run with the polynomial in the library.
 - A numerical criterion of success (an error below the noise outside the
   range of the data) also counts close approximations as right, for both

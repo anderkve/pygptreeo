@@ -1,12 +1,12 @@
 """The GP-hole search on larger data sets.
 
     python run_scaling.py NAME [--set benchmark|srsd|srsd2|srsd3] [--n 10000] [--noise 0.01 0.1 0.3]
-                          [--m 100] [--local 0] [--nbar 100] [--only TARGET ...] [--seeds 1]
+                          [--m 100] [--only TARGET ...] [--seeds 1]
 
 For each target, n points with noise are drawn, and a fifth of them is held
 out. The noise of the benchmark is of the same size at every point, in units
 of the spread of the target; that of the SRSD equations is in proportion to
-the target. Ways to use the other points (see bigdata.py and local.py):
+the target. Ways to use the other points (see bigdata.py):
 
     subsample   the search on 100 of the points, and its best model fitted to all
     validated   the same search, and of its 10 best models, fitted to all the
@@ -15,9 +15,6 @@ the target. Ways to use the other points (see bigdata.py and local.py):
                 without it)
     distilled   the search on the predictions of a GPTree of all the points at
                 m of them, and its 10 best models validated in the same way
-    local       with --local N, in place of the three others: the search on N
-                of the points with holes of local GPs in blocks of at most
-                --nbar points, and its 10 best models validated in the same way
 
 A result is right if it has no hole and, for the benchmark, its rms error
 outside the box of the data is below 1% of the spread of the target, whatever
@@ -36,7 +33,6 @@ import numpy as np
 import run_held_out
 from bigdata import distil, validate
 from gpholes import search
-from local import OFF, LocalModel
 from targets import TARGETS, sample
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -90,7 +86,7 @@ def problems(which, n, noises, seeds, only):
                     yield eq['name'], eq['formula'], noise, seed, X, y, np.std(y), *tests['out'], True
 
 
-def run(X, y, ystd, Xo, fo, relative, seed, m, local, workers):
+def run(X, y, ystd, Xo, fo, relative, seed, m, workers):
     rng = np.random.default_rng(seed)
     hold = len(y) // 5
     data = (X[hold:], y[hold:], X[:hold], y[:hold])
@@ -113,13 +109,6 @@ def run(X, y, ystd, Xo, fo, relative, seed, m, local, workers):
                     right=bool(right[0]), any_right=bool(any(right)), seconds=seconds)
 
     t0 = time.time()
-    if local:
-        _, _, info = search(data[0][:local], data[1][:local] / ystd, y_scale=ystd, seed=seed, verbose=False,
-                            workers=workers, keep=KEEP, model=LocalModel, off=OFF)
-        t1 = time.time()
-        out['local'] = entry(best(info['candidates'], data, rng), time.time() - t0)
-        out['local'].update(fits=info['n_fits'], search_seconds=t1 - t0)
-        return out
     Xs, ys = data[0][:100], data[1][:100]
     _, _, info = search(Xs, ys / ystd, y_scale=ystd, seed=seed, verbose=False, workers=workers, keep=KEEP)
     t1 = time.time()
@@ -144,7 +133,7 @@ def report(runs):
             lines.append(f"\n{name}:  {r['target']}")
             last = name
         lines.append(f"  n {n}, noise {noise}, seed {seed}")
-        for way in [w for w in ('subsample', 'validated', 'distilled', 'local') if w in r]:
+        for way in [w for w in ('subsample', 'validated', 'distilled') if w in r]:
             e = r[way]
             lines.append(f"    {way:9s} {'RIGHT' if e['right'] else '     '} error {e.get('error', np.nan):.4f}, "
                          f"{e['seconds']:.0f} s:  {e['result']}")
@@ -157,20 +146,17 @@ if __name__ == '__main__':
     ap.add_argument('--set', default='benchmark')
     ap.add_argument('--n', type=int, default=10000)
     ap.add_argument('--m', type=int, default=100)
-    ap.add_argument('--local', type=int, default=0)
-    ap.add_argument('--nbar', type=int, default=100)
     ap.add_argument('--noise', nargs='*', type=float, default=[0.01, 0.1, 0.3])
     ap.add_argument('--only', nargs='*')
     ap.add_argument('--seeds', type=int, default=1)
     ap.add_argument('--workers', type=int, default=4)
     a = ap.parse_args()
-    LocalModel.nbar = a.nbar
     path = os.path.join(HERE, 'results', f"scaling_{a.name}")
     runs = json.load(open(path + '.json')) if os.path.exists(path + '.json') else {}
     for name, text, noise, seed, *problem in problems(a.set, a.n, a.noise, a.seeds, a.only):
         key = f"{name}/{a.n}/{noise:g}/{seed}"
         if key not in runs:
-            runs[key] = dict(target=text, **run(*problem, seed, a.m, a.local, a.workers))
+            runs[key] = dict(target=text, **run(*problem, seed, a.m, a.workers))
             json.dump(runs, open(path + '.json', 'w'), indent=1)
             open(path + '.txt', 'w').write(report(runs))
         print(key, {w: e['right'] for w, e in runs[key].items() if w != 'target'}, flush=True)

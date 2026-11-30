@@ -29,9 +29,8 @@ need pygptreeo and scikit-learn as well.
 - `truth.py`: the right formula of each target as a model that the search can
   write.
 - `run_ode.py`: a differential equation for a hole of one input.
-- `local.py`: a model whose holes are local GPs, for a search on more points.
 - `bigdata.py`: a tree of local GPs before the search and trees after it, for
-  many more points. `run_scaling.py` runs these on the benchmark.
+  more points. `run_scaling.py` runs these on the benchmark.
 - `make_plots.py`: figures of the results, drawn into `plots/` from the logs
   of the runs in `results/` (needs matplotlib).
 - `plot_noise_floor.py`: figures on the floor of the noise and on the short
@@ -48,10 +47,8 @@ python run_baseline.py NAME                  # every set, into results/baseline_
 python run_baseline.py NAME --check          # the 41 check runs, half an hour
 python run_baseline.py NAME --check --symmetry first    # ... with the rule "symmetry"
 python run_baseline.py NAME --check --off '^power$'     # ... without the rule "power"
-python run_baseline.py NAME --check --off 'one input' '^peel$'   # ... with "resolve" for a hole of one input
 python truth.py                              # checks the formulas of truth.py
 python run_ode.py                            # equations for erf, J0 and others
-python run_benchmark.py --n 1000 --local     # holes of local GPs
 python run_scaling.py NAME                   # 10,000 points per target
 python make_plots.py
 ```
@@ -64,23 +61,24 @@ functions of one input:
 | Rule | Replaces the hole with |
 |---|---|
 | no interaction | `H(all but uj) + H(all but uk)` |
-| factor | `φ(uj)·H(all but uj)`; for `q = 1` also `φ(u)·u^p` |
-| linear | `φ(uj)·H(all but uj) + H(all but uj)` |
-| peel (`q = 1`) | `w·φ(u) + H(u)` |
+| factor (`q > 1`) | `φ(uj)·H(all but uj)` |
+| linear (`q > 1`) | `φ(uj)·H(all but uj) + H(all but uj)` |
 | merge | `H(…, v, …)` with `v = uj·uk^p` or `v = uj + c·uk` in place of `uj, uk` |
 | change input | the same with `v` in place of only one of the two, or `log(uj)` in place of a positive `uj` |
 | power | for a sine or a logarithm in a term: that function to another power, the integer powers next to its own and, where it is positive over the data, a fitted exponent |
 | drop input, drop factor, drop term | the model without it |
 | add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
-| look inside | for a hole: the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power or the logarithm of such a sum; for a hole of one input also a sum of two functions of it, and `log|sum|` of a sum that changes sign; all for the hole alone and for the hole with the terms of the same inputs beside it, which the result then replaces as well |
+| look inside (`q > 1`) | the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power of such a sum |
 | resolve | for a hole of one input: one term or two from families of functions of that input, each scored by the evidence in closed form ("One rule for a hole of one input" below) |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |
 | outer function | `g(m)` for a model `m` of holes only, with `g(m)` one of `exp(m)`, `log(m) + c`, `c − log(m)`, `1/m`, `√m`; `1/m` also for targets of both signs, where a pole of the target is a zero of `m`; there it is no result if the noise is above 30% of a target |
 
-For a hole of one input the rule `resolve` is in the place of "factor",
-"linear", "peel" and the look inside, which are off by default for such a
-hole (`CFG['off']`). Off by default as well: the logarithm of a sum, and the
-look inside with the terms beside a hole.
+A hole of one input has the rule `resolve` where it had "factor", "linear",
+a rule "peel" (`w·φ(u) + H(u)`) and a look inside of its own. These, the
+logarithm of a sum in the look inside and the look inside with the terms
+beside a hole were taken out after the fourth sample (below); the sections
+below that describe them are the record of what they did, and commit
+98cc175 has the code.
 
 The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p`, `sin(a + b·u)` and
 `sin(a + b·u)²`, with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
@@ -798,9 +796,10 @@ A fit of a model costs the cube of the number of points, and a search has
 thousands of fits. Two ways to use more points were tried, both with trees of
 local GPs as in pygptreeo.
 
-**Holes of local GPs in the search** (`local.py`,
-`search(X, y, model=LocalModel, off=OFF)`, `run_benchmark.py --local`). The
-points of a model are divided into blocks of at most 100 points, the leaves
+**Holes of local GPs in the search.** This search was taken out after the
+fourth sample, with the rules that it used; commit 98cc175 has it
+(`local.py`, `search(X, y, model=LocalModel, off=OFF)`,
+`run_benchmark.py --local`). The points of a model are divided into blocks of at most 100 points, the leaves
 of a tree of cuts through the inputs of all its holes: a set of more points
 is cut at the median of the input of largest range, and a point within 5% of
 that range of the cut goes to either side (the overlap of pygptreeo). A hole
@@ -1029,9 +1028,8 @@ Most of the rules that were added for single runs are about a hole of one
 input: the library tried on it without a look ("factor" and "peel"), and the
 look inside with its sum, its two functions, its power and its logarithm of
 a sum and its `log|sum|`. The rule `resolve` is in the place of all of
-these. They are off by default: `CFG['off']` has `'one input'` and
-`'^peel$'`, and with `'^resolve'` in the place of these two the search runs
-with them and without the rule.
+these. For the comparisons below they were off by default and could be put
+back in its place (`--off '^resolve'`); they are no longer in the code.
 
 **The score of a candidate is exact and in closed form.** A term
 `w·a(x)·f(u)` with a Gaussian weight changes the covariance of the targets
@@ -1137,11 +1135,11 @@ result that came by it, with the rule `resolve` on
   interaction": no result of the pass came by any of them, and they have 2%
   of its fits. Without the three, the 41 check runs have the same results.
 
-The first two of the last bullet are off by default since
-(`'log of sum$'` and `', beside$'` in `CFG['off']`). Each was added for one
-target. "No interaction" follows from the model and stays. With this
-default the 168 searches of the table have the same result and score in
-every run, in 416,998 fits and 91 minutes on 4 cores
+The first two of the last bullet were off by default from then on, and are
+out of the code since the fourth sample. Each was added for one target. "No
+interaction" follows from the model and stays. With this default the 168
+searches of the table have the same result and score in every run, in
+416,998 fits and 91 minutes on 4 cores
 (`results/baseline_default_3c2a415.txt`).
 
 ## A review of the code

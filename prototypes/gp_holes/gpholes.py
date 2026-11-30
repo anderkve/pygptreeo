@@ -28,10 +28,7 @@ CFG = dict(
     max_power=4,        # the largest integer power counted as simple; an exponent is within 2 more
     # Functions of one input; 'sin2' is the square of a sine. Also 'poly'.
     library=('pow', 'log', 'logabs', 'exp', 'aff', 'sin', 'sin2'),
-    # Rules that are left out: regular expressions for their names (see search). The rule 'resolve'
-    # is in the place of the other rules for a hole of one input, which '^resolve' in the place
-    # of the first two entries brings back.
-    off=('one input', '^peel$', 'log of sum$', ', beside$'),
+    off=(),             # rules that are left out: regular expressions for their names (see search)
     outer=('log', 'exp', 'expneg', 'inv', 'square'),    # functions around the expression; also 'sqrt'
     # The rule 'symmetry': 'off'; 'add'; 'replace', for it in place of the rules that it stands
     # in for (see moves); or 'first', where the best models get those rules once it has nothing new.
@@ -335,13 +332,13 @@ class Term:
         A2 = np.exp(2 * self.amp[0])
         d_amp = np.sum(W * c['K'])
         if self.feats is None:
-            return d_amp, None, A2 * (W @ c['a']) if c.get('free_a', True) else None, None
+            return d_amp, None, A2 * (W @ c['a']) if c['free_a'] else None, None
         w = np.exp(-2 * self.ls)
         A2W = A2 * W
         Q = A2W * c['P'] * c['g']
         d_ls = 0.5 * w * (Q.ravel() @ c['E'].reshape(-1, len(w)))
-        d_a = (A2W * c['k']) @ c['a'] if c.get('free_a', True) else None
-        d_V = (Q @ c['V'] - Q.sum(1)[:, None] * c['V']) * w if c.get('free_u', True) else None
+        d_a = (A2W * c['k']) @ c['a'] if c['free_a'] else None
+        d_V = (Q @ c['V'] - Q.sum(1)[:, None] * c['V']) * w if c['free_u'] else None
         return d_amp, d_ls, d_a, d_V
 
 
@@ -394,16 +391,12 @@ class Model:
         return sum(node.free[EXPONENT[node.kind]] for t in self.terms for node in t.nodes()
                    if node.kind in EXPONENT)
 
-    def low(self):
-        """Whether the noise of the same size has no floor."""
-        return self.fine
-
     def log_bounds(self, name):
         """The bounds of a log variance. With a floor, the noise of the same
         size is at least exp(-9) of the spread of the targets. Without one,
         the jitter of covariance() still leaves 1e-4 of the spread of the
         constant, which is at least exp(-7)."""
-        return (-25, 1) if self.low() and name in ('noise', 'outside') else LOG_BOUNDS[name]
+        return (-25, 1) if self.fine and name in ('noise', 'outside') else LOG_BOUNDS[name]
 
     def slots(self, given=False):
         """One (array, index, bounds, tag, term index, length scale index) per
@@ -437,7 +430,7 @@ class Model:
         s2 = np.exp(2 * self.hyp[1:])
         if w[2] is not None:
             return s2[0] * w[2]
-        var = s2[0] + 1e-8 * (not self.low()) + s2[2] * w[1] * np.ones(n)
+        var = s2[0] + 1e-8 * (not self.fine) + s2[2] * w[1] * np.ones(n)
         return var + s2[1] * w[0] if self.warp else var
 
     def covariance(self, K, w):
@@ -445,7 +438,7 @@ class Model:
         given or has no floor can be far below the variance of the model at a
         point, so K then has a jitter in proportion to that variance."""
         d = self.noise(len(K), w)
-        K.flat[::len(K) + 1] += d + JITTER * np.diag(K) if self.low() or w[2] is not None else d
+        K.flat[::len(K) + 1] += d + JITTER * np.diag(K) if self.fine or w[2] is not None else d
         return K
 
     def solve(self, X, y, w, cache):
@@ -512,7 +505,7 @@ class Model:
             W -= np.outer(alpha, alpha)
             nll = 0.5 * y @ alpha + np.log(np.diag(L)).sum() + 0.5 * n * np.log(2 * np.pi)
             diag = np.diag(W)
-            if self.low() or w[2] is not None:  # the jitter of covariance() changes with the terms and the constant
+            if self.fine or w[2] is not None:   # the jitter of covariance() changes with the terms and the constant
                 W = W + JITTER * np.diag(diag)
             d = [t.grad(W, c) for t, c in zip(self.terms, cache)]
             grad = np.zeros(len(p))
@@ -810,24 +803,16 @@ def moves(model, X, outer=(), every=True):
                 new = copy.deepcopy(t)
                 new.feats[j] = Node('log', [t.feats[j]])
                 emit('change input', i, [new])
-            # The hole is a known function of input j times a smaller hole.
-            lib = library(t.feats[j], X)
-            one = ', one input' if q == 1 else ''       # in the name of a rule that leaves no hole
-            for f in lib:
+            # The hole is a known function of input j times a smaller hole. A hole of one input
+            # is left to the rule 'resolve'.
+            for f in library(t.feats[j], X) if q > 1 else ():
                 new = copy.deepcopy(lower)
                 new.factors.append(f)
                 if every or f.kind in ('log', 'logabs', 'poly'):
-                    emit('factor' + one, i, [new])
-                if q == 1 and f.kind != 'pow' and every:    # ... or that function times a power
-                    for p in (n for n in lib if n.kind == 'pow' and n.kids[0] is t.feats[j]):
-                        both = copy.deepcopy(new)
-                        both.factors.append(p)
-                        emit('factor' + one, i, [both])
+                    emit('factor', i, [new])
                 # ... plus a smaller hole (the hole is linear in that function).
-                if (q > 1 or t.factors) and (every or f.kind == 'poly'):
-                    emit('linear' + one, i, [new, lower])
-                if q == 1:                              # ... plus the hole itself
-                    emit('peel', i, [new, t])
+                if every or f.kind == 'poly':
+                    emit('linear', i, [new, lower])
         for j, k in itertools.combinations(range(q), 2):
             # Inputs j and k do not interact.
             emit('no interaction', i, [without(j, amp=t.amp[0] - 0.35),
@@ -926,164 +911,65 @@ def total(nodes, coef, X, const, p, free):
     return Node('pow', [node], [p]) if free else node
 
 
-def beside(model, i):
-    """The numbers of the symbolic terms beside the hole of term i: those with
-    the factors of that term and, for the rest, functions of the inputs of
-    the hole only."""
-    t, out = model.terms[i], []
-    feats = {f.text() for f in t.feats}
-    for k, s in enumerate(model.terms):
-        rest = [f.text() for f in s.factors]
-        if k == i or s.feats is not None or not all(f.text() in rest and not rest.remove(f.text()) for f in t.factors):
-            continue
-        more = [f for f in s.factors if f.text() in rest and not rest.remove(f.text())]
-        for j, f in enumerate(more):        # the input that each of these is a function of
-            while f.kind not in ('var', 'mono', 'lin'):
-                f = f.kids[0]
-            more[j] = f.text()
-        if (more or t.factors) and feats.issuperset(more):
-            out.append(k)
-    return out
-
-
 def inside(model, X, y, w, n_best=2):
-    """Candidates from a look inside the holes of a fitted model, as (rule, new
-    model). The fit gives the values of a hole at the data. Least squares
-    finds the sum of functions of the inputs of the hole that is closest to
-    them (see simple), and the hole is replaced by the terms of that sum, or
-    by the sum as a factor. A hole of one input is also replaced by a sum of
-    two functions of it. For a hole of one sign the same is done with
-    powers of its values, and the hole is replaced by a power of the sum.
-    With exponentials of its values, it is replaced by the logarithm of the
-    sum, and for a hole of one input also by log|sum| of a sum that changes
-    sign. For a hole of one input the power and the logarithm only where the
-    library does not have the result already. All of this is done for the hole alone and
-    for the hole together with the terms beside it (see beside), which the
-    result then replaces as well."""
+    """Candidates from a look inside the holes of several inputs of a fitted
+    model, as (rule, new model). The fit gives the values of a hole at the
+    data. Least squares finds the sum of functions of the inputs of the hole
+    that is closest to them (see simple), and the hole is replaced by the
+    terms of that sum, or by the sum as a factor. For a hole of one sign the
+    same is done with powers of its values, and the hole is replaced by a
+    power of the sum. A hole of one input is left to the rule 'resolve'."""
     out = []
     with np.errstate(all='ignore'):
-        cache = [dict(free_a=True, free_u=True) for _ in model.terms]
-        solved = model.solve(X, y, w, cache)
         for i, (t, values) in enumerate(zip(model.terms, model.holes(X, y, w)[0] or [])):
-            if values is None or not np.isfinite(values[0]).all():
+            if values is None or len(t.feats) == 1 or not np.isfinite(values[0]).all():
                 continue
-            alone, err = values[:2]
-            near = beside(model, i) if 'K' in cache[i] else []
-            both = alone + sum(cache[k]['K'] @ solved[1] for k in near) / cache[i]['a'] if near else None
+            h, err = values[:2]
             menu = [simple(f, X) for f in t.feats]
             groups = [np.column_stack([v for _, v in m]) for m in menu]
 
             def emit(what, new_terms):
                 m = copy.deepcopy(model)
-                m.terms = [c for k, term in enumerate(m.terms) if k not in gone
-                           for c in ([copy.deepcopy(s) for s in new_terms] if k == i else [term])]
-                out.append((f"look inside: {what}{', beside' if gone else ''}"
-                            f"{', one input' if len(t.feats) == 1 else ''}", tidy(m)))
+                m.terms[i:i + 1] = [copy.deepcopy(s) for s in new_terms]
+                out.append((f"look inside: {what}", tidy(m)))
 
-            def best(target, s, least=0.1, pair=None):
+            def best(target, s, least=0.1):
                 """The sums closest to the target, without a constant and with
                 one that is not small beside the sum (at least `least` of its
-                rms), the closest first: (chi^2, nodes, coefficients, const).
-                With `pair`, functions of one input, the sums of two of them."""
+                rms), the closest first: (chi^2, nodes, coefficients, const)."""
                 found, start = [], None
-                men = [pair, pair] if pair else menu
-                grp = [np.column_stack([v for _, v in m]) for m in men] if pair else groups
                 for const in (True, False):         # the choice without a constant starts from that with one
-                    chi2, pick, coef = sums(grp, target, s, const, start)
-                    start = pick[np.argmin(chi2), :len(men)]
-                    order = [k for k in np.argsort(chi2) if not pair or pick[k, 0] < pick[k, 1]]
-                    for k in order[:n_best]:
-                        nodes = [men[j][f][0] for j, f in enumerate(pick[k, :len(men)])]
+                    chi2, pick, coef = sums(groups, target, s, const, start)
+                    start = pick[np.argmin(chi2), :len(menu)]
+                    for k in np.argsort(chi2)[:n_best]:
+                        nodes = [menu[j][f][0] for j, f in enumerate(pick[k, :len(menu)])]
                         part = sum(cf * nd(X) for cf, nd in zip(coef[k], nodes))
                         if not const or abs(coef[k, -1]) > least * np.sqrt(np.mean(part ** 2)):
                             found.append((chi2[k], nodes, coef[k], const))
                 return sorted(found, key=lambda f: f[0])
 
-            def flat(value, coef, const):
-                """Whether a sum stays so close to its constant that a power or
-                a logarithm of it is close to the sum itself."""
-                return const and np.abs(value / coef[-1] - 1).max() < 0.3
-
-            for h, gone in [(alone, [])] + ([(both, near)] if near and np.isfinite(both).all() else []):
-                # The hole as a sum. Without factors, its constant is that of the model.
-                least = 0.1 if t.factors else 0.0
-                one, nodes, coef, const = best(h, err, least)[0]
-                emit('sum', [Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
-                     + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
-                if t.factors and (const or len(nodes) > 1):
-                    emit('sum', [Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
-                # ... and, for a hole of one input, as a sum of two functions of it where that is closer:
-                # the closest two, and the closest two without a parameter.
-                for pair in (menu[0], [f for f in menu[0] if not any(f[0].free)]) if len(t.feats) == 1 else ():
-                    chi2, nodes, coef, const = best(h, err, least, pair)[0]
-                    if chi2 < one:
-                        emit('two functions', [Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
-                             + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
-                # The hole as a power of a sum: the sum from |hole|^(1/p).
-                found = []
-                for p in (0.5, -0.5, -1.0, -2.0, 2.0) if (h > 0).all() or (h < 0).all() else ():
-                    target = np.abs(h) ** (1 / p)
-                    if np.isfinite(target).all():
-                        found += [f + (p,) for f in best(target, np.abs(target / (p * h)) * err)]
-                done = set()
-                for _, nodes, coef, const, p in sorted(found, key=lambda f: f[0]):
-                    key = (tuple(nd.text() for nd in nodes), const)
-                    value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
-                    node = total(nodes, coef, X, const, p, True)
-                    # For one input the library has (1 + c*v)^p of a power v already.
-                    if (key not in done and len(done) < n_best and (value > 0).all() and node is not None
-                            and (len(nodes) > 1 or (const and nodes[0].kind != 'pow')) and not flat(value, coef, const)):
-                        done.add(key)
-                        emit('power of sum', [Term(t.factors + [node], None, t.amp[0])])
-                # The hole as the logarithm of a sum: the sum from exp(hole/v), for some sizes of v.
-                found = []
-                for v in h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) if 'log' in CFG['library'] else ():
-                    target = np.exp(h / v)
-                    if np.isfinite(target).all():
-                        found += best(target, np.abs(target / v) * err)
-                for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
-                    value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
-                    node = total(nodes, coef, X, const, 1.0, True)
-                    # For one input the logarithm of a power or of an exponential is in the library.
-                    if ((value > 0).all() and node is not None and not flat(value, coef, const)
-                            and (len(nodes) > 1 or nodes[0].kind == 'sin' or (const and nodes[0].kind != 'pow'))):
-                        if const:       # (1 + c*sum)^1, with c kept away from 0, where the logarithm is a line
-                            node.free[1] = False
-                            node.bounds = [(0.3, 50.0) if node.th[0] > 0 else (-50.0, -0.3), node.bounds[1]]
-                        emit('log of sum', [Term(t.factors + [Node('log', [node if const else node.kids[0]])],
-                                                 None, t.amp[0])]
-                             + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
-                        break
-                # ... and, for a hole of one input, of a sum that changes sign: log|sum|. The sum is taken to
-                # change sign where one of its functions passes the value it has at the smallest exp(hole/v).
-                # A term of an expression inside exp() is p*log|sum| for a factor |sum|^p, so there v is known.
-                sizes = h.std() * np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0])
-                if model.warp == 'log' and not t.factors:
-                    sizes = np.append(sizes, np.array([0.5, 1.0, 2.0, -0.5, -1.0, -2.0]) / model.warp_args[0])
-                found = []
-                for v in sizes if len(t.feats) == 1 else ():
-                    target = np.exp(h / v)
-                    for column in groups[0].T if 'logabs' in CFG['library'] and np.isfinite(target).all() else ():
-                        sign = np.where(column > column[np.argmin(target)], 1.0, -1.0)
-                        # The constant sets where the sum changes sign, however small it is beside the sum.
-                        found += best(sign * target, np.abs(target / v) * err, least=0.0)
-                for _, nodes, coef, const in sorted(found, key=lambda f: f[0]):
-                    value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
-                    if (value > 0).all() or (value < 0).all():
-                        continue
-                    if (coef[-1] if const else coef.max()) <= 0:        # log|sum| is that of the sum with the other sign
-                        coef = -coef
-                    node = total(nodes, coef, X, const, 1.0, True)
-                    if node is None or flat(value, coef, const):
-                        continue
-                    if const:       # (1 + c*sum)^1, whose zero can lie anywhere in the data
-                        node.free[1] = False
-                        reach = max(50.0, 4 * abs(node.th[0]))
-                        node.bounds = [(0.3, reach) if node.th[0] > 0 else (-reach, -0.3), node.bounds[1]]
-                    emit('log|sum|', [Term(t.factors + [Node('logabs', [node if const else node.kids[0]])],
-                                          None, t.amp[0])]
-                         + [Term(t.factors, None, t.amp[0])] * bool(t.factors))
-                    break
+            # The hole as a sum. Without factors, its constant is that of the model.
+            _, nodes, coef, const = best(h, err, 0.1 if t.factors else 0.0)[0]
+            emit('sum', [Term(t.factors + [nd], None, t.amp[0]) for nd in nodes]
+                 + [Term(t.factors, None, t.amp[0])] * (const and bool(t.factors)))
+            if t.factors:
+                emit('sum', [Term(t.factors + [total(nodes, coef, X, const, 1.0, False)], None, t.amp[0])])
+            # The hole as a power of a sum: the sum from |hole|^(1/p).
+            found = []
+            for p in (0.5, -0.5, -1.0, -2.0, 2.0) if (h > 0).all() or (h < 0).all() else ():
+                target = np.abs(h) ** (1 / p)
+                if np.isfinite(target).all():
+                    found += [f + (p,) for f in best(target, np.abs(target / (p * h)) * err)]
+            done = set()
+            for _, nodes, coef, const, p in sorted(found, key=lambda f: f[0]):
+                key = (tuple(nd.text() for nd in nodes), const)
+                value = sum(cf * nd(X) for cf, nd in zip(coef, nodes)) + (coef[-1] if const else 0)
+                node = total(nodes, coef, X, const, p, True)
+                # Not a sum that stays close to its constant: a power of it is close to the sum itself.
+                if (key not in done and len(done) < n_best and (value > 0).all() and node is not None
+                        and not (const and np.abs(value / coef[-1] - 1).max() < 0.3)):
+                    done.add(key)
+                    emit('power of sum', [Term(t.factors + [node], None, t.amp[0])])
     return out
 
 
@@ -1688,7 +1574,7 @@ def transforms(y, y_scale, noise=None):
 
 @threadpool_limits.wrap(limits=1)       # so that a result does not depend on the number of cores
 def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
-           max_steps=40, workers=4, seed=0, verbose=True, keep=5, model=None, noise=None, **cfg):
+           max_steps=40, workers=4, seed=0, verbose=True, keep=5, noise=None, **cfg):
     """Beam search from a single hole. Each step refines the `beam` best
     models and the best model of each function around the expression, until
     all of these have been refined or none of them has improved for `patience`
@@ -1701,11 +1587,10 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     tell from it, the best first and each function once (see distinct). At
     the end the models near the best are also tried with each rounded
     parameter at its other simple values (see roundings). y should be scaled to unit variance, with
-    y_scale the factor that gives it its units back. `model` is the class of
-    the models, Model if not given. `noise` is the standard deviation of the
-    noise of each target, in the units of y, if it is known: the models then
-    have this noise times one fitted factor, in place of noise levels of
-    their own. cfg replaces entries of CFG. A candidate whose rule matches
+    y_scale the factor that gives it its units back. `noise` is the standard
+    deviation of the noise of each target, in the units of y, if it is known:
+    the models then have this noise times one fitted factor, in place of
+    noise levels of their own. cfg replaces entries of CFG. A candidate whose rule matches
     an entry of CFG['off'] is left out. Each model has the rules it came by
     in `path`, and the counts have the fits of each rule in `rules`."""
     CFG.update(cfg)
@@ -1713,7 +1598,7 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
     t0 = time.time()
     d = X.shape[1]
     targets, outer = transforms(y, y_scale, noise)
-    root = (model or Model)([Term(feats=[var(j) for j in range(d)])])
+    root = Model([Term(feats=[var(j) for j in range(d)])])
     root.y_scale = y_scale
     if noise is not None:
         root.hyp[1] = 0.0
