@@ -436,9 +436,15 @@ sample, with the search held fixed").
 - *i.26.2: a sine over a quarter of a period.* The library has a sine only
   where the data show 0.4 of a period (`sine`), and the angles here go from
   0 to π/2. Some limit is needed, since a sine over a small part of its
-  period is not told from a power of its input. To weigh: `sin(u)` and
-  `cos(u)` at a frequency of exactly 1, with no parameter, for an input
-  whose range fits an angle in radians.
+  period is not told from a power of its input. Done since: `sin(u)` and
+  `cos(u)` at a frequency of exactly 1, with no parameter, where the data
+  show 0.2 to 0.4 of their period (`turn`), and the powers −1 and −2 of a
+  sine among the families of `resolve`. The formula then scores 443, 400
+  and 382 in the three seeds, 46 to 82 above the results of the sample, and
+  the search has 441, 396 and 383, right in all three. Two are the formula
+  under the reciprocal, 2 and 4 below its plain form, and the third has
+  `(1 + c·sin(x2))^−1` with a large `c` for `1/sin(x2)` (Issues). The 41
+  check runs have the same result and score in every run.
 - *i.29.16: a fit at a second optimum.* The formula under the root scores
   261 in seed 1 and the result 98. Under the root, fitted in full:
   `H(x1, x2, x3, x4)` −48.0 and `H(x3 − x4, x1, x2)` −21.8 with the

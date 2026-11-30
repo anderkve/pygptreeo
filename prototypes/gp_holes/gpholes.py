@@ -689,6 +689,16 @@ def sine(f, X, k, phase=0.0):
                 bounds=[(-2, 2), (0.8 * np.pi * size / span, 120 * np.pi * size / span)])
 
 
+def turn(f, X):
+    """sin(f) and cos(f) with no parameter, where the data show 0.2 to 0.4 of
+    their period: an angle in radians over about a quarter turn, which is too
+    little for a fitted sine (see sine)."""
+    u = f(X)
+    size = size_of(u)
+    return [Node('sin', [f], [phase, size], [False, False], scale=size)
+            for phase in (0.0, np.pi / 2) if 0.4 * np.pi <= np.ptp(u) < 0.8 * np.pi]
+
+
 def library(f, X):
     """Candidate functions of the feature f: nodes with starting values."""
     u = f(X)
@@ -707,7 +717,7 @@ def library(f, X):
         # Polynomials of degree 2 to 4 with constant term 1.
         out += [Node('poly', [g], [c] + [0.0] * (deg - 1), scale=top)
                 for deg in (2, 3, 4) for c in (-0.5, 0.5)]
-    out += [sine(f, X, k) for k in (0.5, 1, 2, 4)]
+    out += [sine(f, X, k) for k in (0.5, 1, 2, 4)] + turn(f, X)
     out = [n for n in out if n.kind in CFG['library']]
     if 'sin2' in CFG['library']:        # squared sines; other powers come by the rule 'power' (see powers)
         out += [Node('pow', [sine(f, X, k)], [2.0], [False]) for k in (0.5, 1, 2)]
@@ -841,6 +851,7 @@ def simple(f, X):
     else:
         nodes = [Node('pow', [f], [p], [False]) for p in (1.0, 2.0, 3.0, -1.0, -2.0)] + [Node('logabs', [f])]
     nodes += [sine(f, X, k, phase) for k in (0.5, 0.75, 1, 1.5, 2, 3, 4) for phase in (0.0, np.pi / 2)]
+    nodes += turn(f, X)
     nodes += [Node('exp', [f], [c * size_of(u) / u.std()], scale=size_of(u)) for c in (-2, -1, 1, 2)]
     with np.errstate(all='ignore'):
         return [(node, v) for node, v in ((node, node(X)) for node in nodes if node.kind in CFG['library'])
@@ -1010,6 +1021,8 @@ def families(f, X):
                       lambda th, phase=phase: sine(f, X, th[0] * span / (2 * np.pi), phase),
                       [(2 * np.pi * k / span,) for k in (0.4, 0.5, 0.75, 1, 1.5, 2, 3, 4)],
                       [(0.8 * np.pi / span, 120 * np.pi / span)]))
+    for node in turn(f, X) if 'sin' in kinds else ():
+        waves.append((lambda th, v=node(X): v, lambda th, node=node: node, [()], []))
     out += inner[3 if len(inner) > 2 and not len(inner[2][2][0]) else 2:] + waves
 
     def aff(node, th, p):
@@ -1036,7 +1049,7 @@ def families(f, X):
             out.append((lambda th, values=values: np.log(np.abs(1 + th[0] * values(th[1:]))),
                         lambda th, node=node: Node('logabs', [aff(node, th, 1.0)]), at, [(None, None)] + bounds))
     for values, node, starts, bounds in waves:
-        for p in (2.0, 3.0, 4.0):
+        for p in (-2.0, -1.0, 2.0, 3.0, 4.0):
             out.append((lambda th, values=values, p=p: values(th) ** p,
                         lambda th, node=node, p=p: Node('pow', [node(th)], [p], [False]), starts, bounds))
         if 'logabs' in kinds:

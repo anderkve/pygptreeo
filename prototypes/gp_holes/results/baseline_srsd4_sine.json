@@ -1,0 +1,364 @@
+{
+ "srsd4/i.26.2/0": {
+  "target": "sin(theta1) / sin(theta2)",
+  "n": 100,
+  "d": 2,
+  "result": "1/(1*sin(1*x2)*(1/sin(1*x1)) + 9.32e-05)",
+  "score": 440.506185339518,
+  "holes": 0,
+  "key": "1/(1/sin(1*x1)*sin(1*x2))",
+  "err": {
+   "in": {
+    "rms": 38.89282238627714,
+    "rel": 7.204660731455897e-05
+   },
+   "out": {
+    "rms": 14.698823906652594,
+    "rel": 7.119752384796475e-05
+   }
+  },
+  "right": true,
+  "alternatives": [],
+  "steps": 3,
+  "fits": 1594,
+  "seconds": 17.776645183563232,
+  "cpu": 52.82,
+  "path": [
+   "outer function: 1/(m)",
+   "factor",
+   "resolve: one term",
+   "power"
+  ],
+  "rules": {
+   "outer function: exp(m)": [
+    1,
+    1
+   ],
+   "outer function: log(m) + c": [
+    1,
+    1
+   ],
+   "outer function: c - log(m)": [
+    1,
+    1
+   ],
+   "outer function: 1/(m)": [
+    1,
+    1
+   ],
+   "outer function: sqrt(m)": [
+    1,
+    1
+   ],
+   "drop term": [
+    27,
+    3
+   ],
+   "drop input": [
+    23,
+    1
+   ],
+   "change input": [
+    120,
+    23
+   ],
+   "factor": [
+    512,
+    3
+   ],
+   "linear": [
+    512,
+    14
+   ],
+   "no interaction": [
+    11,
+    0
+   ],
+   "merge": [
+    44,
+    1
+   ],
+   "look inside: sum": [
+    11,
+    0
+   ],
+   "look inside: power of sum": [
+    16,
+    0
+   ],
+   "drop factor": [
+    24,
+    1
+   ],
+   "resolve: two terms": [
+    24,
+    24
+   ],
+   "resolve: one term": [
+    36,
+    36
+   ],
+   "power": [
+    69,
+    23
+   ],
+   "add hole": [
+    21,
+    0
+   ],
+   "rounding": [
+    0,
+    4
+   ]
+  },
+  "truth": {
+   "score": 442.75919703950984,
+   "holes": 0,
+   "key": "1/sin(1*x2)*sin(1*x1)",
+   "text": "0.999*sin(1*x1)*(1/sin(1*x2)) + 5.66e-05"
+  }
+ },
+ "srsd4/i.26.2/1": {
+  "target": "sin(theta1) / sin(theta2)",
+  "n": 100,
+  "d": 2,
+  "result": "1/(1*sin(1*x2)*(1/sin(1*x1)) - 0.000593)",
+  "score": 395.89391924472807,
+  "holes": 0,
+  "key": "1/(1/sin(1*x1)*sin(1*x2))",
+  "err": {
+   "in": {
+    "rms": 1.4179853512716798,
+    "rel": 0.00050780259005022
+   },
+   "out": {
+    "rms": 1075.6406531261055,
+    "rel": 0.0004395889609702812
+   }
+  },
+  "right": true,
+  "alternatives": [],
+  "steps": 3,
+  "fits": 1721,
+  "seconds": 17.571640729904175,
+  "cpu": 55.129999999999995,
+  "path": [
+   "outer function: 1/(m)",
+   "factor",
+   "resolve: one term",
+   "power"
+  ],
+  "rules": {
+   "outer function: exp(m)": [
+    1,
+    1
+   ],
+   "outer function: log(m) + c": [
+    1,
+    1
+   ],
+   "outer function: c - log(m)": [
+    1,
+    1
+   ],
+   "outer function: 1/(m)": [
+    1,
+    1
+   ],
+   "outer function: sqrt(m)": [
+    1,
+    1
+   ],
+   "drop term": [
+    27,
+    2
+   ],
+   "drop input": [
+    29,
+    2
+   ],
+   "change input": [
+    126,
+    17
+   ],
+   "factor": [
+    565,
+    12
+   ],
+   "linear": [
+    565,
+    15
+   ],
+   "no interaction": [
+    12,
+    1
+   ],
+   "merge": [
+    48,
+    1
+   ],
+   "look inside: sum": [
+    12,
+    0
+   ],
+   "look inside: power of sum": [
+    16,
+    0
+   ],
+   "drop factor": [
+    22,
+    1
+   ],
+   "resolve: one term": [
+    30,
+    30
+   ],
+   "resolve: two terms": [
+    20,
+    20
+   ],
+   "power": [
+    88,
+    29
+   ],
+   "add hole": [
+    15,
+    1
+   ],
+   "rounding": [
+    0,
+    4
+   ]
+  },
+  "truth": {
+   "score": 400.080670446224,
+   "holes": 0,
+   "key": "1/sin(1*x2)*sin(1*x1)",
+   "text": "1*sin(1*x1)*(1/sin(1*x2)) - 0.000324"
+  }
+ },
+ "srsd4/i.26.2/2": {
+  "target": "sin(theta1) / sin(theta2)",
+  "n": 100,
+  "d": 2,
+  "result": "1.94e+03*sin(1*x1)*(1 + 1.94e+03*sin(1*x2))^-1 - 0.000129",
+  "score": 382.6329652503667,
+  "holes": 0,
+  "key": "(1 + ?*sin(1*x2))^-1*sin(1*x1)",
+  "err": {
+   "in": {
+    "rms": 39.52887751380615,
+    "rel": 0.0005399526087817939
+   },
+   "out": {
+    "rms": 0.16280612765694702,
+    "rel": 0.000576247325252848
+   }
+  },
+  "right": true,
+  "alternatives": [
+   [
+    382.17057366891214,
+    0,
+    "1*sin(1*x1)*(1/sin(1*x2)) - 9.89e-05",
+    true
+   ]
+  ],
+  "steps": 2,
+  "fits": 1293,
+  "seconds": 18.99019145965576,
+  "cpu": 57.80000000000001,
+  "path": [
+   "factor",
+   "resolve: one term"
+  ],
+  "rules": {
+   "outer function: exp(m)": [
+    1,
+    1
+   ],
+   "outer function: log(m) + c": [
+    1,
+    1
+   ],
+   "outer function: c - log(m)": [
+    1,
+    1
+   ],
+   "outer function: 1/(m)": [
+    1,
+    1
+   ],
+   "outer function: sqrt(m)": [
+    1,
+    1
+   ],
+   "drop term": [
+    26,
+    3
+   ],
+   "drop input": [
+    21,
+    0
+   ],
+   "change input": [
+    93,
+    13
+   ],
+   "factor": [
+    382,
+    13
+   ],
+   "linear": [
+    382,
+    13
+   ],
+   "no interaction": [
+    8,
+    1
+   ],
+   "merge": [
+    32,
+    1
+   ],
+   "look inside: sum": [
+    8,
+    0
+   ],
+   "look inside: power of sum": [
+    6,
+    0
+   ],
+   "drop factor": [
+    25,
+    0
+   ],
+   "resolve: one term": [
+    39,
+    38
+   ],
+   "resolve: two terms": [
+    26,
+    25
+   ],
+   "power": [
+    80,
+    25
+   ],
+   "add hole": [
+    12,
+    1
+   ],
+   "rounding": [
+    0,
+    9
+   ]
+  },
+  "truth": {
+   "score": 381.98389108881497,
+   "holes": 0,
+   "key": "1/sin(1*x2)*sin(1*x1)",
+   "text": "1*sin(1*x1)*(1/sin(1*x2)) - 0.000109"
+  }
+ }
+}

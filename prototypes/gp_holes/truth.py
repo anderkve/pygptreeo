@@ -29,7 +29,7 @@ import copy
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-from gpholes import Model, Node, Term, library, nice, pairings, transforms, var, warp
+from gpholes import Model, Node, Term, library, nice, pairings, transforms, turn, var, warp
 
 C = 299792458.0
 FORMS = {
@@ -137,7 +137,8 @@ FORMS = {
     # The term in u and x is below 1% of t.
     'i.15.3t': ["T(x1, aff(x2, -1/C**2, -0.5, 2)), T(x2, x3, aff(x2, -1/C**2, -0.5, 2))",
                 "T(x1), T(x2, x3)", "T(x1)", ('log', "T(log(x1))")],
-    'i.26.2': ('log', "H(x1), H(x2)"),                           # a quarter period is too little for a sine
+    'i.26.2': ["T(sin(x1, 1), pw(sin(x2, 1), -1))", ('inv', "T(sin(x2, 1), pw(sin(x1, 1), -1))"),
+               ('log', "T(log(sin(x1, 1))), T(log(sin(x2, 1)))")],
     'i.29.16': ('square', "T(pw(x1, 2)), T(pw(x2, 2)), T(x1, x2, cos(add(x3, x4, -1), 1))"),
     'i.43.31': ["T(x1, x2)", ('log', "T(log(x1)), T(log(x2))")],
     'ii.2.42': ["T(x1, add(x2, x3, -1), x4, pw(x5, -1))",
@@ -194,8 +195,10 @@ class Build:
         return n
 
     def sin(self, u, b, a=0.0, p=1):
-        n = self.lib(u, ('sin',))
-        n.th[:] = a, b * n.scale
+        plain = [n for n in turn(u, self.X) if b == 1 and n.th[0] == a]     # sin(u) or cos(u) with no parameter
+        n = plain[0] if plain else self.lib(u, ('sin',))
+        if not plain:
+            n.th[:] = a, b * n.scale
         return n if p == 1 else Node('pow', [n], [p], [False])
 
     def cos(self, u, b, p=1):

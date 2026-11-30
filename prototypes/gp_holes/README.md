@@ -83,7 +83,9 @@ below that describe them are the record of what they did, and commit
 The library is `u^p`, `log(u)`, `exp(c·v)`, `(1 + c·v)^p`, `sin(a + b·u)` and
 `sin(a + b·u)²`, with `v` one of `u`, `u²`, `1/u`. For an input that changes sign, `u^p` and
 `log(u)` are replaced by the powers 1, 2, 3, −1 and −2 and by `log|u|`. A sine must show at
-least 0.4 of a period over the data. A polynomial `1 + c1·v + … + ck·v^k` with
+least 0.4 of a period over the data; where they show 0.2 to 0.4 of the period
+of `sin(u)` itself, the library has `sin(u)` and `cos(u)` with no parameter.
+A polynomial `1 + c1·v + … + ck·v^k` with
 `k` from 2 to 4 can be added (`'poly'` in `CFG['library']`); it is not in the
 library by default.
 
@@ -1044,9 +1046,9 @@ one place (`families`): `u^p` for the simple `p`, `log|u|`, a fitted power,
 `exp(r·v)` with `v` one of `u`, `u²` and `1/u`, `sin(b·u)` and `cos(b·u)`;
 `(1 + c·g)^p` and `log|1 + c·g|` for `g` one of `u`, `u²`, `1/u`, the
 exponentials and the sines, also with the zero of `1 + c·g` between two
-neighbouring points; and the powers 2 to 4 and the logarithm of a sine.
-About 60 families, each with at most two parameters, which are fitted to the
-gain.
+neighbouring points; and the powers −2, −1 and 2 to 4 and the logarithm of
+a sine. About 60 families, each with at most two parameters, which are
+fitted to the gain.
 
 **The candidates** are single terms, pairs of two functions without a
 parameter, and, where none of these gains what the hole does, pairs of one
@@ -1226,7 +1228,12 @@ size (`run_held_out.py --scaled`), run once after the others were in.
 - **i.26.2** cannot be written by the search. Its angles go up to π/2, a
   quarter of a period, and the library has a sine only where the data show
   0.4 of one. One result has a hole, `x1·x2·H(x1/x2) + 0.99·x1/x2` in seed
-  2. It is not partly right: the formula is not of that form.
+  2. It is not partly right: the formula is not of that form. Since this
+  test the library has `sin(u)` and `cos(u)` with no parameter for such an
+  input, and `resolve` the powers −1 and −2 of a sine. With them the three
+  seeds are right (`results/baseline_srsd4_sine.txt`): `1/(sin(x2)/sin(x1))`
+  in two, and `c·sin(x1)·(1 + c·sin(x2))^−1` with `c` of 1,940 in the third.
+  The 41 check runs have the same results, with 0.7% more fits.
 - **i.29.16** can be written, as three terms under a root, and the formula
   scores 120 to 163 above the three results (`truth.py`): these are misses
   of the search. The results are the first terms of its series without the
