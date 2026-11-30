@@ -67,7 +67,9 @@ functions of one input:
 | change input | the same with `v` in place of only one of the two, or `log(uj)` in place of a positive `uj` |
 | power | for a sine or a logarithm in a term: that function to another power, the integer powers next to its own and, where it is positive over the data, a fitted exponent |
 | drop input, drop factor, drop term | the model without it |
-| add hole | for a model with no hole left: the model and `H(xj)`, or a hole of all inputs; kept only if it scores above the model |
+| drop inner | for a sum or a product inside a factor: one of its two parts |
+| plainer | `u/v` for `1/(v/u)`, and `log(u/v)` or `log(u·v)` for `log(u) − log(v)` or the sum |
+| open | for a model with no hole left, a hole back: `H(xj)` or a hole of all inputs beside the terms or as a new factor of a term, or a hole of its input in the place of a factor; kept only if it scores above the model |
 | look inside (`q > 1`) | the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power of such a sum |
 | resolve | for a hole of one input: one term or two from families of functions of that input, each scored by the evidence in closed form ("One rule for a hole of one input" below) |
 | symmetry | for a hole: what follows from a linear relation between its values and its derivatives at the data (below); off by default |

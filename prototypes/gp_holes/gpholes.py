@@ -745,6 +745,42 @@ def powers(f, X):
     return out
 
 
+def feature(f):
+    """The input of a factor: what its function is a function of."""
+    while len(f.kids) == 1:
+        f = f.kids[0]
+    return f
+
+
+def inner(f):
+    """The node f with a sum or a product inside it replaced by one of its
+    two parts, in every way."""
+    out = list(f.kids) if len(f.kids) == 2 else []
+    for k, kid in enumerate(f.kids):
+        for g in inner(kid):
+            new = copy.copy(f)
+            new.kids = f.kids[:k] + [g] + f.kids[k + 1:]
+            out.append(new)
+    return out
+
+
+def plainer(f):
+    """The node f with a part written with a function less, in every way: u/v
+    for 1/(v/u), and log(u/v) or log(u*v) for log(u) - log(v) or the sum."""
+    out, a = [], f.kids[0] if f.kids else None
+    if f.kind == 'pow' and a.kind == 'mono' and not (f.free[0] or a.free[0]) and f.th[0] == a.th[0] == -1:
+        out.append(Node('mono', a.kids[::-1], [-1.0], [False]))
+    if (f.kind == 'lin' and not f.free[0] and abs(f.th[0]) == f.scale
+            and a.kind == f.kids[1].kind and a.kind in ('log', 'logabs')):
+        out.append(Node(a.kind, [Node('mono', [a.kids[0], f.kids[1].kids[0]], [f.th[0] / f.scale], [False])]))
+    for k, kid in enumerate(f.kids):
+        for g in plainer(kid):
+            new = copy.copy(f)
+            new.kids = f.kids[:k] + [g] + f.kids[k + 1:]
+            out.append(new)
+    return out
+
+
 def pairings(a, b, X):
     """Candidate combinations of two features into one: a + c*b and a*b^p."""
     with np.errstate(all='ignore'):
@@ -773,20 +809,27 @@ def moves(model, X, outer=(), every=True):
             m.warp, m.offset, m.warp_args, m.fresh = name, offset, args, True
             out.append((f"outer function: {OUTER_TEXT[name].format(m='m', c='c')}", m))
 
-    # A model with no hole left gets a new one beside its terms, in one input or
-    # in all of them. It is kept only if it scores above this model (see search).
-    d = X.shape[1]
-    if not model.n_holes():
-        for js in [[j] for j in range(d)] + [list(range(d))] * (d > 1):
-            m = copy.deepcopy(model)
-            m.terms.append(Term(feats=[var(j) for j in js]))
-            m.floor = model.score
-            out.append(('add hole', tidy(m)))
-
-    def emit(rule, i, new_terms):
+    def emit(rule, i, new_terms, floor=None):
         m = copy.deepcopy(model)
         m.terms[i:i + 1] = [copy.deepcopy(s) for s in new_terms]      # each term with nodes of its own
+        if floor is not None:
+            m.floor = floor
         out.append((rule, tidy(m)))
+
+    # A model with no hole left gets one back: beside its terms, as a factor of a
+    # term, or in the place of a factor, as a hole of the input of that factor.
+    # The first two have one input or all of them. A candidate is kept only if
+    # it scores above this model (see search).
+    d = X.shape[1]
+    if not model.n_holes():
+        holes = [[var(j)] for j in range(d)] + [[var(j) for j in range(d)]] * (d > 1)
+        for feats in holes:
+            emit('open', len(model.terms), [Term(feats=feats)], model.score)
+        for i, t in enumerate(model.terms):
+            for feats in holes:
+                emit('open', i, [Term(t.factors, feats, t.amp[0])], model.score)
+            for j, f in enumerate(t.factors):
+                emit('open', i, [Term(t.factors[:j] + t.factors[j + 1:], [feature(f)], t.amp[0])], model.score)
 
     for i, t in enumerate(model.terms):
         emit('drop term', i, [])
@@ -796,10 +839,11 @@ def moves(model, X, outer=(), every=True):
                 del new.factors[j]
                 emit('drop factor', i, [new])
         for j, f in enumerate(t.factors):
-            for g in powers(f, X):
+            for rule, g in ([('power', g) for g in powers(f, X)] + [('drop inner', g) for g in inner(f)]
+                            + [('plainer', g) for g in plainer(f)]):
                 new = copy.deepcopy(t)
                 new.factors[j] = g
-                emit('power', i, [new])
+                emit(rule, i, [new])
         if t.feats is None:
             continue
         q = len(t.feats)
