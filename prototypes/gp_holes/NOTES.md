@@ -340,12 +340,16 @@ the full pass and the held-out sample.
    fourth sample, which both variants are run on (`--off '^resolve' 'log of
    sum$' ', beside$'` for the one with them). After it they go, with the
    code of "log of sum" and of the look inside with the terms beside a hole,
-   which are off in both: about 100 lines. The search with holes in blocks
-   uses them (Issues), which is to be settled first. As a later pass: no
-   floor in the full fits, with relative noise of at most 15% ("Targets over
-   many decades"), and with it a floor for targets without noise that is the
-   same for every model (Issues). Decided on 30 November: the floor stays as
-   it is for now.
+   which are off in both: about 100 lines. The search with holes in blocks,
+   which uses them (Issues), goes at the same time (decided on 30 November):
+   `local.py`, `--local` of `run_scaling.py` and `run_benchmark.py`, and
+   what `gpholes.py` has for it alone (`model` of `search`, `Model.low`, the
+   defaults of `free_a` and `free_u` in `Term.grad`, the test for `'K'` in
+   `inside`). Its section of the README and its results stay as the record
+   of the experiment. As a later pass: no floor in the full fits, with
+   relative noise of at most 15% ("Targets over many decades"), and with it
+   a floor for targets without noise that is the same for every model
+   (Issues). Decided on 30 November: the floor stays as it is for now.
 2. The protocol of the comparison, written down before the data are drawn:
    the criterion, how a result with a hole counts, the seeds and the times
    of the baselines ("What a paper needs").
@@ -1109,9 +1113,8 @@ Also:
   which a model with holes in blocks (`local.py`) has not. A search with
   `LocalModel` failed in that rule from 29 November, when it became the
   default, until 30 November; it has the rules for a hole of one input in
-  the place of `resolve` now (`local.OFF`). Those rules can go only when
-  `resolve` has a form in blocks, or if the search in blocks is to do
-  without them.
+  the place of `resolve` now (`local.OFF`). It goes with those rules after
+  the fourth sample (Next steps, 1).
 - The benchmark has not been run with the polynomial in the library.
 - A numerical criterion of success (an error below the noise outside the
   range of the data) also counts close approximations as right, for both
