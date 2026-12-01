@@ -386,9 +386,9 @@ the changes" and "After the pass"):
   code and checked on 57 runs. Decided on 1 December: no pass for now.
 - `1/x` at no cost, as `x` is: a change to the score, not made. "Plainer"
   now takes a model of one term out of `1/(…)`, which was the case seen.
-- Planck's law: a wider beam, or a rule that takes one input of a hole out
-  as a term, `φ(uj) + H(the others)`, which is not tried. A beam of 8 costs
-  35% more fits on it; what it costs and gains elsewhere is not measured.
+- The choice of the models to refine ("The beam", below): a version with
+  its five points together, on the 68 runs and then on a pass. Planck's law
+  has both its terms with the first three.
 - From the study, not built: a start of `resolve` with its zero just
   outside the data (i.39.11), the best model without a hole returned beside
   a result that has one, and a factor put back into the hole of its term.
@@ -712,6 +712,99 @@ against the pass. No pass was run with them (decided on 1 December).
   samples, Newton's and Rydberg's law in three seeds each), 5 to 16 below
   the joined formula, at the median 8. One of them is bonus.14 in one seed,
   whose result with a hole would be below its formula again.
+
+**The beam** (1 December; in the folder of the search study:
+`beam_refinements.txt`, `beam_variants.txt`, `beam_window.diff`,
+`beam_log.diff`, `beam_results/`, `scripts/beam/`). Planck's law comes out
+with a beam of 8 in the place of 4. The question was whether something is
+better founded than a wider beam. Nothing here is in the code.
+
+*What the beam of 4 does,* in 55 logged searches (the 41 check runs and 14
+hard runs; 410 steps, 1,187 models refined by the beam and 413 as the best
+model of a function around the expression):
+
+- The best model is on the path to the result in 228 of its 324
+  refinements (70%), the other three places in 79 of 863 (9%). A third of
+  the refinements are of models more than 10 below the best.
+- In 78 of the 410 steps a place among the 4 best is taken by a copy of a
+  form above it, with a constant rounded to another value. In 55 of them
+  three of the four are copies.
+- A model that has been refined keeps its place. 43 of the 55 searches end
+  because the 4 best have all been refined, and 12 by `patience`. 14 end
+  with a model within 3 of the result that was never refined, 30 such models
+  in all, 18 with a hole: the search returns alternatives that it has not
+  tried to improve. Planck's law in its three seeds is among them.
+- In 27 of the 55 runs the path to the result has a model that was more
+  than 3 below the best of its function when it was refined (42 refinements,
+  26 of them the third or a later one among the forms not yet refined). The
+  path is the one that was taken: a model on it can often be reached another
+  way, so this is an upper bound on what the three places are needed for.
+- The score is the right order. Of the 326 refinements on a path, 255 were
+  of the model at the front of its function by the score. With the price of
+  a hole of one input given back (8.4 or 12 for each) it is 225 and 200,
+  and with that of every hole 185.
+- The 12 full fits of a step are shared by all the models refined in it, so
+  what a model yields depends on what is refined beside it. With four models
+  refined in the last steps, the candidate of "join" for the best model of
+  bonus.20 is not among the 12.
+
+*Two variants,* on 68 runs: the 41 check runs and all seeds of 13 targets
+(`beam_variants.txt`). "Window": the models that score less than 3 below
+the best, each form once and only if not refined yet; with none left, the
+best one of the others; `patience` ends it. "Four distinct": the 4 places
+as they are, for forms that differ and are not refined yet.
+
+| 68 runs, 55 judged by number | Now | Window | Four distinct |
+|---|---|---|---|
+| Right | 47 | 47 | 48 |
+| With the alternatives | 48 | 48 | 49 |
+| Results with a hole | 8 | 8 | 7 |
+| Formula more than 1 above the result | 8 | 14 | 8 |
+| Fits | 238,306 | 154,661 (−35%) | 273,756 (+15%) |
+| Processor time | | −30% | +29% |
+| Scores more than 1 higher, lower | | 6, 9 | 3, 1 |
+
+- Both have `3·log ν` of Planck's law as a term beside the hole of
+  `log(ν/T)`, in the three seeds (524.7 to 524.9 and 522.7 to 523.1,
+  against 521.9).
+- *Window.* bonus.14 is right in both seeds, without a hole. Lost are
+  bonus.20 in seed 0, which ends under `exp(…)` with a hole, and i.32.17 in
+  seed 0, which stops at a hole of two inputs (785.6 for 1215.0). Lower by 3
+  to 14 are I.37.4 in two seeds, with `x1^0.5·x2^0.5` for `(x1·x2)^0.5`,
+  i.15.3x in both, and i.26.2 in two, as `√(sin²(x1)/sin²(x2))`.
+  Without the way back it stalls early: Planck's law ends at 395.9 in 795
+  fits.
+- *What the losses are.* With two models on the way back, i.32.17 is found
+  at 1217.6 in 3,869 fits (6,981 now); bonus.20 is not. The window is
+  around the best model of all, so the other functions around the
+  expression have their best model refined and no more: bonus.20 and i.26.2
+  are results of another function. With the window for each of the three
+  best functions, i.26.2 is its formula again in 1,464 fits (1,712 now), and
+  bonus.20 has its result without a hole; that search went on for 33 steps
+  and 11,256 fits, since a gain of any function keeps it going.
+- *Four distinct* loses nothing and gains bonus.14 in one seed, for 15%
+  more fits: every search goes on for three more steps of four models. One
+  score is lower, bonus.20 without its "join" (above).
+
+*What follows from it.* The order of the models is right and the width of
+4 is not what failed for Planck's law: copies and refined models held the
+places. A search by these rules would have no width of its own:
+
+1. One place for a form, whatever its rounded numbers.
+2. Refined are the models that the evidence does not tell from the best
+   one, within `CFG['within']` of it: the number that makes a model an
+   alternative. Then every alternative that is returned has been refined.
+3. With none left, back to the best models not refined yet, two in a step,
+   until `patience` steps have brought no gain. This is the hedge that the
+   three other places are now in every step.
+4. Each function around the expression by the same rule, with an end of
+   its own.
+5. Full fits for each refined model, not for the step.
+
+Measured are 1 to 3 with one model on the way back ("window"). 4 and 5
+come from its losses and are tried on single runs only (4) or not at all
+(5). Not solved by any of it: a path that needs a model far below the best
+early in the search.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
