@@ -380,9 +380,9 @@ would judge them together:
   `w1·u + w2·v`, of the kind of "plainer". Not built.
 - A model under `1/(…)` written without it where it is one term, or `1/x`
   at no cost as `x` is. Not built; the second is a change to the score.
-- Planck's law needs a wider beam or a rule that takes one input of a hole
-  out as a term, `φ(uj) + H(the others)`. A beam of 8 costs 35% more fits
-  on it; what it costs and gains elsewhere is not measured.
+- Planck's law: a wider beam, or a rule that takes one input of a hole out
+  as a term, `φ(uj) + H(the others)`, which is not tried. A beam of 8 costs
+  35% more fits on it; what it costs and gains elsewhere is not measured.
 - From the study, not built: a start of `resolve` with its zero just
   outside the data (i.39.11), the best model without a hole returned beside
   a result that has one, and a factor put back into the hole of its term.
