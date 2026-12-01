@@ -1,0 +1,157 @@
+--- gpholes.py (commit cc0f6a7)
++++ gpholes.py (the five points together)
+@@ -52,6 +52,7 @@
+ OUTER_TEXT = {'log': 'exp({m})', 'exp': 'log({m}) + {c}', 'expneg': '{c} - log({m})', 'inv': '1/({m})',
+               'sqrt': '({m})^2', 'square': 'sqrt({m})'}
+ QUICK = 20      # iterations of the short fit of a candidate
++FORM = re.compile(r'(?<![\w.])-?\d+(\.\d+)?')      # a number in the key of a model
+ # The relative noise is at most 30%: with more, a constant explains any data as noise.
+ JITTER = 1e-8       # without a floor on the noise: added to the diagonal of the covariance, as a fraction of it
+ LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1), 'outside': (-9, 1),
+@@ -1697,7 +1698,7 @@
+ 
+ 
+ @threadpool_limits.wrap(limits=1)       # so that a result does not depend on the number of cores
+-def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
++def search(X, y, y_scale=1.0, beam=4, back=2, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
+            max_steps=40, workers=4, seed=0, verbose=True, keep=5, noise=None, **cfg):
+     """Beam search from a single hole. Each step refines the `beam` best
+     models and the best model of each function around the expression, until
+@@ -1731,7 +1732,8 @@
+     used = {}                           # for each rule its number of short and of full fits
+     seen = {root.key(): root}          # structure key -> fitted model
+     tried, expanded, listed, n_quick = {root.key()}, set(), set(), {}
+-    best_of, stale = {}, 0             # the best score of each function around the expression
++    best_of = {}                       # the best score of each function around the expression
++    stale = {w: 0 for w in targets}    # ... and its steps in a row without a gain
+     own = {w: 0 for w in targets}      # ... and how often its best model was refined
+     trace, n_fits = [(root.score, root.key(), 'start')], 1
+     say = print if verbose else (lambda *a: None)
+@@ -1741,18 +1743,37 @@
+         while True:
+             for step in range(step + 1, max_steps + 1):
+                 ranked = sorted(seen.values(), key=lambda m: -m.score)
+-                front = ranked[:beam]
+                 rank = {w: r for r, w in enumerate(dict.fromkeys(m.warp for m in ranked))}
+-                for w in targets:
+-                    first = next((m for m in ranked if m.warp == w), None)
+-                    if (first is not None and own[w] < own_steps and first.key() not in expanded
+-                            and (own[w] == 0 or rank[w] < own_best)
+-                            and ranked[0].score - first.score <= own_gap * len(y)):
+-                        front.append(first)
+-                        own[w] += 1
+-                todo = list({m.key(): m for m in front if m.key() not in expanded}.values())
++                lead = ranked[0].warp
++                # Of each function around the expression, the models that have not been refined, each form
++                # once whatever its rounded numbers: `near` scores less than CFG['within'] below the best
++                # model of the function, which the evidence does not tell from it, and `far` the others.
++                forms, high, near, far = set(), {}, {}, {}
++                for m in ranked:
++                    high.setdefault(m.warp, m.score)
++                    form = FORM.sub('#', m.key())
++                    if form not in forms and m.key() not in expanded:
++                        (near if m.score > high[m.warp] - CFG['within'] else far).setdefault(m.warp, []).append(m)
++                    forms.add(form)
++                # The best function has its near models refined and, with none left, its `back` best others,
++                # until `patience` such steps in a row have brought it no gain. Another function has
++                # `own_steps` steps of the same kind if it is among the `own_best` best, fewer if `patience`
++                # of them in a row bring it no gain, and one step if it is not.
++                todo, counted = [], set()
++                for w in high:
++                    if (ranked[0].score - high[w] <= own_gap * len(y)
++                            and (w == lead or own[w] == 0
++                                 or (rank[w] < own_best and own[w] < own_steps and stale[w] < patience))):
++                        mine = near.get(w, [])[:beam]
++                        if not mine and stale[w] < patience:
++                            mine = far.get(w, [])[:back]
++                            counted.add(w)
++                        if mine and w != lead:
++                            counted.add(w)
++                            own[w] += 1
++                        todo += mine
+                 every = CFG['symmetry'] in ('off', 'add')
+-                if CFG['symmetry'] == 'first' and (not todo or stale >= patience):
++                if CFG['symmetry'] == 'first' and not todo:
+                     todo, every = [m for m in ranked[:beam] if m.key() not in listed], True
+                     listed.update(m.key() for m in todo)
+                 if not todo:
+@@ -1773,32 +1794,37 @@
+                              and not any(re.search(o, rule) for o in CFG['off'])]
+                     for rule, c in found:
+                         c.path = m.path + (rule,)
+-                    cands += found
++                    cands += [(rule, c, m) for rule, c in found]
+                 # A structure gets quick fits in at most two steps.
+-                for key in {c.key() for _, c in cands}:
++                for key in {c.key() for _, c, _ in cands}:
+                     n_quick[key] = n_quick.get(key, 0) + 1
+-                cands = [(rule, c) for rule, c in cands if n_quick[c.key()] <= 2]
++                cands = [(rule, c, m) for rule, c, m in cands if n_quick[c.key()] <= 2]
+                 t1 = time.time()
+-                quick = pool.map(_quick, [(c, X, targets[c.warp]) for _, c in cands], chunksize=4)
++                quick = pool.map(_quick, [(c, X, targets[c.warp]) for _, c, _ in cands], chunksize=4)
+                 t2 = time.time()
+                 n_fits += len(quick)
+-                for rule, _ in cands:
++                for rule, _, _ in cands:
+                     used.setdefault(rule, [0, 0])[0] += 1
+-                best = {}                  # the best quick fit of each structure
+-                for (rule, _), m in zip(cands, quick):
++                best = {}                  # the best quick fit of each structure, with the model it was made from
++                for (rule, _, parent), m in zip(cands, quick):
+                     if m.score <= m.__dict__.pop('floor', -np.inf):     # a hole that was added has to raise the score
+                         continue
+                     if m.key() not in best or m.score0 > best[m.key()][1].score0:
+-                        best[m.key()] = (rule, m)
+-                # A full fit for the best structures, for the 3 best of 'open', whose holes put them near
+-                # the top of a short fit, and for the 3 best of each outer function.
++                        best[m.key()] = (rule, m, parent)
++                # Full fits for each refined model, whatever is refined beside it: for its `top_k` best
++                # structures (3 for a model of a function that is not the best), the 3 best of 'open',
++                # whose holes put them near the top of a short fit, the 3 best with each other function,
++                # and the candidates of 'resolve', which the evidence has ranked already.
+                 order = sorted(best.values(), key=lambda rm: -rm[1].score0)
+-                short = {id(rm[1]): rm for rm in [rm for rm in order if rm[0] != 'open'][:top_k]
+-                         + [rm for rm in order if rm[0] == 'open'][:3]}
+-                for w in targets:
+-                    short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:3]})
+-                # ... and for the candidates of 'resolve', which the evidence has ranked already.
+-                short.update({id(rm[1]): rm for rm in order if rm[0].startswith('resolve')})
++                short = {}
++                for parent in todo:
++                    mine = [rm for rm in order if rm[2] is parent]
++                    pick = ([rm for rm in mine if rm[0] != 'open'][:top_k if parent.warp == lead else 3]
++                            + [rm for rm in mine if rm[0] == 'open'][:3]
++                            + [rm for rm in mine if rm[0].startswith('resolve')])
++                    for w in targets:
++                        pick += [rm for rm in mine if rm[1].warp == w != parent.warp][:3]
++                    short.update({id(rm[1]): rm[:2] for rm in pick})
+                 short = list(short.values())
+                 if verbose > 1:
+                     for rule, m in short:
+@@ -1817,14 +1843,13 @@
+                 top = max(seen.values(), key=lambda m: m.score)
+                 now = {w: max((m.score for m in seen.values() if m.warp == w), default=-np.inf)
+                        for w in targets}
+-                stale = 0 if any(now[w] > best_of.get(w, -np.inf) + 0.1 for w in now) else stale + 1
++                for w in now:
++                    stale[w] = 0 if now[w] > best_of.get(w, -np.inf) + 0.1 else stale[w] + (w in counted)
+                 best_of = now
+                 if top.key() != trace[-1][1]:
+                     trace.append((top.score, top.key(), getattr(top, 'rule', '')))
+                 say(f"{step:4d} {top.score:9.2f}  {top.key()}   [{len(cands)} candidates, "
+                     f"{t2 - t1:.0f} + {time.time() - t2:.0f} s]")
+-                if stale >= patience and CFG['symmetry'] != 'first':
+-                    break
+             # The other roundings of the models near the best one, and of those among them that are.
+             while True:
+                 top = max(m.score for m in seen.values())
+@@ -1851,7 +1876,7 @@
+                 trace.append((top.score, top.key(), 'rounding'))
+             if top.key() in expanded or step >= max_steps:
+                 break
+-            stale = 0           # the best model is a rounding that has not been refined: go on from it
++            stale[top.warp] = 0         # the best model is a rounding that has not been refined: go on from it
+     ranked = sorted(seen.values(), key=lambda m: -m.score)
+     # The noise is carried through the reciprocal to first order, which holds for noise that is small
+     # beside each target, and a target of both signs comes as close to zero as its noise allows. There

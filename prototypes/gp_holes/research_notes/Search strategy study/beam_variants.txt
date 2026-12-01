@@ -81,3 +81,46 @@ c: 68 runs of 68
    lower srsd2/bonus.20/0         1107.4 ->   1100.8  formula above by   19.2 ->   25.8  right True -> True  holes 0 -> 0  fits 5658 -> 6067
         old: 2.5e-29*((1/x2^3)*x1^3 + x1/x2) + 1.26e-29*cos(2*x3)*(x1/x2)^2 - 1.23e-29*(x1/x2)^2 + 5.61e-33
         new: 2.5e-29*(1/x2^3)*x1^3 + 1.26e-29*cos(2*x3)*(x1/x2)^2 + 2.49e-29*(x1/x2) - 1.23e-29*(x1/x2)^2 + 1.56e-32
+
+The five points together (beam_combined.diff), stopped after 46 of the 68 runs: the 41 check runs and 5 of the others.
+The search of bonus.14 in seed 1 was in its twelfth minute (2 minutes with the code as it is). 1 December.
+
+v5: 46 runs of 68
+  right                             38 ->        38
+  right, with alternatives          39 ->        39
+  with a hole                        1 ->         1
+  formula > result + 1               2 ->         4
+  fits                          143112 ->    130731  (-9%)
+  steps                            193 ->       202  (+5%)
+  processor seconds               4170 ->      4655  (+12%)
+  alternatives                      51 ->        50
+  score higher by more than 1 in 3, lower in 3, same result text in 31
+   higher srsd2/i.47.23/0           120.5 ->    124.1  formula above by    0.0 ->   -3.6  right True -> True  holes 0 -> 0  fits 2017 -> 2628
+        old: 1*(1/x3^0.5)*x2^0.5*x1^0.5 + 4.65e-09
+        new: sqrt(1*x2*(1/x3)*x1 + 6.3e-11)
+   higher srsd2/bonus.7/1           410.0 ->    412.9  formula above by    0.0 ->   -2.9  right True -> True  holes 0 -> 0  fits 2753 -> 4023
+        old: sqrt(5.59e-10*x1 - 8.99e+16*(x2/x3^2) + 1.16e-40)
+        new: sqrt(5.59e-10*(x1 - 1.61e+26*(x2/x3^2)) + 1.16e-40)
+   higher srsd2/bonus.14/0          919.6 ->    925.6  formula above by  -14.6 ->  -20.7  right False -> True  holes 1 -> 0  fits 6316 -> 5647
+        old: x1*cos(1*x2)*log(x5)*(1/x3^2)*x4^3*H(log(x5)) - 1*x1*cos(1*x2)*x3 + 0.000303
+        new: 1*x1*cos(1*x2)*((1/x3^2)*x4^3 - x3) - 1.5*x1*cos(1*x2)*(1/x3^2)*x4^3*(1 + 0.5*x5)^-1 + 0.000226
+   lower benchmark/I.37.4/0        285.3 ->    282.3  formula above by    0.0 ->    3.0  right True -> True  holes 0 -> 0  fits 3564 -> 5187
+        old: 2*cos(1*x3)*(x1*x2)^0.5 + 1*(x1 + x2) - 0.00047
+        new: 2*cos(1*x3)*x1^0.5*x2^0.5 + 1*(x1 + x2) - 0.000462
+   lower srsd2/bonus.20/0         1107.4 ->   1091.7  formula above by   19.2 ->   34.9  right True -> False  holes 0 -> 1  fits 5658 -> 3074
+        old: 2.5e-29*((1/x2^3)*x1^3 + x1/x2) + 1.26e-29*cos(2*x3)*(x1/x2)^2 - 1.23e-29*(x1/x2)^2 + 5.61e-33
+        new: exp(-0.676*sin(1*x3)^2*(1 + 0.293*log(x1/x2)^2)^-2 + H((log(x1) - log(x2))) - 52.7)
+   lower benchmark/I.37.4/2        274.8 ->    272.2  formula above by   -0.2 ->    2.5  right True -> True  holes 0 -> 0  fits 4667 -> 5970
+        old: 2*cos(1*x3)*(x1*x2)^0.5 + 1*(x1 + x2) - 0.000237
+        new: 2*cos(1*x3)*x2^0.5*x1^0.5 + 1*(x1 + x2) - 0.000121
+
+The same with 12 full fits for every refined model of every function, stopped after 7 runs:
+v5: 7 runs of 68
+  right                              7 ->         7
+  right, with alternatives           7 ->         7
+  with a hole                        0 ->         0
+  formula > result + 1               0 ->         1
+  fits                           22658 ->     34837  (+54%)
+  steps                             32 ->        33  (+3%)
+  processor seconds                687 ->      1848  (+169%)
+  alternatives                       5 ->         7

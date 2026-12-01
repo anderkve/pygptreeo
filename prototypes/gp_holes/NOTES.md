@@ -386,9 +386,10 @@ the changes" and "After the pass"):
   code and checked on 57 runs. Decided on 1 December: no pass for now.
 - `1/x` at no cost, as `x` is: a change to the score, not made. "Plainer"
   now takes a model of one term out of `1/(…)`, which was the case seen.
-- The choice of the models to refine ("The beam", below): a version with
-  its five points together, on the 68 runs and then on a pass. Planck's law
-  has both its terms with the first three.
+- The choice of the models to refine ("The beam", below). The first three
+  of its five points have as many right for 35% fewer fits, and Planck's
+  law with both its terms; the five together were no gain. Next would be
+  the three with two models on the way back, on the 68 runs.
 - From the study, not built: a start of `resolve` with its zero just
   outside the data (i.39.11), the best model without a hole returned beside
   a result that has one, and a factor put back into the hole of its term.
@@ -802,10 +803,41 @@ places. A search by these rules would have no width of its own:
    its own.
 5. Full fits for each refined model, not for the step.
 
-Measured are 1 to 3 with one model on the way back ("window"). 4 and 5
-come from its losses and are tried on single runs only (4) or not at all
-(5). Not solved by any of it: a path that needs a model far below the best
-early in the search.
+Measured at that point were 1 to 3 with one model on the way back
+("window"); 4 and 5 came from its losses. Not solved by any of it: a path
+that needs a model far below the best early in the search.
+
+*The five points together* (`beam_combined.diff`; the same 68 runs, agreed
+for 40 minutes). The run was stopped after 46 runs, the 41 check runs and 5
+others, with one search in its twelfth minute. As built, the five together
+are no gain over the search as it is:
+
+- Right are 38 of the 46, as now: bonus.14 in seed 0 is gained and bonus.20
+  in seed 0 lost. Three scores are more than 1 higher and three lower.
+- 9% fewer fits and 12% more processor time. The saving of the window is
+  gone: the near models of each function and full fits for each refined
+  model cost what the narrower step saves. In this run a model of the best
+  function has 12 full fits and a model of another function 3, as a
+  function has now. With 12 for every model the first 7 runs had 54% more
+  fits and 2.7 times the processor time.
+- Point 4 does not find bonus.20 in seed 0 in any form that was tried. Its
+  result is of the expression without a function, which is 170 below
+  `exp(…)` from step 4 on and rises slowly (855 to 920 in six steps). With
+  6 steps for a function that is not the best, as now, it ends at 920. With
+  steps for as long as it gains, and 3 full fits a model, it is not there
+  after 19 steps and 6,168 fits. With the 12 full fits shared and no end of
+  its own it was, in 33 steps and 11,256 fits.
+- The rule had no end for near models: they were refined whether or not
+  they brought a gain, and `patience` counted only the steps on the way
+  back. bonus.14 in seed 1 ran for more than 11 minutes, against 2 now.
+  Every step without a gain has to count, as in the "window".
+
+*Where it stands.* Points 1 to 3 are what is measured to work: as many
+right for 35% fewer fits, with two results lost and two gained. Points 4
+and 5 as built do not pay for themselves. Open: the window with two models
+on the way back on the 68 runs (i.32.17 came back with it in a single
+run), and how the functions around the expression share the search, which
+is where bonus.20 and i.26.2 are lost.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
