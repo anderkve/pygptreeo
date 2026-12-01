@@ -1314,7 +1314,9 @@ has the sine of the section above.
   i.15.3x in seed 1 is 13 below its formula, where it was 4 above: its
   factor `(1 − c·x2²)^−0.5` is on one of the two terms only. The candidates
   of "open" took six of the 12 full fits of a step, and the candidate that
-  led to the formula had none.
+  led to the formula had none. With full fits for the 3 best of "open"
+  beside the 12 it is at its formula again, and 54 other runs end as before
+  (NOTES.md; not in the code).
   I.37.4 in seed 2 is 8 below: it has `x1 + x2` as two terms with a weight
   each, where the formula has one. With an input at no cost the two terms
   are found first, four such models fill the beam, and no rule joins two

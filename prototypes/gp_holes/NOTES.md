@@ -370,6 +370,26 @@ Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
 
+**Open after the pass of 1 December,** for a decision ("The search study",
+"The pass with the changes"). Each is small, and a pass of 100 minutes
+would judge them together:
+
+- Full fits for the 3 best candidates of "open" beside the 12 of the other
+  rules. Tried on 55 runs, with one gain and no loss.
+- A rule that joins two terms of equal weight, `w·(u + v)` for
+  `w1·u + w2·v`, of the kind of "plainer". Not built.
+- A model under `1/(…)` written without it where it is one term, or `1/x`
+  at no cost as `x` is. Not built; the second is a change to the score.
+- Planck's law needs a wider beam or a rule that takes one input of a hole
+  out as a term, `φ(uj) + H(the others)`. A beam of 8 costs 35% more fits
+  on it; what it costs and gains elsewhere is not measured.
+- From the study, not built: a start of `resolve` with its zero just
+  outside the data (i.39.11), the best model without a hole returned beside
+  a result that has one, and a factor put back into the hole of its term.
+- A fifth sample, drawn from the 37 equations that are left with weight on
+  those that are not plain products, and with PySR on scaled inputs in its
+  protocol.
+
 **The protocol of the fourth sample** (30 November), fixed before the draw.
 
 - *The method* is the search of `gpholes.py` as of commit dd070ee with its
@@ -601,6 +621,12 @@ Three of them are new, and each shows a side of a change:
   candidates of "open" are near the top: six of the 12 here, and
   `(1 + c·x2²)^−1·(x2·x3 − x1)`, which led to the formula with a short fit
   of 437.6 and a full fit of 475.0, was left out.
+  *Tried, not in the code:* full fits for the 3 best candidates of "open",
+  beside the 12 of the other rules (`open_three_full_fits.diff` in the
+  folder of the study, 2 lines). i.15.3x in seed 1 is back at 475.1. The
+  other 54 runs it was tried on, the 41 check runs and all seeds of the
+  targets with a result by "open", end at the same result, one of them 0.4
+  higher, with as many fits (`open_three_full_fits_runs.txt`).
 - *Two terms of equal weight are not joined* (I.37.4, seed 2; also
   docs/denoising, seed 0, which is at its formula as `truth.py` writes it
   and 6.5 below `1.01·(x2 + x3)`). With an input at no cost, the look inside

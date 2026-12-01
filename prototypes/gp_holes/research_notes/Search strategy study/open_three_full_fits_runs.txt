@@ -1,0 +1,14 @@
+Full fits for the 3 best candidates of "open", beside the 12 of the other rules (open_three_full_fits.diff),
+against the pass of the code at ddad3a7 (results/baseline_default.json). 1 December.
+
+The 41 check runs:
+41 runs | right 34 -> 34 | kept 35 -> 35 | holes 0 -> 0 | below formula 1 -> 1 | fits 116527 -> 116387 | same result 41 | same score 40
+srsd/i.6.20b/1         score  1083.25 ->  1083.65  formula above by    0.4 ->    0.0  right True -> True  holes 0 -> 0  fits 3436 -> 3299
+     old: exp(-0.5*(1/x3^2)*(x1 - x2)^2 - 0.998*log(x3) - 0.92)
+     new: exp(-0.5*(1/x3^2)*(x1 - x2)^2 - 0.998*log(x3) - 0.92)
+
+All seeds of the targets with a result that came by "open" in the pass:
+16 runs | right 9 -> 9 | kept 9 -> 9 | holes 7 -> 7 | below formula 6 -> 5 | fits 79650 -> 80014 | same result 15 | same score 15
+srsd3/i.15.3x/1        score   461.66 ->   475.06  formula above by   12.8 ->   -0.6  right True -> True  holes 0 -> 0  fits 1997 -> 1882
+     old: 1*x1 - 1*(x2*x3)*(1 - 1.08e-17*x2^2)^-0.5 - 0.0575
+     new: -1*(1 + 1.16e-17*x2^2)^0.5*(x2*x3 - x1) - 9.99e-05
