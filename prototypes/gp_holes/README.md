@@ -538,6 +538,9 @@ Right are now 23 of 24 on the first set and 7 of 13 on the second. Of the 7
 runs that are not right, one has a result with a score below that of the
 right formula (SRSD i.39.11, 557 against 567).
 
+The rule is "open" now, which also proposes the hole as a factor of a term
+or in the place of one ("After a study of the search" below).
+
 ## A look inside a hole
 
 The fit of a model gives the values of each of its holes at the data. The
@@ -972,7 +975,7 @@ alternatives in 126, with 2.8 models kept on average.
   average, and 1 to 372 s.
 - **The examples of PySR's documentation** are not in this pass. In the pass
   before they are found in all three seeds. In the pass of the default
-  (`results/baseline_default.txt`) all 12 results are the function on the
+  (`results/baseline_default_dd070ee.txt`) all 12 results are the function on the
   data, and 4 of them not in a plain form: two with a factor that is 1, and
   two under a logarithm that are off outside the range of the data. These
   targets have no noise (NOTES.md, Issues).
@@ -1169,7 +1172,7 @@ came of them (NOTES.md has what was not taken, and why).
 |---|---|---|---|---|---|
 | Before (`results/baseline_default_3c2a415.txt`) | 124 | 126 | 498,066 | 125 | 446 |
 | The first two changes (`results/baseline_default_59fdc6f.txt`) | 125 | 126 | 496,065 | 99 | 344 |
-| All three (`results/baseline_default.txt`) | 125 | 126 | 496,119 | 99 | 347 |
+| All three (`results/baseline_default_dd070ee.txt`) | 125 | 126 | 496,119 | 99 | 347 |
 
 - The gain of one run is II.11.28 in seed 0, a target on which two functions
   fit within the noise. Of the 180 searches, 168 end with a score within 0.5
@@ -1262,6 +1265,73 @@ size (`run_held_out.py --scaled`), run once after the others were in.
   in `x1·x2·(13.5 + 0.048/(sin(x2/0.003) + (0.14/x1)²))` for i.12.1. It
   finds the formula of i.29.16 in two of the three seeds, in one of them
   with a small further term.
+
+## After a study of the search
+
+Four agents looked at whether a beam search is the right kind of search
+here, against evolutionary, annealed and sampled ones (NOTES.md, "The
+search study"; `research_notes/Search strategy study/`). Their answer was to
+keep it. The evidence is too sharp to sample from, and a search has a few
+thousand fits to spend, each on a candidate that a rule proposes. What they
+found were faults of the search as it stood, in the 26 of the 225 stored
+runs whose result scored more than 1 below the right formula. Four changes
+came of it.
+
+- **A function around the expression for any model of holes only.** It was
+  offered to the first hole alone. A model whose inputs have been merged,
+  dropped or changed now gets the functions as well: what the search finds
+  about the inputs without a function holds under one. This was the miss of
+  i.29.16 in the fourth sample.
+- **A plain input costs nothing.** A factor `x` from the library is `x^1`,
+  which counted as a function, and so did a product `u·v` as a merged input:
+  one formula had scores 3 apart for each.
+- **"Open"**, in the place of "add hole": a model with no hole left gets one
+  back beside its terms, as before, and also as a new factor of a term or in
+  the place of a factor.
+- **"Drop inner" and "plainer"** take a leftover out of a sum or a product
+  inside a factor, and write `1/(v/u)` and `log(u) − log(v)` with a function
+  less.
+
+| Pass of the default, 180 searches | Right of 141 | With alternatives | Formula above the result | With a hole | Fits | Minutes |
+|---|---|---|---|---|---|---|
+| Before (`results/baseline_default_dd070ee.txt`) | 125 | 126 | 23 | 7 | 496,119 | 99 |
+| After (`results/baseline_default.txt`) | 125 | 126 | 12 | 12 | 528,204 | 101 |
+
+"Formula above the result" has the runs, of the 178 with a formula in
+`truth.py`, whose result scores more than 1 below it. The pass after also
+has the sine of the section above.
+
+- **No verdict changes** in the 141 runs that are judged by number. The runs
+  that gained passed as right before, in a longer form.
+- **14 of the 23 runs are at their formula now.** I.40.1 and the isothermal
+  target in their three seeds, as `exp(−x2·x3/x4)` and `log(x3/x4)`.
+  I.12.11, I.8.14, i.6.20b, bonus.4 and one example of PySR's documentation
+  in one seed each, without a leftover part. i.16.6 in one seed, by "open".
+  bonus.14 in both seeds ends at its formula with one factor left as a hole,
+  15 and 3 above the formula: not right by the rule, and now a matter of the
+  score.
+- **Three runs are new among the 12,** all right by number.
+  i.15.3x in seed 1 is 13 below its formula, where it was 4 above: its
+  factor `(1 − c·x2²)^−0.5` is on one of the two terms only. The candidates
+  of "open" took six of the 12 full fits of a step, and the candidate that
+  led to the formula had none.
+  I.37.4 in seed 2 is 8 below: it has `x1 + x2` as two terms with a weight
+  each, where the formula has one. With an input at no cost the two terms
+  are found first, four such models fill the beam, and no rule joins two
+  terms of equal weight.
+  ii.11.3 in seed 1 has the same result as before, under `1/(…)` with the
+  factors `1/x1` and `1/x2`, which count as functions where `x1` and `x2`
+  in the formula do not.
+- **Planck's law** ends in all three seeds at its term in `ν/T` and a hole
+  of two inputs, 12 below the model of `truth.py`. Two of them had an
+  expression without a hole that is not the law, 8 higher.
+- **Five more results have a hole:** bonus.14 and Planck's law in two seeds
+  each, and iii.14.14 in one, which had a constant.
+- **Time.** 6.5% more fits and 2.7% more processor time. "Open" has 3% of
+  the fits, and 15 results came by it.
+- **The fourth sample** has 45 of 45 right with this code, from 41
+  (`results/baseline_srsd4_ddad3a7.txt`). It is no test of it: the sine and
+  the first change were made for its two misses.
 
 ## Limitations, issues and ideas
 

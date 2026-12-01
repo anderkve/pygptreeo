@@ -26,29 +26,32 @@ search" on.
 **The check runs.** `python run_baseline.py NAME --check` takes 18 minutes
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
 empirical laws. `results/baseline_default_check.txt` has them for the
-default, taken from the full pass (30 November): 34 of the 37 runs with a
-rule are right, and 35 with the alternatives, in 110,451 fits.
+default, taken from the full pass (1 December): 34 of the 37 runs with a
+rule are right, and 35 with the alternatives, in 116,527 fits.
 `results/baseline_check.txt` has them with the rules for a hole of one input
 as they were (`--off '^resolve'`, 29 November): 33 and 34, in 134,142 fits.
 Not right are II.11.28 in two of its three seeds (in seed 1 another function
 fits within the noise, and one of the alternatives is right; in seed 2
 the result is the form of the formula, with constants too far off outside
 the box of the data) and I.30.5 (no arcsin in the library). The 4 laws are
-found. Two more results are below the right formula: i.6.20b in seed 0 by 7
-(a sum in its exponent has a second function with a weight of 7e-5, which no
-rule takes out), and bonus.20 by 11, a longer expression that passes as
-right.
+found. One more result is below the right formula: bonus.20 by 11, a longer
+expression that passes as right.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
-sets. `results/baseline_default.txt` has it for the default (30 November):
-180 searches in 99 minutes on 4 cores, alone on the machine, with 496,119
+sets. `results/baseline_default.txt` has it for the default (1 December,
+the code of commit ddad3a7, with the changes of "The search study" below):
+180 searches in 101 minutes on 4 cores, alone on the machine, with 528,204
 fits. Right are 46 of 51 on the benchmark and 28, 27 and 24 of 30 on the
 three SRSD samples: 125 of the 141 runs that are judged by number, and 126
-with the alternatives. Without the examples of PySR's documentation it is
-168 searches in 72 minutes, with 417,272 fits.
+with the alternatives. The right formula is more than 1 above the result in
+12 of the 178 runs that have one. Without the examples of PySR's
+documentation it is 168 searches in 74 minutes, with 451,225 fits.
+`results/baseline_default_dd070ee.txt` is the pass of 30 November, before
+those changes: the same counts, with the formula above the result in 23
+runs, 496,119 fits and 99 minutes.
 `results/baseline_default_3c2a415.txt` is the pass of 29 November, before
 the changes of "The review of the code" below: 124 and 126, in 125 minutes.
 `results/baseline_resolve.txt` has its 168 searches from before "log of sum"
@@ -265,7 +268,7 @@ loss in the results. Taken from them (README, "A review of the code"):
   term, and its cost was counted twice. In four searches that was 12 to 128
   of the 3,000 to 6,000 models fitted. With the fix the 180 searches of the
   pass have the same results, and 159 the same number of fits
-  (`results/baseline_default.txt` against
+  (`results/baseline_default_dd070ee.txt` against
   `results/baseline_default_59fdc6f.txt`, the pass with the first two
   changes).
 
@@ -312,11 +315,11 @@ hole in another form, 7 lower. The counts of the pass change by one run.
   code"), and is judged on the counts of a pass.
 - Run times vary by 10% between runs on a shared machine. The number of fits
   is the steadier measure.
-- A search on 100 points takes 24 s on 4 cores at the median, 97 s of
+- A search on 100 points takes 22 s on 4 cores at the median, 104 s of
   processor time on average, and between 2 s and 2 minutes. By the number of
   inputs, over the 141 runs of the benchmark and the SRSD samples in the
-  full pass: 8 s and 700 fits for 2 inputs, 24 s and 2,300 fits for 3, 43 s
-  and 4,400 fits for 4, and 71 s and 6,900 fits for 5. The rule "symmetry"
+  full pass: 9 s and 800 fits for 2 inputs, 24 s and 2,400 fits for 3, 46 s
+  and 4,800 fits for 4, and 78 s and 7,500 fits for 5. The rule "symmetry"
   as `'first'` took a third of the fits when it was measured (README, "The
   symmetries of a hole").
 - What is under "Speed" and "The short fit cannot be much shorter" was
@@ -550,12 +553,86 @@ input stays in the hole (bonus.20 without a function: 812 at 30% noise to
 
 *Found on the way:* a plain factor from the library is `x^1` and counts as
 a function, so one formula has two scores, 3 apart for each such factor
-(toy: 283.1 and 286.1). Not checked here yet.
+(toy: 283.1 and 286.1). Confirmed and mended (below).
 
 *Unsolved:* bonus.20 in one seed, i.15.3x, Planck's law; the cost above 6
 inputs (8,895 fits at 6, and 6,527 for the first two steps at 8); 10% noise,
 where the evidence prefers an approximation; an exponent that the evidence
 gets wrong with correct fits.
+
+*In the code since* (1 December; commits 465b63b, 9de5a4c and ddad3a7):
+
+- The exchange, as above.
+- An input, `u^1` and a product `u·v` are no functions in the score
+  (`counts`). One formula did have two scores: `x1·x2·x3` 299.4 and 308.4.
+- "Open" in the place of "add hole", "drop inner", and "plainer" for
+  `1/(v/u)` and `log(u) − log(v)`.
+
+*Tried and not taken:*
+
+- The length scale at its bound that starts at 1: on the 41 check runs
+  bonus.20 in seed 0 ends at a hole and I.37.4 in seed 1 is 11 lower. The
+  exchange alone solves i.29.16.
+- A refit of the models near the best from new starts, at the end of a
+  search: no result changed, and two scores by 0.2 and 0.4.
+- The second start of the short fit, for its 62% more fits.
+
+*The pass with the changes* (`results/baseline_default.txt` against
+`baseline_default_dd070ee.txt`; README, "After a study of the search"). No
+verdict changes in the 141 runs judged by number. The formula is more than 1
+above the result in 12 runs, from 23, with 6.5% more fits. The 12:
+
+| Runs | Below the formula by | What it is |
+|---|---|---|
+| i.39.11, seed 1 | 7 | no way there by the rules (kind D) |
+| bonus.20, both seeds | 11, 32 | a longer expression, and a hole in seed 1 (G) |
+| i.15.3x, both seeds | 6, 13 | the factor `(1 − c·x2²)^−0.5` on one of the two terms only |
+| i.16.6, seed 0 | 6 | the right function to first order, under `1/(…)` |
+| I.37.4, seed 2 | 8 | `x1 + x2` as two terms with a weight each |
+| ii.11.3, seed 1 | 4 | the formula under `1/(…)`, with `1/x1` and `1/x2` as factors |
+| Planck's law, 3 seeds | 12 | a hole of `log ν` and `log(ν/T)` where the model of `truth.py` has `3·log ν` and a hole of `log(ν/T)` |
+| docs/simple, seed 0 | 4 | a factor that is 1; the targets have no noise (Issues) |
+
+Three of them are new, and each shows a side of a change:
+
+- *The candidates of "open" crowd the full fits of a step* (i.15.3x, seed
+  1, which was 4 above its formula). A step has full fits for its 12 best
+  candidates by the short fit. A hole fits whatever is left, so the
+  candidates of "open" are near the top: six of the 12 here, and
+  `(1 + c·x2²)^−1·(x2·x3 − x1)`, which led to the formula with a short fit
+  of 437.6 and a full fit of 475.0, was left out.
+- *Two terms of equal weight are not joined* (I.37.4, seed 2; also
+  docs/denoising, seed 0, which is at its formula as `truth.py` writes it
+  and 6.5 below `1.01·(x2 + x3)`). With an input at no cost, the look inside
+  proposes `x1 + x2` as two terms at a higher score than the merged hole
+  `H(x1 + x2)` (266.8 against 258.3). Four models without a hole then fill
+  the beam, and the merged hole, which would resolve to one term at 274.7,
+  is not refined. One weight less is worth 8.
+- *`1/x` counts as a function and `x` does not* (ii.11.3, seed 1). Under
+  `1/(…)` the roles change: the result has `(1/x1)·(1/x2)·x3·(x4² − x5²)`
+  there, 6 for two functions, where the formula has `x1·x2` at no cost. The
+  fourth sample has it in i.26.2, as `1/(sin(x2)·(1/sin(x1)))`, 2 and 4 below
+  the formula. docs/inverse is `1/(x1 − 3e-11)` now, at the score of `1/x1`.
+  "Plainer" does not rewrite a model under `1/(…)`.
+
+Planck's law ends in all three seeds at `c·ν/T + H(log ν, log(ν/T))`, at
+521.9; two seeds had an expression without a hole that is not the law, at
+529.5. The way on is "no interaction", `H(log ν) + H(log(ν/T))`, which
+scores 518 to 520, and from there `3·log ν` for the first hole, as in the
+model of `truth.py` at 533.7. The search stops before it: three copies of the best model, with the
+constant of `(1 + c·ν²)^0.5` rounded to 0.5, 1 and 2, and three of the next
+fill the beam, and after three steps with no gain it ends. With each form
+once in the beam the result is the same, and with more patience as well.
+With a beam of 8 it is `c·(1/T)·(1 − exp(c/ν))^−1 + 3.01·log ν +
+H(log(ν/T))` at 522.7, with 35% more fits: the two terms of the law, and a
+leftover in the first.
+
+Results with a hole: 12, from 7. bonus.14 in both seeds is its formula with
+one factor left as a hole, 14.6 and 3.3 above the formula; iii.14.14 in seed
+0 had the constant `1/(9.33)`; and Planck's law in two seeds.
+
+The fourth sample has 45 of 45 right with this code
+(`results/baseline_srsd4_ddad3a7.txt`), and is spent as a test.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
