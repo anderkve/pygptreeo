@@ -1,0 +1,163 @@
+What the beam of 4 does in 55 logged searches (the 41 check runs and 14 hard runs), with the code of commit cc0f6a7.
+1 December. scripts/beam/logruns.py with beam_log.diff makes the logs; analyse.py and analyse2.py print this.
+
+55 runs, 1600 expansions: 1187 by the beam and 413 as the best of a function; 307 of the beam on the path to the result
+
+rank in the beam of the models that were refined (0 is the best), on the path / off it:
+  rank 0:  324 refined,  228 on the path
+  rank 1:  280 refined,   27 on the path
+  rank 2:  293 refined,   29 on the path
+  rank 3:  290 refined,   23 on the path
+
+gap to the best score when refined, on the path / all:
+  gap     0 to        0:  324 refined,  228 on the path
+  gap     0 to        3:  194 refined,   31 on the path
+  gap     3 to       10:  357 refined,   32 on the path
+  gap    10 to       30:  219 refined,    9 on the path
+  gap    30 to 1000000000:   93 refined,    7 on the path
+
+the same without the price of the holes:
+  gap     0 to        0:  283 refined,  166 on the path
+  gap     0 to        3:  176 refined,   32 on the path
+  gap     3 to       10:  398 refined,   64 on the path
+  gap    10 to       30:  236 refined,   36 on the path
+  gap    30 to 1000000000:   94 refined,    9 on the path
+
+on the path with a gap above 3:
+  srsd/i.6.20b/0           step  2 rank 2 gap  274.9 net  278.5 holes 1 H((x1 - x2), x3)
+  srsd/i.39.11/0           step  3 rank 1 gap  230.4 net  250.8 holes 1 x2*x3*H(x1)
+  benchmark/I.50.26/1      step  2 rank 3 gap  108.0 net  108.0 holes 1 x1*H(x2, x3, x4)
+  srsd/i.12.4/0            step  2 rank 2 gap   95.6 net   95.6 holes 1 H(x1/x2^2)
+  benchmark/I.8.14/1       step  2 rank 1 gap   73.7 net   77.3 holes 1 H((x3 - x4), x1, x2)
+  srsd/i.27.6/0            step  3 rank 3 gap   56.4 net   56.4 holes 1 1/(H(x1, x2/x3))
+  benchmark/I.8.14/0       step  2 rank 1 gap   52.9 net   56.5 holes 1 H((x3 - x4), x1, x2)
+  srsd/ii.13.34/0          step  2 rank 3 gap   29.9 net   26.3 holes 1 H(x1*x2, x2)
+  srsd/i.6.20b/1           step  6 rank 2 gap   22.7 net   22.7 holes 1 exp((x1 - x2)^2*1/x3^2 + 1/x3^2 + H(x3))
+  srsd2/bonus.14/1         step  8 rank 2 gap   19.3 net    4.9 holes 1 (1 + -2*(x3 + 0.5*exp(?*x4)))*cos(?*x2)*x1 + 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(x1, x2, x3
+  benchmark/I.12.11/0      step  3 rank 3 gap   17.8 net   42.0 holes 1 x1*H(x2, x3*x4, x5)
+  benchmark/I.8.14/1       step  4 rank 3 gap   16.9 net   13.3 holes 1 sqrt(H((x1 - x2), (x3 - x4), x2))
+  srsd/i.39.11/1           step  4 rank 2 gap   15.4 net    7.0 holes 1 (1 + -1/x1)^-1*x2*x3 + x3*H(x2)
+  srsd3/i.32.17/0          step  4 rank 3 gap   14.3 net   21.4 holes 2 exp((1 + 0.5*x1^2)^?*H(x2, x4/x3) + H(x2, x4/x3))
+  benchmark/I.12.2/0       step  2 rank 3 gap   12.4 net   17.6 holes 1 H(x1, x2/x3^2)
+  srsd3/i.32.17/0          step  7 rank 3 gap   11.4 net   11.4 holes 3 exp((1 + 0.5*x1^2)^?*H(x4/x3) + (1 + 0.5*x1^2)^?*log(x2)*H(x4/x3) + exp(?*x2)*H(x4/x3) + l
+  srsd3/i.15.3x/0          step  2 rank 1 gap    9.8 net   18.2 holes 1 H(x1, x2, x2*x3)
+  srsd2/bonus.7/1          step  3 rank 1 gap    9.4 net   21.4 holes 1 sqrt(H(x1, x2/x3^2))
+  srsd2/bonus.14/0         step  9 rank 1 gap    9.4 net    9.4 holes 1 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(log(x5)) + cos(?*x2)*x1*x3 + cos(?*x2)*x1*x4
+  benchmark/I.37.4/2       step  3 rank 2 gap    8.9 net    8.9 holes 2 H(x1, x2) + cos(?*x3)*H(x1*x2)
+  srsd2/bonus.14/0         step  7 rank 3 gap    8.8 net   17.7 holes 0 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3 + cos(?*x2)*x1*x3 + cos(?*x2)*x1*x4
+  benchmark/I.8.14/1       step  5 rank 1 gap    8.8 net    8.8 holes 0 sqrt((x1 - x2)^2 + (x3 - x4)^2 + cos(?*x2))
+  srsd2/bonus.14/0         step  8 rank 1 gap    8.7 net    8.7 holes 1 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(x5) + cos(?*x2)*x1*x3 + cos(?*x2)*x1*x4
+  benchmark/I.8.14/1       step  6 rank 2 gap    8.5 net    8.5 holes 0 sqrt(((x1 - x2)^2 + (x3 - x4)^2) + cos(?*x2))
+  benchmark/I.37.4/0       step  5 rank 2 gap    8.3 net    0.0 holes 1 (x1*x2)^0.5*cos(?*x3) + H((x1 + x2))
+  benchmark/I.37.4/1       step  5 rank 3 gap    8.1 net    0.0 holes 1 (x1*x2)^0.5*cos(?*x3) + H((x1 + x2))
+  srsd3/i.15.3x/0          step  3 rank 1 gap    7.8 net   31.8 holes 0 x1 + x2*x3 + x2^3
+  benchmark/I.18.4/0       step  4 rank 3 gap    7.4 net   11.0 holes 1 (1 + 1*(x1/x2))^-1*H(x3, x4) + cos(?*x4) + x3
+  srsd3/i.15.3x/1          step  3 rank 3 gap    6.5 net   15.4 holes 1 (1 + ?*x2^2)^-1*H(x1, x2*x3)
+  srsd2/bonus.20/0         step  2 rank 1 gap    6.4 net   18.4 holes 1 1/x2^3*H(x1, x3)
+  srsd2/bonus.14/1         step  9 rank 1 gap    6.3 net    0.0 holes 1 (1 + -2*(x3 + 0.5*exp(?*x4)))*cos(?*x2)*x1 + 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(log(x5), x
+  benchmark/I.37.4/0       step  3 rank 3 gap    5.9 net    5.9 holes 2 H(x1, x2) + cos(?*x3)*H(x1*x2)
+  empirical/planck/0       step  5 rank 2 gap    5.4 net   13.8 holes 0 (1 + ?*log(x1))^0.5 + (1 + ?*x1^2)^0.5*1/x2
+  empirical/planck/1       step  5 rank 2 gap    5.4 net   13.8 holes 0 (1 + ?*log(x1))^0.5 + (1 + ?*x1^2)^0.5*1/x2
+  empirical/planck/2       step  5 rank 2 gap    5.4 net   13.8 holes 0 (1 + ?*log(x1))^0.5 + (1 + ?*x1^2)^0.5*1/x2
+  srsd2/bonus.19/0         step  4 rank 2 gap    5.1 net   17.7 holes 1 x1/x2^2 + x3^2*H(x1/x2^2, x4) + x4
+  benchmark/toy/0          step  4 rank 3 gap    5.0 net   17.5 holes 0 (x2 + ?*sin(1*x3))*sin(?*x1) + (x3 + ?*x2^0.5)^2
+  srsd3/bonus.13/0         step  5 rank 2 gap    4.8 net   18.8 holes 2 1/(1/x2*H(x3, x4) + 1/x2*exp(?*x5^2)*H(x1, x3, x4))
+  benchmark/I.18.4/1       step  5 rank 3 gap    4.4 net   12.1 holes 0 (1 + 1/(x1/x2))^-1*(x4 - x3) + x3^3 + x4
+  srsd2/bonus.19/0         step  5 rank 3 gap    3.8 net   22.3 holes 1 x1/x2^2 + x3^2*H(x4) + x4
+  srsd2/bonus.19/0         step  6 rank 2 gap    3.7 net   21.3 holes 0 x1/x2^2 + x3^2 + x3^2*x4 + x4
+  srsd3/i.15.3x/0          step  5 rank 1 gap    3.7 net    7.2 holes 1 x1 + x2*x3*H(x2)
+  srsd3/i.16.6/0           step  5 rank 2 gap    3.4 net    0.0 holes 1 1/(1/(x1 + x2)*H(x1, x2))
+  benchmark/I.18.4/1       step  4 rank 1 gap    3.3 net    7.3 holes 1 (1 + 1/(x1/x2))^-1*(x4 - x3) + H(x3, x4)
+  srsd/i.6.20b/1           step  5 rank 2 gap    3.1 net    9.2 holes 0 exp((x1 - x2)^2*1/x3^2 + 1/x3^2)
+  srsd2/bonus.14/1         step 10 rank 2 gap    3.1 net    1.1 holes 1 (1 + -2*(x3 + 0.5*exp(?*x4)))*cos(?*x2)*x1 + 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(log(x5), x
+  benchmark/toy/0          step  3 rank 2 gap    3.1 net   11.5 holes 1 (x3 + ?*x2^0.5)^2 + sin(?*x1)*H(x2, x3)
+  srsd3/i.16.6/0           step  6 rank 2 gap    3.1 net    1.2 holes 1 1/(1/(x1 + x2)*H(x2*x1))
+
+duplicates of a form among the 4 best, over the steps: {0: 332, 1: 15, 2: 8, 3: 55}
+steps: 410 | models refined per step by the beam, mean: 3.9
+  open models within  3 of the best (score): mean  1.31, median 1, max 10, none in 60 steps
+  open models within  5 of the best (score): mean  1.86, median 1, max 14, none in 39 steps
+  open models within 10 of the best (score): mean  3.89, median 2, max 34, none in 10 steps
+  open models within  3 of the best (net): mean  1.76, median 1, max 9, none in 22 steps
+  open models within  5 of the best (net): mean  2.62, median 2, max 20, none in 10 steps
+  open models within 10 of the best (net): mean  5.08, median 3, max 33, none in 3 steps
+
+at the end: runs with an unrefined model within 3 of the result: 14 of 55 | such models: 30 of them with a hole: 18
+   {'run': 'empirical/planck/0', 'open3': 4, 'open3_holes': 4, 'open3_net': 5}
+   {'run': 'empirical/planck/1', 'open3': 1, 'open3_holes': 1, 'open3_net': 2}
+   {'run': 'empirical/planck/2', 'open3': 4, 'open3_holes': 4, 'open3_net': 5}
+   {'run': 'srsd2/bonus.14/1', 'open3': 1, 'open3_holes': 1, 'open3_net': 20}
+   {'run': 'srsd2/bonus.20/1', 'open3': 1, 'open3_holes': 1, 'open3_net': 3}
+   {'run': 'srsd3/bonus.13/0', 'open3': 7, 'open3_holes': 7, 'open3_net': 14}
+
+----
+
+1596 refinements, 326 on the path to the result, in 55 runs
+
+gap to the best model of the same function around the expression, on the path / all:
+    0 to      0:  769 refined,  255 on the path (33%)
+    0 to      3:  195 refined,   29 on the path (15%)
+    3 to     10:  349 refined,   30 on the path (9%)
+   10 to     30:  208 refined,    9 on the path (4%)
+   30 to 1000000000:   75 refined,    3 on the path (4%)
+
+rank among the forms of its function that were not refined yet (0: the best open one), on the path / all:
+  0:  851 refined,  258 on the path (30%)
+  1:  311 refined,   30 on the path (10%)
+  2:  252 refined,   19 on the path (8%)
+  3:  181 refined,   19 on the path (10%)
+  4:    0 refined,    0 on the path (0%)
+  5:    0 refined,    0 on the path (0%)
+  other:    1 refined,    0 on the path
+
+gap to the best open form of its function, on the path / all:
+    0 to      0:  838 refined,  258 on the path (31%)
+    0 to      3:  203 refined,   30 on the path (15%)
+    3 to     10:  288 refined,   26 on the path (9%)
+   10 to     30:  192 refined,    9 on the path (5%)
+   30 to 1000000000:   75 refined,    3 on the path (4%)
+
+on the path and more than 3 below the best of its function: 42 refinements in 27 runs; by step: {2: 6, 3: 8, 4: 7, 5: 11, 6: 3, 7: 2, 8: 2, 9: 2, 10: 1}
+  of these, the best open form of its function: 3 | second: 13 | third or later: 26
+  srsd/i.39.11/0         step  3/ 7 gap in function  230.4 open rank 1 open gap 230.4 holes 1     x2*x3*H(x1)
+  benchmark/I.50.26/1    step  2/ 9 gap in function  108.0 open rank 3 open gap 108.0 holes 1     x1*H(x2, x3, x4)
+  srsd/i.12.4/0          step  2/ 4 gap in function   95.6 open rank 2 open gap  95.6 holes 1     H(x1/x2^2)
+  srsd/ii.13.34/0        step  2/ 6 gap in function   29.9 open rank 3 open gap  29.9 holes 1     H(x1*x2, x2)
+  srsd/i.6.20b/1         step  6/ 9 gap in function   22.7 open rank 2 open gap  22.7 holes 1     exp((x1 - x2)^2*1/x3^2 + 1/x3^2 + H(x3))
+  srsd2/bonus.14/1       step  8/13 gap in function   19.3 open rank 2 open gap  19.3 holes 1     (1 + -2*(x3 + 0.5*exp(?*x4)))*cos(?*x2)*x1 + 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(
+  benchmark/I.12.11/0    step  3/10 gap in function   17.8 open rank 3 open gap  17.8 holes 1     x1*H(x2, x3*x4, x5)
+  benchmark/I.8.14/1     step  4/ 8 gap in function   16.9 open rank 3 open gap  16.9 holes 1     sqrt(H((x1 - x2), (x3 - x4), x2))
+  srsd/i.39.11/1         step  4/ 8 gap in function   15.4 open rank 2 open gap  15.4 holes 1     (1 + -1/x1)^-1*x2*x3 + x3*H(x2)
+  srsd3/i.32.17/0        step  4/17 gap in function   14.3 open rank 3 open gap  14.3 holes 2     exp((1 + 0.5*x1^2)^?*H(x2, x4/x3) + H(x2, x4/x3))
+  benchmark/I.12.2/0     step  2/ 5 gap in function   12.4 open rank 3 open gap  12.4 holes 1     H(x1, x2/x3^2)
+  srsd3/i.32.17/0        step  7/17 gap in function   11.4 open rank 3 open gap  11.4 holes 3     exp((1 + 0.5*x1^2)^?*H(x4/x3) + (1 + 0.5*x1^2)^?*log(x2)*H(x4/x3) + exp(?*x2)*H(
+  srsd3/i.15.3x/0        step  2/ 7 gap in function    9.8 open rank 1 open gap   9.8 holes 1     H(x1, x2, x2*x3)
+  srsd2/bonus.7/1        step  3/ 6 gap in function    9.4 open rank 1 open gap   9.4 holes 1     sqrt(H(x1, x2/x3^2))
+  srsd2/bonus.14/0       step  9/11 gap in function    9.4 open rank 1 open gap   9.4 holes 1     1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(log(x5)) + cos(?*x2)*x1*x3 + cos(?*x2)*x1*x4
+  benchmark/I.37.4/2     step  3/ 7 gap in function    8.9 open rank 2 open gap   8.9 holes 2     H(x1, x2) + cos(?*x3)*H(x1*x2)
+  srsd2/bonus.14/0       step  7/11 gap in function    8.8 open rank 3 open gap   8.8 holes 0     1/x3^2*cos(?*x2)*log(x5)*x1*x4^3 + cos(?*x2)*x1*x3 + cos(?*x2)*x1*x4
+  benchmark/I.8.14/1     step  5/ 8 gap in function    8.8 open rank 1 open gap   8.8 holes 0     sqrt((x1 - x2)^2 + (x3 - x4)^2 + cos(?*x2))
+  srsd2/bonus.14/0       step  8/11 gap in function    8.7 open rank 1 open gap   8.7 holes 1     1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(x5) + cos(?*x2)*x1*x3 + cos(?*x2)*x1*x4
+  benchmark/I.8.14/1     step  6/ 8 gap in function    8.5 open rank 1 open gap   8.5 holes 0     sqrt(((x1 - x2)^2 + (x3 - x4)^2) + cos(?*x2))
+  benchmark/I.37.4/0     step  5/ 8 gap in function    8.3 open rank 2 open gap   8.3 holes 1     (x1*x2)^0.5*cos(?*x3) + H((x1 + x2))
+  benchmark/I.37.4/1     step  5/ 6 gap in function    8.1 open rank 3 open gap   8.1 holes 1     (x1*x2)^0.5*cos(?*x3) + H((x1 + x2))
+  srsd3/i.15.3x/0        step  3/ 7 gap in function    7.8 open rank 1 open gap   7.8 holes 0     x1 + x2*x3 + x2^3
+  benchmark/I.18.4/0     step  4/ 7 gap in function    7.4 open rank 3 open gap   7.4 holes 1     (1 + 1*(x1/x2))^-1*H(x3, x4) + cos(?*x4) + x3
+  srsd3/i.15.3x/1        step  3/ 7 gap in function    6.5 open rank 3 open gap   6.5 holes 1     (1 + ?*x2^2)^-1*H(x1, x2*x3)
+  srsd2/bonus.20/0       step  2/10 gap in function    6.4 open rank 1 open gap   6.4 holes 1     1/x2^3*H(x1, x3)
+  srsd2/bonus.14/1       step  9/13 gap in function    6.3 open rank 1 open gap   6.3 holes 1     (1 + -2*(x3 + 0.5*exp(?*x4)))*cos(?*x2)*x1 + 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(
+  benchmark/I.37.4/0     step  3/ 8 gap in function    5.9 open rank 3 open gap   5.9 holes 2     H(x1, x2) + cos(?*x3)*H(x1*x2)
+  empirical/planck/0     step  5/13 gap in function    5.4 open rank 0 open gap   0.0 holes 0     (1 + ?*log(x1))^0.5 + (1 + ?*x1^2)^0.5*1/x2
+  empirical/planck/1     step  5/13 gap in function    5.4 open rank 0 open gap   0.0 holes 0     (1 + ?*log(x1))^0.5 + (1 + ?*x1^2)^0.5*1/x2
+  empirical/planck/2     step  5/13 gap in function    5.4 open rank 0 open gap   0.0 holes 0     (1 + ?*log(x1))^0.5 + (1 + ?*x1^2)^0.5*1/x2
+  srsd2/bonus.19/0       step  4/ 8 gap in function    5.1 open rank 2 open gap   5.1 holes 1     x1/x2^2 + x3^2*H(x1/x2^2, x4) + x4
+  benchmark/toy/0        step  4/ 6 gap in function    5.0 open rank 3 open gap   5.0 holes 0     (x2 + ?*sin(1*x3))*sin(?*x1) + (x3 + ?*x2^0.5)^2
+  srsd3/bonus.13/0       step  5/ 8 gap in function    4.8 open rank 2 open gap   4.8 holes 2     1/(1/x2*H(x3, x4) + 1/x2*exp(?*x5^2)*H(x1, x3, x4))
+  benchmark/I.18.4/1     step  5/ 8 gap in function    4.4 open rank 3 open gap   4.4 holes 0     (1 + 1/(x1/x2))^-1*(x4 - x3) + x3^3 + x4
+  srsd2/bonus.19/0       step  5/ 8 gap in function    3.8 open rank 3 open gap   3.8 holes 1     x1/x2^2 + x3^2*H(x4) + x4
+  srsd2/bonus.19/0       step  6/ 8 gap in function    3.7 open rank 2 open gap   3.7 holes 0     x1/x2^2 + x3^2 + x3^2*x4 + x4
+  srsd3/i.15.3x/0        step  5/ 7 gap in function    3.7 open rank 1 open gap   3.7 holes 1     x1 + x2*x3*H(x2)
+  benchmark/I.18.4/1     step  4/ 8 gap in function    3.3 open rank 1 open gap   3.3 holes 1     (1 + 1/(x1/x2))^-1*(x4 - x3) + H(x3, x4)
+  srsd/i.6.20b/1         step  5/ 9 gap in function    3.1 open rank 2 open gap   3.1 holes 0     exp((x1 - x2)^2*1/x3^2 + 1/x3^2)
+  srsd2/bonus.14/1       step 10/13 gap in function    3.1 open rank 1 open gap   1.1 holes 1     (1 + -2*(x3 + 0.5*exp(?*x4)))*cos(?*x2)*x1 + 1/x3^2*cos(?*x2)*log(x5)*x1*x4^3*H(
+  benchmark/toy/0        step  3/ 6 gap in function    3.1 open rank 2 open gap   3.1 holes 1     (x3 + ?*x2^0.5)^2 + sin(?*x1)*H(x2, x3)

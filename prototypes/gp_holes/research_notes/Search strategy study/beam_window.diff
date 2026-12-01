@@ -1,0 +1,54 @@
+--- gpholes.py (commit cc0f6a7)
++++ gpholes.py (variant)
+@@ -24,6 +24,8 @@
+     node_cost=3.0,      # cost in log evidence of each symbolic function in a model
+     power_cost=10.0,    # ... and, with costs='bic', of each exponent that is not a simple number
+     within=3.0,         # a model that scores less than this below the best is an alternative to it
++    window=3.0,
++    back=0,
+     costs='curvature',  # the cost of a fitted parameter: 'curvature' (see Model.cost) or 'bic'
+     simple_odds=100.0,  # with 'curvature': the prior odds that an exponent is a simple number
+     max_power=4,        # the largest integer power counted as simple; an exponent is within 2 more
+@@ -1741,7 +1743,21 @@
+         while True:
+             for step in range(step + 1, max_steps + 1):
+                 ranked = sorted(seen.values(), key=lambda m: -m.score)
+-                front = ranked[:beam]
++                # The models to refine: those that score less than `window` below the best, each form once
++                # whatever its rounded numbers, and at most `beam` in a step.
++                # With none left there, the best CFG['back'] of the others, until `patience` ends the search.
++                forms, front, back = set(), [], []
++                for m in ranked:
++                    form = re.sub(r'(?<![\w.])-?\d+(\.\d+)?', '#', m.key())
++                    if form in forms:
++                        continue
++                    forms.add(form)
++                    near = m.score > ranked[0].score - CFG['window']
++                    if m.key() not in expanded and len(front if near else back) < (beam if near else CFG['back']):
++                        (front if near else back).append(m)
++                    if not near and len(back) >= CFG['back']:
++                        break
++                front = front or back
+                 rank = {w: r for r, w in enumerate(dict.fromkeys(m.warp for m in ranked))}
+                 for w in targets:
+                     first = next((m for m in ranked if m.warp == w), None)
+--- run_baseline.py (commit cc0f6a7)
++++ run_baseline.py (variant)
+@@ -196,6 +196,8 @@
+     ap.add_argument('--check', action='store_true')
+     ap.add_argument('--symmetry', default='off')
+     ap.add_argument('--within', type=float, default=CFG['within'])
++    ap.add_argument('--window', type=float, default=CFG['window'])
++    ap.add_argument('--back', type=int, default=CFG['back'])
+     ap.add_argument('--costs', default=CFG['costs'])
+     ap.add_argument('--given', action='store_true')
+     ap.add_argument('--off', nargs='*', default=list(CFG['off']))
+@@ -213,7 +215,7 @@
+             if key not in runs:
+                 runs[key] = dict(target=text, n=len(y), d=X.shape[1],
+                                  **run(which, X, y, ystd, tests, seed, a.workers, symmetry=a.symmetry,
+-                                       within=a.within, costs=a.costs, noise=noise, off=tuple(a.off),
++                                       within=a.within, window=a.window, back=a.back, costs=a.costs, noise=noise, off=tuple(a.off),
+                                        library=tuple(a.library)))
+             runs[key]['truth'] = truth(name, X, y, ystd, inputs, noise)
+             print(key, runs[key].get('result', runs[key].get('crashed')), flush=True)

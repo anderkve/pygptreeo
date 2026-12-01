@@ -1,0 +1,71 @@
+--- gpholes.py (commit cc0f6a7)
++++ gpholes.py (with the log of each step)
+@@ -52,6 +52,7 @@
+ OUTER_TEXT = {'log': 'exp({m})', 'exp': 'log({m}) + {c}', 'expneg': '{c} - log({m})', 'inv': '1/({m})',
+               'sqrt': '({m})^2', 'square': 'sqrt({m})'}
+ QUICK = 20      # iterations of the short fit of a candidate
++LOG = {}
+ # The relative noise is at most 30%: with more, a constant explains any data as noise.
+ JITTER = 1e-8       # without a floor on the noise: added to the diagonal of the covariance, as a fraction of it
+ LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1), 'outside': (-9, 1),
+@@ -1718,6 +1719,8 @@
+     an entry of CFG['off'] is left out. Each model has the rules it came by
+     in `path`, and the counts have the fits of each rule in `rules`."""
+     CFG.update(cfg)
++    LOG.clear()
++    LOG.update(steps=[], expanded={}, final=[], parents={})
+     rng = np.random.default_rng(seed)
+     t0 = time.time()
+     d = X.shape[1]
+@@ -1757,6 +1760,17 @@
+                     listed.update(m.key() for m in todo)
+                 if not todo:
+                     break
++                index = {id(m): r for r, m in enumerate(ranked)}
++                for m in todo:
++                    LOG['expanded'][m.key()] = dict(step=step, rank=index[id(m)], gap=ranked[0].score - m.score,
++                                                    score=m.score, holes=m.n_holes(), ls=sum(len(t.ls) for t in m.terms),
++                                                    warp=m.warp, own=index[id(m)] >= beam)
++                LOG['steps'].append(dict(
++                    step=step, best=ranked[0].score, n_seen=len(seen), stale=stale,
++                    todo=[m.key() for m in todo],
++                    top=[dict(key=m.key(), score=m.score, holes=m.n_holes(), ls=sum(len(t.ls) for t in m.terms),
++                              warp=m.warp, expanded=m.key() in expanded, parent=getattr(m, 'parent', None))
++                         for m in ranked[:80]]))
+                 cands = []
+                 # The rule 'resolve' takes about a second for a hole, so the models share the workers.
+                 if any(re.search(o, 'resolve') for o in CFG['off']):
+@@ -1773,6 +1787,7 @@
+                              and not any(re.search(o, rule) for o in CFG['off'])]
+                     for rule, c in found:
+                         c.path = m.path + (rule,)
++                        c.parent = m.key()
+                     cands += found
+                 # A structure gets quick fits in at most two steps.
+                 for key in {c.key() for _, c in cands}:
+@@ -1830,8 +1845,12 @@
+                 top = max(m.score for m in seen.values())
+                 todo = [m for m in seen.values() if m.score > top - CFG['within'] and m.key() not in done]
+                 done.update(m.key() for m in todo)
+-                trials = {c.key(): (c, line) for m in todo for c, line in roundings(m, lines.get(m.key()))
+-                          if c.key() not in seen}
++                trials = {}
++                for m in todo:
++                    for c, line in roundings(m, lines.get(m.key())):
++                        if c.key() not in seen:
++                            c.parent = m.key()
++                            trials[c.key()] = (c, line)
+                 if not trials or any(re.search(o, 'rounding') for o in CFG['off']):
+                     break
+                 for c, _ in trials.values():
+@@ -1853,6 +1872,10 @@
+                 break
+             stale = 0           # the best model is a rounding that has not been refined: go on from it
+     ranked = sorted(seen.values(), key=lambda m: -m.score)
++    LOG['final'] = [dict(key=m.key(), score=m.score, holes=m.n_holes(), ls=sum(len(t.ls) for t in m.terms),
++                         warp=m.warp, expanded=m.key() in expanded, parent=getattr(m, 'parent', None),
++                         path=list(m.path)) for m in ranked[:80]]
++    LOG['parents'] = {m.key(): getattr(m, 'parent', None) for m in seen.values()}
+     # The noise is carried through the reciprocal to first order, which holds for noise that is small
+     # beside each target, and a target of both signs comes as close to zero as its noise allows. There
+     # a model under the reciprocal is no result if the noise is above 30% of a target: the noise that
