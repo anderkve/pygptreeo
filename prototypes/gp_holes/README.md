@@ -1382,8 +1382,9 @@ all seeds of 13 targets (`results/baseline_window_check.txt` and
 | Formula more than 1 above the result | 8 | 13 |
 | Fits | 238,306 | 161,594 |
 
-- Planck's law has `3·log ν` as a term beside its hole of `log(ν/T)`, in
-  the three seeds.
+- Planck's law has its logarithm as a term in the three seeds: `3·log T`
+  beside a hole of `log(ν/T)`, which is the `3·log ν` of the law with
+  another function in the hole.
 - bonus.14 is right in both seeds, without a hole. bonus.20 in seed 0 is
   lost: its result was of the expression without a function, which is
   behind `exp(…)` for most of the search, and the search now ends under
