@@ -23,46 +23,43 @@ search" on.
   which proposes a sum, a power of a sum or the logarithm of a sum from the
   values of a hole.
 
-**The check runs.** `python run_baseline.py NAME --check` takes 18 minutes
+**The check runs.** `python run_baseline.py NAME --check` takes 14 minutes
 on 4 cores: 19 runs of the benchmark, 11 and 7 of the two SRSD samples and 4
 empirical laws. `results/baseline_default_check.txt` has them for the
-default, taken from the full pass (1 December): 34 of the 37 runs with a
-rule are right, and 35 with the alternatives, in 116,527 fits.
-`results/baseline_check.txt` has them with the rules for a hole of one input
-as they were (`--off '^resolve'`, 29 November): 33 and 34, in 134,142 fits.
-Not right are II.11.28 in two of its three seeds (in seed 1 another function
-fits within the noise, and one of the alternatives is right; in seed 2
-the result is the form of the formula, with constants too far off outside
-the box of the data) and I.30.5 (no arcsin in the library). The 4 laws are
-found. One more result is below the right formula: bonus.20 by 11, a longer
-expression that passes as right.
-`results/baseline_join_check.txt` has the 41 runs after the three changes
-that followed the pass ("The search study", "After the pass"): 34 and 35 as
-well, in 117,295 fits. `results/baseline_window_check.txt` has them with the
-code as it is now, with the choice of the models to refine as well ("The
-beam"): 33 and 34, in 78,054 fits; bonus.20 in seed 0 ends at a hole.
+default, taken from the full pass (1 December, the second of that day): 33
+of the 37 runs with a rule are right, and 34 with the alternatives, in
+78,054 fits. Not right are II.11.28 in two of its three seeds (in seed 1
+another function fits within the noise, and one of the alternatives is
+right; in seed 2 the result is the form of the formula, with constants too
+far off outside the box of the data), I.30.5 (no arcsin in the library) and
+bonus.20 in seed 0, which ends at a hole ("The beam"). The 4 laws are
+found.
+Earlier: `results/baseline_check.txt` with the rules for a hole of one
+input as they were (`--off '^resolve'`, 29 November), 33 and 34 in 134,142
+fits; `baseline_join_check.txt` after the three changes that followed the
+first pass of 1 December, 34 and 35 in 117,295 fits.
+`baseline_window_check.txt` is the same as the check runs of the pass.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
 
 **The full pass.** `python run_baseline.py NAME` runs the searches of all the
 sets. `results/baseline_default.txt` has it for the default (1 December,
-the code of commit ddad3a7, with the changes of "The search study" below):
-180 searches in 101 minutes on 4 cores, alone on the machine, with 528,204
-fits. Right are 46 of 51 on the benchmark and 28, 27 and 24 of 30 on the
-three SRSD samples: 125 of the 141 runs that are judged by number, and 126
-with the alternatives. The right formula is more than 1 above the result in
-12 of the 178 runs that have one. Without the examples of PySR's
-documentation it is 168 searches in 74 minutes, with 451,225 fits.
-`results/baseline_default_dd070ee.txt` is the pass of 30 November, before
-those changes: the same counts, with the formula above the result in 23
-runs, 496,119 fits and 99 minutes.
-The code has four changes since the pass of 1 December: three small ones
-("The search study", "After the pass") and the choice of the models to
-refine ("The beam"). They are checked on 57 and on 68 runs and not on a
-pass, so `baseline_default.txt` is not of the code as it is, and the scores
-of `truth.py` are higher now than those it stores for formulas with terms
-of equal weight.
+the code of commit f22c9e9; "The pass of the four changes" below): 180
+searches in 70 minutes on 4 cores, alone on the machine, with 349,904 fits.
+Right are 46 of 51 on the benchmark and 28, 28 and 24 of 30 on the three
+SRSD samples: 126 of the 141 runs that are judged by number, and 127 with
+the alternatives. The right formula is more than 1 above the result in 14
+of the 180 runs. Without the examples of PySR's documentation it is 168
+searches in 54 minutes, with 296,148 fits. The fourth sample with the same
+code has 45 of 45 in 56,300 fits (`results/baseline_srsd4_f22c9e9.txt`).
+`results/baseline_default_ddad3a7.txt` is the first pass of 1 December,
+with the changes of "The search study" and before the four: 125 and 126,
+528,204 fits and 101 minutes. Its formulas were scored without the join of
+equal weights; with `truth.py` as it is, the formula is above its result
+in 38 runs.
+`results/baseline_default_dd070ee.txt` is the pass of 30 November: the same
+counts, 496,119 fits and 99 minutes.
 `results/baseline_default_3c2a415.txt` is the pass of 29 November, before
 the changes of "The review of the code" below: 124 and 126, in 125 minutes.
 `results/baseline_resolve.txt` has its 168 searches from before "log of sum"
@@ -326,11 +323,11 @@ hole in another form, 7 lower. The counts of the pass change by one run.
   code"), and is judged on the counts of a pass.
 - Run times vary by 10% between runs on a shared machine. The number of fits
   is the steadier measure.
-- A search on 100 points takes 22 s on 4 cores at the median, 104 s of
+- A search on 100 points takes 18 s on 4 cores at the median, 70 s of
   processor time on average, and between 2 s and 2 minutes. By the number of
   inputs, over the 141 runs of the benchmark and the SRSD samples in the
-  full pass: 9 s and 800 fits for 2 inputs, 24 s and 2,400 fits for 3, 46 s
-  and 4,800 fits for 4, and 78 s and 7,500 fits for 5. The rule "symmetry"
+  full pass: 9 s and 700 fits for 2 inputs, 21 s and 1,800 fits for 3, 28 s
+  and 2,800 fits for 4, and 49 s and 4,600 fits for 5. The rule "symmetry"
   as `'first'` took a third of the fits when it was measured (README, "The
   symmetries of a hole").
 - What is under "Speed" and "The short fit cannot be much shorter" was
@@ -381,12 +378,9 @@ Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
 
-**Open after the pass of 1 December** ("The search study", "The pass with
-the changes" and "After the pass"):
+**Open after the passes of 1 December** ("The search study" and "The
+beam"):
 
-- A pass with the four changes that followed it: full fits of its own for
-  "open", "join", "plainer" for a model under `1/(…)`, and the choice of
-  the models to refine. They are in the code and checked on 57 and 68 runs.
 - `1/x` at no cost, as `x` is: a change to the score, not made. "Plainer"
   now takes a model of one term out of `1/(…)`, which was the case seen.
 - From "The beam": how the functions around the expression share the
@@ -606,7 +600,7 @@ gets wrong with correct fits.
   search: no result changed, and two scores by 0.2 and 0.4.
 - The second start of the short fit, for its 62% more fits.
 
-*The pass with the changes* (`results/baseline_default.txt` against
+*The pass with the changes* (`results/baseline_default_ddad3a7.txt` against
 `baseline_default_dd070ee.txt`; README, "After a study of the search"). No
 verdict changes in the 141 runs judged by number. The formula is more than 1
 above the result in 12 runs, from 23, with 6.5% more fits. The 12:
@@ -869,6 +863,44 @@ commit f22c9e9: the search has `back=2`, the window is `CFG['within']`, and
 is how the functions around the expression share the search: bonus.20 in
 seed 0 and the form of i.26.2 are results of a function that is not the
 best one for most of the search.
+
+**The pass of the four changes** (1 December; `results/baseline_default.txt`
+against `baseline_default_ddad3a7.txt`, the code of commit f22c9e9): full
+fits of its own for "open", "join", "plainer" for a model under `1/(…)`,
+and the choice of the models to refine.
+
+| 180 searches | Before | After |
+|---|---|---|
+| Right of 141 | 125 | 126 |
+| With the alternatives | 126 | 127 |
+| Results with a hole | 12 | 11 |
+| Formula more than 1 above the result, by `truth.py` as it is | 38 | 14 |
+| Fits | 528,204 | 349,904 (−34%) |
+| Minutes, processor minutes | 101, 356 | 70, 233 |
+
+- Right changes in three runs: bonus.14 is gained in both seeds, without a
+  hole, and bonus.20 in seed 0 is lost. 37 scores are more than 1 higher
+  and 7 lower.
+- 41 results came by "join", 15 by "plainer" and 14 by "open". Of the 20
+  runs that a joined formula had beaten ("After the pass"), 19 are at it:
+  I.12.11, I.18.4 and I.50.26 in their three seeds, I.8.14, i.27.6,
+  i.34.14, and Newton's and Rydberg's law. So is the docs example
+  `denoising`. The twentieth is bonus.14 in seed 1.
+- The 14 with the formula above: Planck's law in its three seeds (8.6, with
+  its logarithm as a term now), bonus.20 in both (35 and 46, with a hole),
+  bonus.14 in seed 1 (19, right), i.15.3x in both (4 and 8), i.39.11 in
+  seed 1 (7), I.37.4 in two seeds (3, `x1^0.5·x2^0.5`), ii.13.34 in seed 1
+  (1.5), and the docs examples `simple` in seed 1 (4, a factor that is 1)
+  and `selection` in seed 0 (24, under a logarithm).
+- Lower: bonus.20 in seed 0, I.37.4 in seed 0 and ii.13.34 in seed 1 as
+  above; iii.14.14 in both seeds, which is not right either way; bonus.14
+  in seed 1, right now; and `simple` in seed 1, by 33, which had
+  `−4·sin²(x4/2) + x1²` and has `x1²·exp(−2e-10·x2) + 2·cos(x4) − 2`. Its
+  targets have no noise (Issues).
+- Not right, 15: I.30.5 in three seeds (no arcsin), II.11.28 in two,
+  iii.15.12 in two (cannot be written), bonus.20, i.30.3, iii.14.14 and
+  bonus.13 in two each.
+- The check runs of the pass are those of the 68-run test in every number.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;

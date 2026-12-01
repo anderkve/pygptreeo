@@ -1300,7 +1300,7 @@ came of it.
 | Pass of the default, 180 searches | Right of 141 | With alternatives | Formula above the result | With a hole | Fits | Minutes |
 |---|---|---|---|---|---|---|
 | Before (`results/baseline_default_dd070ee.txt`) | 125 | 126 | 23 | 7 | 496,119 | 99 |
-| After (`results/baseline_default.txt`) | 125 | 126 | 12 | 12 | 528,204 | 101 |
+| After (`results/baseline_default_ddad3a7.txt`) | 125 | 126 | 12 | 12 | 528,204 | 101 |
 
 "Formula above the result" has the runs, of the 178 with a formula in
 `truth.py`, whose result scores more than 1 below it. The pass after also
@@ -1392,6 +1392,25 @@ all seeds of 13 targets (`results/baseline_window_check.txt` and
 - Lower and still right: i.26.2 in two seeds, as `√(sin²(x1)/sin²(x2))`, 11
   to 13 below its formula; i.15.3x in seed 1, 8 below; and I.37.4 in two
   seeds, with `x1^0.5·x2^0.5` for `(x1·x2)^0.5`, 3 below.
+
+**The pass with these four changes** (`results/baseline_default.txt`, the
+code of commit f22c9e9, against `baseline_default_ddad3a7.txt`):
+
+| 180 searches | Before | After |
+|---|---|---|
+| Right of 141 | 125 | 126 |
+| With the alternatives | 126 | 127 |
+| Formula more than 1 above the result | 38 | 14 |
+| Results with a hole | 12 | 11 |
+| Fits | 528,204 | 349,904 |
+| Minutes | 101 | 70 |
+
+The formulas of both columns are scored by `truth.py` as it is, with terms
+of equal weight joined. bonus.14 is right in both seeds and bonus.20 in
+seed 0 is lost; 37 scores are more than 1 higher and 7 lower. 41 results
+came by "join". The fourth sample has 45 of 45 with this code, in 56,300
+fits for 81,239 (`results/baseline_srsd4_f22c9e9.txt`). A search on 100
+points takes 18 s at the median.
 
 ## Limitations, issues and ideas
 
