@@ -177,8 +177,12 @@ the noise is ii.11.20, seed 1, whose constant was too large. The other 17
 are wrong as before, and the 26 searches take 48% more time. NOTES.md has
 the cause of each ("The wrong results of the SRSD samples, by cause").
 
-Each step refines those of the 4 best models that have not been refined yet,
-and the best model of an outer function: once for each function, and in up to
+Each step refines the models that score less than 3 below the best one
+(`CFG['within']`), which the evidence does not tell from it: those that have
+not been refined yet, each form once whatever its rounded numbers, and at
+most 4. With none left it refines the 2 best of the other models, and the
+search ends after 3 steps without a gain. A step also refines
+the best model of an outer function: once for each function, and in up to
 6 steps for the 3 functions with the best scores. A function whose score is
 more than 10 per point below the best is left out. Every candidate gets a
 short fit of 20 iterations, from the parameters of the model it was made
@@ -1359,6 +1363,34 @@ joins the terms of its formulas in the same way. By its scores now, the
 formula is more than 1 above the stored result in 20 more of the 168 runs
 of the pass without the examples of PySR's documentation. All but one are
 right results, which a pass with "join" should find 5 to 16 higher.
+
+**Which models a step refines** was the 4 best. In 55 logged searches
+(NOTES.md, "The beam") the best model was on the path to the result in 70%
+of its refinements and the three others in 9%. In a fifth of the steps a
+place was taken by a copy of a form with a constant rounded to another
+value. And 14 searches ended with a model within 3 of the result that had
+never been refined, Planck's law among them. A step now refines the models
+that the evidence does not tell from the best one, each form once, and the
+2 best of the others when none is left. On 68 runs, the 41 check runs and
+all seeds of 13 targets (`results/baseline_window_check.txt` and
+`baseline_window_runs.txt`, against `baseline_join_*.txt`), not on a pass:
+
+| 68 runs, 55 judged by number | The 4 best | Now |
+|---|---|---|
+| Right | 47 | 48 |
+| With the alternatives | 48 | 49 |
+| Formula more than 1 above the result | 8 | 13 |
+| Fits | 238,306 | 161,594 |
+
+- Planck's law has `3·log ν` as a term beside its hole of `log(ν/T)`, in
+  the three seeds.
+- bonus.14 is right in both seeds, without a hole. bonus.20 in seed 0 is
+  lost: its result was of the expression without a function, which is
+  behind `exp(…)` for most of the search, and the search now ends under
+  `exp(…)` with a hole.
+- Lower and still right: i.26.2 in two seeds, as `√(sin²(x1)/sin²(x2))`, 11
+  to 13 below its formula; i.15.3x in seed 1, 8 below; and I.37.4 in two
+  seeds, with `x1^0.5·x2^0.5` for `(x1·x2)^0.5`, 3 below.
 
 ## Limitations, issues and ideas
 

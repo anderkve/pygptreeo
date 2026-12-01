@@ -36,9 +36,11 @@ the result is the form of the formula, with constants too far off outside
 the box of the data) and I.30.5 (no arcsin in the library). The 4 laws are
 found. One more result is below the right formula: bonus.20 by 11, a longer
 expression that passes as right.
-`results/baseline_join_check.txt` has the 41 runs with the code as it is
-now, after the three changes that followed the pass ("The search study",
-"After the pass"): 34 and 35 as well, in 117,295 fits.
+`results/baseline_join_check.txt` has the 41 runs after the three changes
+that followed the pass ("The search study", "After the pass"): 34 and 35 as
+well, in 117,295 fits. `results/baseline_window_check.txt` has them with the
+code as it is now, with the choice of the models to refine as well ("The
+beam"): 33 and 34, in 78,054 fits; bonus.20 in seed 0 ends at a hole.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
@@ -55,11 +57,12 @@ documentation it is 168 searches in 74 minutes, with 451,225 fits.
 `results/baseline_default_dd070ee.txt` is the pass of 30 November, before
 those changes: the same counts, with the formula above the result in 23
 runs, 496,119 fits and 99 minutes.
-The code has three changes since the pass of 1 December ("The search
-study", "After the pass"). They are checked on 57 runs and not on a pass
-(decided on 1 December), so `baseline_default.txt` is not of the code as it
-is, and the scores of `truth.py` are higher now than those it stores for
-formulas with terms of equal weight.
+The code has four changes since the pass of 1 December: three small ones
+("The search study", "After the pass") and the choice of the models to
+refine ("The beam"). They are checked on 57 and on 68 runs and not on a
+pass, so `baseline_default.txt` is not of the code as it is, and the scores
+of `truth.py` are higher now than those it stores for formulas with terms
+of equal weight.
 `results/baseline_default_3c2a415.txt` is the pass of 29 November, before
 the changes of "The review of the code" below: 124 and 126, in 125 minutes.
 `results/baseline_resolve.txt` has its 168 searches from before "log of sum"
@@ -381,15 +384,14 @@ two holes (Ideas).
 **Open after the pass of 1 December** ("The search study", "The pass with
 the changes" and "After the pass"):
 
-- A pass with the three changes that followed it: full fits of its own for
-  "open", "join", and "plainer" for a model under `1/(…)`. They are in the
-  code and checked on 57 runs. Decided on 1 December: no pass for now.
+- A pass with the four changes that followed it: full fits of its own for
+  "open", "join", "plainer" for a model under `1/(…)`, and the choice of
+  the models to refine. They are in the code and checked on 57 and 68 runs.
 - `1/x` at no cost, as `x` is: a change to the score, not made. "Plainer"
   now takes a model of one term out of `1/(…)`, which was the case seen.
-- The choice of the models to refine ("The beam", below). The first three
-  of its five points have as many right for 35% fewer fits, and Planck's
-  law with both its terms; the five together were no gain. Next would be
-  the three with two models on the way back, on the 68 runs.
+- From "The beam": how the functions around the expression share the
+  search (bonus.20 in seed 0, and i.26.2 under a root), and `(u·v)^p` for
+  `u^p·v^p` as a form of "plainer" (I.37.4).
 - From the study, not built: a start of `resolve` with its zero just
   outside the data (i.39.11), the best model without a hole returned beside
   a result that has one, and a factor put back into the hole of its term.
@@ -718,7 +720,8 @@ against the pass. No pass was run with them (decided on 1 December).
 `beam_refinements.txt`, `beam_variants.txt`, `beam_window.diff`,
 `beam_log.diff`, `beam_results/`, `scripts/beam/`). Planck's law comes out
 with a beam of 8 in the place of 4. The question was whether something is
-better founded than a wider beam. Nothing here is in the code.
+better founded than a wider beam. The first three points below are in the
+code since commit f22c9e9, with two models on the way back.
 
 *What the beam of 4 does,* in 55 logged searches (the 41 check runs and 14
 hard runs; 410 steps, 1,187 models refined by the beam and 413 as the best
@@ -832,12 +835,40 @@ are no gain over the search as it is:
   back. bonus.14 in seed 1 ran for more than 11 minutes, against 2 now.
   Every step without a gain has to count, as in the "window".
 
-*Where it stands.* Points 1 to 3 are what is measured to work: as many
-right for 35% fewer fits, with two results lost and two gained. Points 4
-and 5 as built do not pay for themselves. Open: the window with two models
-on the way back on the 68 runs (i.32.17 came back with it in a single
-run), and how the functions around the expression share the search, which
-is where bonus.20 and i.26.2 are lost.
+*Points 1 to 3 with two models on the way back* (`beam_variants.txt`, its
+last part; `results/baseline_window_check.txt` and
+`baseline_window_runs.txt` against `baseline_join_check.txt`,
+`baseline_join_runs.txt` and `baseline_join_hard.txt`). In the code since
+commit f22c9e9: the search has `back=2`, the window is `CFG['within']`, and
+`beam` is the most models of the window in a step.
+
+| 68 runs, 55 judged by number | The 4 best | Window, 2 back |
+|---|---|---|
+| Right | 47 | 48 |
+| With the alternatives | 48 | 49 |
+| Results with a hole | 8 | 7 |
+| Formula more than 1 above the result | 8 | 13 |
+| Fits | 238,306 | 161,594 (−32%) |
+| Processor time | | −19% |
+| Scores more than 1 higher, lower | | 6, 8 |
+
+- Gained: bonus.14 in both seeds, without a hole (seed 1 at 654.1, 2.8
+  below its result with one). Planck's law is
+  `c·(1/T)·(1 + ν²)^0.5 + 3·log T + H(log(ν/T))` in the three seeds, at
+  525.1, 8.6 below the model of `truth.py` for the form of its first term.
+  i.32.17 in seed 0 is kept, at 1217.6 in 3,869 fits for 6,981.
+- Lost: bonus.20 in seed 0, which ends under `exp(…)` with a hole at 1091.7.
+- Lower and right: i.26.2 in two seeds, `√(sin²(x1)/sin²(x2))`, 11 and 13
+  below its formula; i.15.3x in seed 1, 8.4 below; I.37.4 in two seeds,
+  `x1^0.5·x2^0.5` for `(x1·x2)^0.5`, 3 below.
+- The 13 with the formula above: these six, bonus.14 in seed 1 (right
+  now), and as before i.39.11 in seed 1, bonus.20 in seed 1, i.15.3x in
+  seed 0 and Planck's law.
+
+*Where it stands.* Points 4 and 5 as built do not pay for themselves. Open
+is how the functions around the expression share the search: bonus.20 in
+seed 0 and the form of i.26.2 are results of a function that is not the
+best one for most of the search.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
