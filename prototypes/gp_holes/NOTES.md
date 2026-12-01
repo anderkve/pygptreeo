@@ -724,8 +724,8 @@ hard runs; 410 steps, 1,187 models refined by the beam and 413 as the best
 model of a function around the expression):
 
 - The best model is on the path to the result in 228 of its 324
-  refinements (70%), the other three places in 79 of 863 (9%). A third of
-  the refinements are of models more than 10 below the best.
+  refinements (70%), the other three places in 79 of 863 (9%). A quarter
+  of the refinements are of models more than 10 below the best.
 - In 78 of the 410 steps a place among the 4 best is taken by a copy of a
   form above it, with a constant rounded to another value. In 55 of them
   three of the four are copies.
@@ -783,8 +783,9 @@ as they are, for forms that differ and are not refined yet.
   bonus.20 has its result without a hole; that search went on for 33 steps
   and 11,256 fits, since a gain of any function keeps it going.
 - *Four distinct* loses nothing and gains bonus.14 in one seed, for 15%
-  more fits: every search goes on for three more steps of four models. One
-  score is lower, bonus.20 without its "join" (above).
+  more fits: the steps are as many, and the last ones have four models
+  where they had fewer. One score is lower, bonus.20 without its "join"
+  (above).
 
 *What follows from it.* The order of the models is right and the width of
 4 is not what failed for Planck's law: copies and refined models held the
