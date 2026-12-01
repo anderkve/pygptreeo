@@ -68,7 +68,8 @@ functions of one input:
 | power | for a sine or a logarithm in a term: that function to another power, the integer powers next to its own and, where it is positive over the data, a fitted exponent |
 | drop input, drop factor, drop term | the model without it |
 | drop inner | for a sum or a product inside a factor: one of its two parts |
-| plainer | `u/v` for `1/(v/u)`, and `log(u/v)` or `log(u·v)` for `log(u) − log(v)` or the sum |
+| plainer | `u/v` for `1/(v/u)`, and `log(u/v)` or `log(u·v)` for `log(u) − log(v)` or the sum; for a model `1/(m)` with `m` one term, the product of the inverted factors without the function |
+| join | for two terms whose weights are equal or opposite to within 10%: one term `C·(u + v)` or `C·(u − v)`, with `C` the factors that the two share |
 | open | for a model with no hole left, a hole back: `H(xj)` or a hole of all inputs beside the terms or as a new factor of a term, or a hole of its input in the place of a factor; kept only if it scores above the model |
 | look inside (`q > 1`) | the sum of functions of its inputs that is closest to the values of the hole at the data, as terms or as one factor, and a power of such a sum |
 | resolve | for a hole of one input: one term or two from families of functions of that input, each scored by the evidence in closed form ("One rule for a hole of one input" below) |
@@ -182,8 +183,8 @@ and the best model of an outer function: once for each function, and in up to
 more than 10 per point below the best is left out. Every candidate gets a
 short fit of 20 iterations, from the parameters of the model it was made
 from, with all variances scaled by the factor that maximises the evidence.
-The 12 best structures, and the 3 best of each outer function, get a full
-fit. The search returns its best model and the alternatives to it: every
+The 12 best structures, the 3 best of the rule "open" and the 3 best of each
+outer function get a full fit. The search returns its best model and the alternatives to it: every
 model that scores less than 3 below it (`CFG['within']`, odds of about 20 to
 1), the best first. A model whose predictions at the data are those of a
 better one is the same function written in another way, and is left out.

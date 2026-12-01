@@ -7,6 +7,7 @@ single hole H(x1, ..., xd) and applies rewrite rules that replace holes with
 more specific structure, keeping the models with the highest evidence.
 """
 import copy
+import functools
 import itertools
 import re
 import time
@@ -781,6 +782,58 @@ def plainer(f):
     return out
 
 
+def inverse(f):
+    """1/f as a node: a power, an exponential or (1 + c*u)^p with the sign of
+    its exponent or rate changed, v/u for u/v, and the power -1 of another node."""
+    if f.kind == 'mono' and f.th[0] == -1 and not f.free[0]:
+        return Node('mono', f.kids[::-1], [-1.0], [False])
+    if f.kind not in ('pow', 'exp', 'aff'):
+        return Node('pow', [f], [-1.0], [False])
+    if f.kind == 'pow' and f.th[0] == -1 and not f.free[0]:
+        return f.kids[0]
+    g = copy.copy(f)
+    g.th = f.th.copy()
+    g.th[EXPONENT.get(f.kind, 0)] *= -1
+    return g
+
+
+def join(model, X, y, w, tol=0.1):
+    """Candidates in which two symbolic terms whose weights are equal or
+    opposite to within tol are one term: C*(u + v) or C*(u - v), with C the
+    factors that the two have in common."""
+    cache = [dict(free_a=True, free_u=True) for _ in model.terms]
+    with np.errstate(all='ignore'):
+        solved = model.solve(X, y, w, cache)
+    out = []
+    if solved is None:
+        return out
+    # The weight of each symbolic term, in units of the product of its factors.
+    weight = [None if t.feats is not None
+              else np.exp(2 * t.amp[0]) * (c['a'] @ solved[1]) / np.sqrt(np.mean(t.scale(X) ** 2))
+              for t, c in zip(model.terms, cache)]
+    for i, j in itertools.combinations(range(len(model.terms)), 2):
+        if weight[i] is None or weight[j] is None or abs(abs(weight[j]) - abs(weight[i])) > tol * abs(weight[i]):
+            continue
+        common, rest = [], [[], list(model.terms[j].factors)]
+        for f in model.terms[i].factors:
+            twin = next((g for g in rest[1] if g.text(True) == f.text(True)), None)
+            if twin is None:
+                rest[0].append(f)
+            else:
+                common.append(f)
+                rest[1] = [g for g in rest[1] if g is not twin]
+        if not (rest[0] and rest[1]):
+            continue
+        a, b = (functools.reduce(lambda u, v: Node('mono', [u, v], [1.0], [False]), r) for r in rest)
+        size = size_of(b(X)) / size_of(a(X))
+        both = Node('lin', [a, b], [np.sign(weight[j] / weight[i]) * size], [False], scale=size)
+        m = copy.deepcopy(model)
+        m.terms[i] = copy.deepcopy(Term(common + [both], None, model.terms[i].amp[0]))
+        del m.terms[j]
+        out.append(('join', tidy(m)))
+    return out
+
+
 def pairings(a, b, X):
     """Candidate combinations of two features into one: a + c*b and a*b^p."""
     with np.errstate(all='ignore'):
@@ -808,6 +861,13 @@ def moves(model, X, outer=(), every=True):
             m = copy.deepcopy(model)
             m.warp, m.offset, m.warp_args, m.fresh = name, offset, args, True
             out.append((f"outer function: {OUTER_TEXT[name].format(m='m', c='c')}", m))
+
+    # A model under 1/(...) that is one symbolic term, without the function: the product of its inverted factors.
+    if model.warp == 'inv' and len(model.terms) == 1 and model.terms[0].feats is None and model.terms[0].factors:
+        m = copy.deepcopy(model)
+        m.terms[0].factors = [inverse(f) for f in m.terms[0].factors]
+        m.warp, m.offset, m.warp_args, m.fresh = None, 0.0, None, True
+        out.append(('plainer', m))
 
     def emit(rule, i, new_terms, floor=None):
         m = copy.deepcopy(model)
@@ -1705,7 +1765,8 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                     resolved = pool.map(_resolve, [(m, X, targets[m.warp]) for m in todo])
                 for m, more in zip(todo, resolved):
                     expanded.add(m.key())
-                    found = moves(m, X, outer, every) + inside(m, X, *targets[m.warp]) + more
+                    found = (moves(m, X, outer, every) + inside(m, X, *targets[m.warp])
+                             + join(m, X, *targets[m.warp]) + more)
                     if CFG['symmetry'] != 'off':
                         found += symmetries(m, X, *targets[m.warp])
                     found = [(rule, c) for rule, c in found if c.key() not in tried
@@ -1729,9 +1790,11 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
                         continue
                     if m.key() not in best or m.score0 > best[m.key()][1].score0:
                         best[m.key()] = (rule, m)
-                # A full fit for the best structures, and for the 3 best of each outer function.
+                # A full fit for the best structures, for the 3 best of 'open', whose holes put them near
+                # the top of a short fit, and for the 3 best of each outer function.
                 order = sorted(best.values(), key=lambda rm: -rm[1].score0)
-                short = {id(rm[1]): rm for rm in order[:top_k]}
+                short = {id(rm[1]): rm for rm in [rm for rm in order if rm[0] != 'open'][:top_k]
+                         + [rm for rm in order if rm[0] == 'open'][:3]}
                 for w in targets:
                     short.update({id(rm[1]): rm for rm in [rm for rm in order if rm[1].warp == w][:3]})
                 # ... and for the candidates of 'resolve', which the evidence has ranked already.
