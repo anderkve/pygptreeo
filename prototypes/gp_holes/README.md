@@ -1315,12 +1315,10 @@ has the sine of the section above.
   i.15.3x in seed 1 is 13 below its formula, where it was 4 above: its
   factor `(1 − c·x2²)^−0.5` is on one of the two terms only. The candidates
   of "open" took six of the 12 full fits of a step, and the candidate that
-  led to the formula had none. With full fits for the 3 best of "open"
-  beside the 12 it is at its formula again, and 54 other runs end as before
-  (NOTES.md; not in the code).
+  led to the formula had none.
   I.37.4 in seed 2 is 8 below: it has `x1 + x2` as two terms with a weight
   each, where the formula has one. With an input at no cost the two terms
-  are found first, four such models fill the beam, and no rule joins two
+  are found first, four such models fill the beam, and no rule joined two
   terms of equal weight.
   ii.11.3 in seed 1 has the same result as before, under `1/(…)` with the
   factors `1/x1` and `1/x2`, which count as functions where `x1` and `x2`
@@ -1335,6 +1333,32 @@ has the sine of the section above.
 - **The fourth sample** has 45 of 45 right with this code, from 41
   (`results/baseline_srsd4_ddad3a7.txt`). It is no test of it: the sine and
   the first change were made for its two misses.
+
+**After the pass,** three changes for those three runs. They are in the
+code, and are checked on the 41 check runs and on all seeds of the seven
+targets concerned (`results/baseline_join_check.txt` and
+`baseline_join_runs.txt`), not on a pass.
+
+- **"Open" has full fits of its own:** for its 3 best candidates, beside the
+  12 of the other rules.
+- **"Join":** two terms whose weights are equal or opposite become one term,
+  `C·(u + v)` or `C·(u − v)`.
+- **"Plainer" for a model under `1/(…)`** that is one term: the product of
+  its inverted factors, without the function.
+
+The three runs are at their formulas with them, and so are i.16.6 and, in
+the fourth sample, i.26.2, as `sin(x1)·(1/sin(x2))`. Of the 41 check runs,
+34 are right and 35 with the alternatives, as before, with 0.7% more fits,
+and no score is lower.
+
+"Join" reaches further than the run it was made for. 13 of the 41 check
+results came by it, 12 of them 7 to 12 higher than before: a formula whose
+terms have one weight is found with one, as `q·(Ef + B·v·sin θ)` for I.12.11,
+`1/(1/d1 + n/d2)` for i.27.6 and `log(m1·m2)` in Newton's law. `truth.py`
+joins the terms of its formulas in the same way. By its scores now, the
+formula is more than 1 above the stored result in 20 more of the 168 runs
+of the pass without the examples of PySR's documentation. All but one are
+right results, which a pass with "join" should find 5 to 16 higher.
 
 ## Limitations, issues and ideas
 

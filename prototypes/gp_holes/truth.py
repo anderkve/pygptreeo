@@ -29,7 +29,7 @@ import copy
 import numpy as np
 from threadpoolctl import threadpool_limits
 
-from gpholes import Model, Node, Term, library, nice, pairings, transforms, turn, var, warp
+from gpholes import Model, Node, Term, join, library, nice, pairings, transforms, turn, var, warp
 
 C = 299792458.0
 FORMS = {
@@ -63,7 +63,8 @@ FORMS = {
     # EmpiricalBench.
     'hubble': "T(x1)",
     'kepler': "T(pw(x1, 1.5))",
-    'newton': ["T(log(x1)), T(log(x2)), T(log(x3))", ('exp', "T(pw(x1, -2), x2, x3)")],
+    'newton': ["T(log(x1)), T(log(x2)), T(log(x3))", "T(log(x1)), T(log(mul(x2, x3)))",
+               ('exp', "T(pw(x1, -2), x2, x3)")],
     # 3*log(nu) - h*nu/(k*T) - log(1 - exp(-h*nu/(k*T))), the last term as a hole
     'planck': "T(log(x1)), T(mul(x1, x2, -1)), H(log(mul(x1, x2, -1)))",
     'leavitt': "T(log(x1))",
@@ -246,7 +247,8 @@ def truth(name, X, y, y_scale, inputs=None, noise=None):
     """The alternative of the formula of a target with the best score, as an
     entry of the results. None if there is none. The parameters of the formula
     that have a simple value are held there, and the others are fitted from
-    their values in the formula."""
+    their values in the formula. Terms of equal weight are joined where that
+    scores higher."""
     targets, outer = transforms(y, y_scale, noise)
     outer = {o[0]: o[1:] for o in outer}
     best = None
@@ -264,9 +266,14 @@ def truth(name, X, y, y_scale, inputs=None, noise=None):
                 values = nice(node, k)
                 node.free[k] = values is None or not np.isclose(values, node.th[k]).any()
         data = (X, *targets[name_outer])
-        m.fit(*data, maxiter=300, restarts=3, rng=np.random.default_rng(0)).condition(*data)
+        m.fit(*data, maxiter=300, restarts=3, rng=np.random.default_rng(0))
+        while True:         # terms of equal weight as one term, as the rule 'join' has them
+            joined = max((j.fit(*data, maxiter=300) for _, j in join(m, *data)), key=lambda j: j.score, default=m)
+            if joined.score <= m.score:
+                break
+            m = joined
         if best is None or m.score > best.score:
-            best = m
+            best = m.condition(*data)
     if best is None or best.score < -1e9:           # no alternative, or none that could be fitted
         return None
     return dict(score=float(best.score), holes=best.n_holes(), key=best.key(), text=best.text(y_scale))

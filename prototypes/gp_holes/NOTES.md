@@ -36,6 +36,9 @@ the result is the form of the formula, with constants too far off outside
 the box of the data) and I.30.5 (no arcsin in the library). The 4 laws are
 found. One more result is below the right formula: bonus.20 by 11, a longer
 expression that passes as right.
+`results/baseline_join_check.txt` has the 41 runs with the code as it is
+now, after the three changes that followed the pass ("The search study",
+"After the pass"): 34 and 35 as well, in 117,295 fits.
 
 These runs are not a test: every change was tried on them, and some were
 made for one of them (SRSD i.6.20b, iii.10.19 and i.39.11).
@@ -52,6 +55,11 @@ documentation it is 168 searches in 74 minutes, with 451,225 fits.
 `results/baseline_default_dd070ee.txt` is the pass of 30 November, before
 those changes: the same counts, with the formula above the result in 23
 runs, 496,119 fits and 99 minutes.
+The code has three changes since the pass of 1 December ("The search
+study", "After the pass"). They are checked on 57 runs and not on a pass
+(decided on 1 December), so `baseline_default.txt` is not of the code as it
+is, and the scores of `truth.py` are higher now than those it stores for
+formulas with terms of equal weight.
 `results/baseline_default_3c2a415.txt` is the pass of 29 November, before
 the changes of "The review of the code" below: 124 and 126, in 125 minutes.
 `results/baseline_resolve.txt` has its 168 searches from before "log of sum"
@@ -370,16 +378,14 @@ Later, from the list this replaces: one function of holes with symbolic
 terms around it, `y = a(x)·g(H) + b(x)`, which is exact, and a product of
 two holes (Ideas).
 
-**Open after the pass of 1 December,** for a decision ("The search study",
-"The pass with the changes"). Each is small, and a pass of 100 minutes
-would judge them together:
+**Open after the pass of 1 December** ("The search study", "The pass with
+the changes" and "After the pass"):
 
-- Full fits for the 3 best candidates of "open" beside the 12 of the other
-  rules. Tried on 55 runs, with one gain and no loss.
-- A rule that joins two terms of equal weight, `w·(u + v)` for
-  `w1·u + w2·v`, of the kind of "plainer". Not built.
-- A model under `1/(…)` written without it where it is one term, or `1/x`
-  at no cost as `x` is. Not built; the second is a change to the score.
+- A pass with the three changes that followed it: full fits of its own for
+  "open", "join", and "plainer" for a model under `1/(…)`. They are in the
+  code and checked on 57 runs. Decided on 1 December: no pass for now.
+- `1/x` at no cost, as `x` is: a change to the score, not made. "Plainer"
+  now takes a model of one term out of `1/(…)`, which was the case seen.
 - Planck's law: a wider beam, or a rule that takes one input of a hole out
   as a term, `φ(uj) + H(the others)`, which is not tried. A beam of 8 costs
   35% more fits on it; what it costs and gains elsewhere is not measured.
@@ -621,12 +627,13 @@ Three of them are new, and each shows a side of a change:
   candidates of "open" are near the top: six of the 12 here, and
   `(1 + c·x2²)^−1·(x2·x3 − x1)`, which led to the formula with a short fit
   of 437.6 and a full fit of 475.0, was left out.
-  *Tried, not in the code:* full fits for the 3 best candidates of "open",
-  beside the 12 of the other rules (`open_three_full_fits.diff` in the
-  folder of the study, 2 lines). i.15.3x in seed 1 is back at 475.1. The
-  other 54 runs it was tried on, the 41 check runs and all seeds of the
-  targets with a result by "open", end at the same result, one of them 0.4
-  higher, with as many fits (`open_three_full_fits_runs.txt`).
+  *Tried alone,* before it went into the code: full fits for the 3 best
+  candidates of "open", beside the 12 of the other rules
+  (`open_three_full_fits.diff` in the folder of the study, 2 lines). i.15.3x
+  in seed 1 is back at 475.1. The other 54 runs it was tried on, the 41
+  check runs and all seeds of the targets with a result by "open", end at
+  the same result, one of them 0.4 higher, with as many fits
+  (`open_three_full_fits_runs.txt`).
 - *Two terms of equal weight are not joined* (I.37.4, seed 2; also
   docs/denoising, seed 0, which is at its formula as `truth.py` writes it
   and 6.5 below `1.01·(x2 + x3)`). With an input at no cost, the look inside
@@ -659,6 +666,52 @@ one factor left as a hole, 14.6 and 3.3 above the formula; iii.14.14 in seed
 
 The fourth sample has 45 of 45 right with this code
 (`results/baseline_srsd4_ddad3a7.txt`), and is spent as a test.
+
+*After the pass* (1 December; commit 73aaafe), three changes for the three
+new runs:
+
+- Full fits for the 3 best candidates of "open", beside the 12 of the other
+  rules, as tried above.
+- *"Join"* (`join`): two symbolic terms whose weights are equal or opposite
+  to within 10% become one term, `C·(u + v)` or `C·(u − v)`, with `C` the
+  factors of the same form in both and the coefficient held at ±1. The
+  weights are those of the fit, so only pairs with something to gain are
+  proposed: 60 short fits in the 41 check runs.
+- *"Plainer" for a model under `1/(…)`* that is one symbolic term: the
+  product of its inverted factors (`inverse`), without the function. The
+  constant then stands outside, so it is a candidate and not an identity.
+
+Checked on the 41 check runs and on all seeds of I.37.4, ii.11.3, i.15.3x,
+i.16.6, i.26.2 and the docs examples `denoising` and `inverse`
+(`results/baseline_join_check.txt`, `baseline_join_runs.txt`), 57 runs,
+against the pass. No pass was run with them (decided on 1 December).
+
+- Right and kept are the same in every run. No score is more than 1 lower,
+  and 22 are more than 1 higher. Fits: 0.7% more in the check runs.
+- At their formulas now: I.37.4 in seed 2 (274.8, by "join"), i.15.3x in
+  seed 1 (475.1, by the change to "open"), and by "plainer" ii.11.3 in seed
+  1 (`x1·x2·(1/x3)·(1/(x4² − x5²))`, 993.5), i.16.6 in seed 0 (372.2) and
+  i.26.2 in two seeds, as `sin(x1)·(1/sin(x2))`.
+- "Join" does more than the run it was made for: 13 of the 41 check results
+  came by it, 12 of them 7 to 12 higher, and all three of `denoising`, 6 to
+  13 higher. A formula whose
+  terms have one weight is found with one: `q·(Ef + B·v·sin θ)` (I.12.11),
+  `x1·(cos(ω·t) + α·cos²(ω·t))` (I.50.26), `√((x1 − x2)² + (x3 − x4)²)`
+  (I.8.14), `1/(1/d1 + n/d2)` (i.27.6), `log(m1·m2)` in Newton's law (with
+  "plainer" after it), `1/x1² − 1/x2²` in Rydberg's, and
+  `w·(exp(x1) + x2 + x3)` for `denoising`.
+- `truth.py` joins the terms of its formulas in the same way, where that
+  scores higher, so that its score stays the best that the rules can write.
+  With it the formula is more than 1 above the result in 2 of the 57 runs:
+  bonus.20 in seed 0, by 19 (11 before, against the formula with separate
+  weights), and i.15.3x in seed 0, by 4.
+- What a pass would likely show: by the scores of `truth.py` now, the
+  formula is more than 1 above the stored result in 31 of the 168 runs of
+  the pass without the docs examples, where it was 11. The 20 more are
+  right results with separate weights (10 of the benchmark, 4 of the SRSD
+  samples, Newton's and Rydberg's law in three seeds each), 5 to 16 below
+  the joined formula, at the median 8. One of them is bonus.14 in one seed,
+  whose result with a hole would be below its formula again.
 
 **Proposal: one mechanism for a hole of one input** (29 November). Built
 as the rule `resolve`, which is the default since the full pass with it;
