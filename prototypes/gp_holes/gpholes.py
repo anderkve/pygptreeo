@@ -52,6 +52,7 @@ SCALED = {'lin': 0, 'exp': 0, 'aff': 0, 'sin': 1}   # ... and which multiplies t
 OUTER_TEXT = {'log': 'exp({m})', 'exp': 'log({m}) + {c}', 'expneg': '{c} - log({m})', 'inv': '1/({m})',
               'sqrt': '({m})^2', 'square': 'sqrt({m})'}
 QUICK = 20      # iterations of the short fit of a candidate
+FORM = re.compile(r'(?<![\w.])-?\d+(\.\d+)?')      # a number in the key of a model
 # The relative noise is at most 30%: with more, a constant explains any data as noise.
 JITTER = 1e-8       # without a floor on the noise: added to the diagonal of the covariance, as a fraction of it
 LOG_BOUNDS = {'amp': (-7, 4), 'ls': (-3, 5), 'const': (-7, 4), 'noise': (-9, 1), 'outside': (-9, 1),
@@ -1697,12 +1698,16 @@ def transforms(y, y_scale, noise=None):
 
 
 @threadpool_limits.wrap(limits=1)       # so that a result does not depend on the number of cores
-def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
+def search(X, y, y_scale=1.0, beam=4, back=2, top_k=12, patience=3, own_steps=6, own_best=3, own_gap=10.0,
            max_steps=40, workers=4, seed=0, verbose=True, keep=5, noise=None, **cfg):
-    """Beam search from a single hole. Each step refines the `beam` best
-    models and the best model of each function around the expression, until
-    all of these have been refined or none of them has improved for `patience`
-    steps. A function has its best model refined in at most `own_steps` steps:
+    """Best-first search from a single hole. Each step refines the models that
+    score less than CFG['within'] below the best, which the evidence does not
+    tell from it: those that have not been refined, each form once whatever
+    its rounded numbers, and at most `beam`. With none left it refines the
+    `back` best of the other models. It also refines the best model of each
+    function around the expression. The search ends when nothing is left to
+    refine or no function has improved for `patience` steps.
+    A function has its best model refined in at most `own_steps` steps:
     once, and then while it is among the `own_best` best functions, and not
     if its score is more than `own_gap` per point below the best. Returns the
     model with the best score, the trace of the best score and some counts,
@@ -1741,7 +1746,16 @@ def search(X, y, y_scale=1.0, beam=4, top_k=12, patience=3, own_steps=6, own_bes
         while True:
             for step in range(step + 1, max_steps + 1):
                 ranked = sorted(seen.values(), key=lambda m: -m.score)
-                front = ranked[:beam]
+                forms, near, far = set(), [], []        # the models to refine, and those for the way back
+                for m in ranked:
+                    close = m.score > ranked[0].score - CFG['within']
+                    if not close and len(far) == back:
+                        break
+                    form = FORM.sub('#', m.key())
+                    if form not in forms and m.key() not in expanded:
+                        (near if close else far).append(m)
+                    forms.add(form)
+                front = near[:beam] or far
                 rank = {w: r for r, w in enumerate(dict.fromkeys(m.warp for m in ranked))}
                 for w in targets:
                     first = next((m for m in ranked if m.warp == w), None)

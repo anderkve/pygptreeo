@@ -124,3 +124,58 @@ v5: 7 runs of 68
   steps                             32 ->        33  (+3%)
   processor seconds                687 ->      1848  (+169%)
   alternatives                       5 ->         7
+
+The window with two models on the way back (--window 3 --back 2), all 68 runs. 1 December. This is in the code since.
+
+b2: 68 runs of 68
+  right                             47 ->        48
+  right, with alternatives          48 ->        49
+  with a hole                        8 ->         7
+  formula > result + 1               8 ->        13
+  fits                          238306 ->    161594  (-32%)
+  steps                            344 ->       373  (+8%)
+  processor seconds               7519 ->      6067  (-19%)
+  alternatives                     113 ->       100
+  score higher by more than 1 in 6, lower in 8, same result text in 44
+   higher srsd2/bonus.14/0          919.6 ->    925.6  formula above by  -14.6 ->  -20.7  right False -> True  holes 1 -> 0  fits 6316 -> 3565
+        old: x1*cos(1*x2)*log(x5)*(1/x3^2)*x4^3*H(log(x5)) - 1*x1*cos(1*x2)*x3 + 0.000303
+        new: 1*x1*cos(1*x2)*((1/x3^2)*x4^3 - x3) - 1.5*x1*cos(1*x2)*(1/x3^2)*x4^3*(1 + 0.5*x5)^-1 + 0.000226
+   higher srsd3/i.32.17/0          1215.0 ->   1217.6  formula above by -170.9 -> -173.5  right True -> True  holes 0 -> 0  fits 6981 -> 3869
+        old: exp(2*(log(x2) - (log|(1 - 1*(x4/x3)^2)/x1|)) - 4.5)
+        new: exp(2*(log|x1/(1 - 1*(x4/x3)^2)| + log(x2)) - 4.5)
+   higher srsd3/bonus.13/0          489.7 ->    490.9  formula above by -196.7 -> -197.8  right False -> False  holes 1 -> 1  fits 8943 -> 5156
+        old: 1/((1/x2)*exp(-0.388*x5^2)*H(x1, (x3 - x4), x4) + 1.11e-10*(1/x2)*(x3 + x4) - 1.01e-13)
+        new: 1/((1/x2)*exp(-0.4*x5^2)*H(x3, (x3 - 0.748*x4)/x3^0.5) + 1.11e-10*(1/x2)*(x3 + x4) + 2.05e-13)
+   higher empirical/planck/0        521.9 ->    525.1  formula above by   11.9 ->    8.6  right None -> None  holes 1 -> 1  fits 3629 -> 2303
+        old: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + H(log(x1), (log(x1) - log(x2))) + 0.000673
+        new: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 3*log(x2) + H((log(x1) - log(x2))) - 0.000476
+   higher empirical/planck/1        521.9 ->    525.1  formula above by   11.9 ->    8.6  right None -> None  holes 1 -> 1  fits 3673 -> 2474
+        old: -6.79e-11*(1/x2)*(1 + 0.5*x1^2)^0.5 + H(log(x1), (log(x1) - log(x2))) + 9.67e-06
+        new: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 3*log(x2) + H((log(x1) - log(x2))) - 0.000974
+   higher empirical/planck/2        521.9 ->    525.1  formula above by   11.9 ->    8.6  right None -> None  holes 1 -> 1  fits 3721 -> 2599
+        old: -3.4e-11*(1/x2)*(1 + 2*x1^2)^0.5 + H(log(x1), (log(x1) - log(x2))) + 0.000183
+        new: -4.8e-11*(1/x2)*(1 + 1*x1^2)^0.5 + 3*log(x2) + H((log(x1) - log(x2))) - 0.000476
+   lower benchmark/I.37.4/0        285.3 ->    282.3  formula above by    0.0 ->    3.0  right True -> True  holes 0 -> 0  fits 3564 -> 2834
+        old: 2*cos(1*x3)*(x1*x2)^0.5 + 1*(x1 + x2) - 0.00047
+        new: 2*cos(1*x3)*x1^0.5*x2^0.5 + 1*(x1 + x2) - 0.000462
+   lower srsd2/bonus.20/0         1107.4 ->   1091.7  formula above by   19.2 ->   34.9  right True -> False  holes 0 -> 1  fits 5658 -> 2479
+        old: 2.5e-29*((1/x2^3)*x1^3 + x1/x2) + 1.26e-29*cos(2*x3)*(x1/x2)^2 - 1.23e-29*(x1/x2)^2 + 5.61e-33
+        new: exp(-0.676*sin(1*x3)^2*(1 + 0.293*log(x1/x2)^2)^-2 + H((log(x1) - log(x2))) - 52.7)
+   lower benchmark/I.37.4/2        274.8 ->    272.2  formula above by   -0.2 ->    2.5  right True -> True  holes 0 -> 0  fits 4667 -> 3728
+        old: 2*cos(1*x3)*(x1*x2)^0.5 + 1*(x1 + x2) - 0.000237
+        new: 2*cos(1*x3)*x2^0.5*x1^0.5 + 1*(x1 + x2) - 0.000121
+   lower srsd2/bonus.14/1          656.9 ->    654.1  formula above by   16.4 ->   19.2  right False -> True  holes 1 -> 0  fits 9871 -> 3256
+        old: x1*cos(1*x2)*log(x5)*(1/x3^2)*x4^3*H(log(x5), (x1*x3)*x4) + 0.499*x1*cos(1*x2)*(1 - 2*(x3 + 0.5*exp(0.00244*x4))) + 0.000346
+        new: -0.499*x1*cos(1*x2)*((1/x3^2)*x4^3 - (1 - 2*(x3 + 0.5*exp(0.00491*x4)))) + 1.5*x1*cos(1*x2)*(1/x3^2)*x4^3*(1 + 2*exp(-1*log(x5)))^-1 + 0.000
+   lower srsd3/i.15.3x/1           475.1 ->    466.0  formula above by   -0.6 ->    8.4  right True -> True  holes 0 -> 0  fits 1970 -> 1365
+        old: -1*(1 + 1.16e-17*x2^2)^0.5*(x2*x3 - x1) - 9.99e-05
+        new: 1*(x1 - ((x2*x3)*(1 - 1.02e-17*x2^2)^-0.5)) - 0.0715
+   lower srsd3/i.32.17/1          1071.5 ->   1070.2  formula above by  -92.5 ->  -91.2  right True -> True  holes 0 -> 0  fits 6567 -> 4136
+        old: exp(2*(log|x1/(1 - 1*(x4/x3)^2)| + log(x2)) - 4.5)
+        new: exp(2*(log|x1/(1 - 1*(x4/x3)^2)| + log(x2)) - 4.5)
+   lower srsd4/i.26.2/0            443.8 ->    429.6  formula above by   -1.0 ->   13.2  right True -> True  holes 0 -> 0  fits 1712 -> 1532
+        old: 1*(1/sin(1*x2))*sin(1*x1) - 4.74e-05
+        new: sqrt(0.998*sin(1*x1)^2*(1/sin(1*x2)^2) + 8.17e-06)
+   lower srsd4/i.26.2/2            382.6 ->    370.9  formula above by   -0.6 ->   11.1  right True -> True  holes 0 -> 0  fits 1276 -> 1583
+        old: 1.94e+03*sin(1*x1)*(1 + 1.94e+03*sin(1*x2))^-1 - 0.000129
+        new: sqrt(0.999*sin(1*x1)^2*(1/sin(1*x2)^2) - 2.26e-06)
