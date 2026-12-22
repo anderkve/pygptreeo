@@ -75,3 +75,11 @@ class NearestPoints:
         i = np.argpartition(D, m)[:m] if m < len(D) else np.arange(m)
         i = i[np.argsort(-D[i])]
         return i if index is None else index[i]
+
+    def distance_from_centre(self, x, i):
+        """The distance of ``x`` from the mean of the points ``i``, over the root mean square of theirs."""
+        P = self.X[i]
+        centre = P.mean(0)
+        P = P - centre
+        q = x @ self.A - centre
+        return np.sqrt(q @ q / max(np.einsum('ij,ij->', P, P) / len(i), 1e-300))

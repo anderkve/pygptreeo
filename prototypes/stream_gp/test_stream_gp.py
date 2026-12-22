@@ -156,6 +156,15 @@ class TestStreamGP(unittest.TestCase):
         self.assertGreater(cover[False], 0.85)
         self.assertLess(cover[True], cover[False] - 0.05)
 
+    def test_sigma_grows_away_from_the_points(self):
+        """A stream that moves along the first input, and queries further ahead of it."""
+        rng = np.random.RandomState(0)
+        X = rng.rand(1500, 3); X[:, 0] = np.linspace(0, 0.6, 1500) + 0.02 * rng.randn(1500)
+        learner, *_ = run(X, np.sin(15 * X[:, 0]) + X[:, 1] * X[:, 2])
+        self.assertGreater(learner.slope, 0)
+        sigma = [np.mean([learner.predict(np.r_[x0, q])[1] for q in rng.rand(30, 2)]) for x0 in (0.3, 0.7, 1.0)]
+        self.assertTrue(sigma[0] < sigma[1] < sigma[2])
+
     def test_odd_streams(self):
         """A constant target, a constant input, the same point again and again, and one input."""
         rng = np.random.RandomState(0)

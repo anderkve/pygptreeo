@@ -1,6 +1,6 @@
 """Runs learners over the streams of the pygptreeo examples and stores every prediction.
 
-    python bench.py SUITE METHOD[,METHOD...] [--jobs 4] [--redo]
+    python bench.py SUITE[,SUITE...] METHOD[,METHOD...] [--jobs 4] [--seed 11] [--redo]
 
 Each point is predicted before the learner gets it. A run is stored in
 ``results/runs/`` and is not repeated if it is there; ``report.py`` makes the tables.
@@ -132,9 +132,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('suites'); ap.add_argument('methods')
     ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--redo', action='store_true')
-    ap.add_argument('--quiet', action='store_true')
+    ap.add_argument('--quiet', action='store_true'); ap.add_argument('--seed', type=int, help='only the runs with this seed')
     a = ap.parse_args()
-    todo = [(r, m) for s in a.suites.split(',') for r in suite(s) for m in a.methods.split(',')]
+    todo = [(r, m) for s in a.suites.split(',') for r in suite(s) if (a.seed or r[4]) == r[4] for m in a.methods.split(',')]
     todo = [(r, m) for r, m in dict.fromkeys(todo) if a.redo or not os.path.exists(path_of(r, m))]
     t0 = time.time()
     with ProcessPoolExecutor(a.jobs) as pool:

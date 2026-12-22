@@ -4,6 +4,8 @@ A prediction is conditioned on the stored points nearest to the query. No
 factorisation is kept, so the kernels and the network can change at any time
 without refitting anything. The method is described in README.md.
 """
+from collections import deque
+
 import numpy as np
 from scipy.linalg.lapack import dposv, dpotrf, dpotrs, dtrtri
 
@@ -24,6 +26,8 @@ REPLAY_UNTIL = 1000              # up to here on one
 GRID_AT = (15, 40, 100, 190)     # numbers of points at which the scale and the noise of the kernels are looked for on a grid
 GRID_SCALES, GRID_NOISES = (0.25, 0.5, 1.0, 2.0, 4.0), (1e-6, 1e-3, 0.03, 0.3)
 NETWORK_EVERY = 6                # points per step of the network
+FAR_WINDOW, FAR_LEAST = 200, 20  # the growth of sigma away from the points is learned from the last predictions
+                                 # made there, this many, and there is none before the second number
 
 
 class RunningStep:
@@ -159,6 +163,7 @@ class StreamGP:
         self.scores, self.errors = np.empty((64, K)), np.empty((64, K))
         self.spread = 1.0                  # the variance of the targets
         self.nearest, self.metric_changed = NearestPoints(d), True
+        self.far, self.slope = deque(maxlen=FAR_WINDOW), 0.0     # the predictions made away from the points, and the growth of sigma
         self.last = None                   # the last prediction, which `update` can use again
 
     # -- prediction ---------------------------------------------------------------------
@@ -167,13 +172,20 @@ class StreamGP:
         x = np.asarray(x, float)
         if self.n < 3:
             return (self.y[:self.n].mean() if self.n else 0.0), np.sqrt(self.spread)
-        f = self._condition(x)
+        f = self._predict(x)
         self.last = self.n, x.copy(), f
+        return f['mean'], f['sigma'] * (1 + self.slope * f['beyond'])
+
+    def _predict(self, x):
+        """The mixture of the kernels at ``x`` with its calibrated sigma, and how far ``x`` lies beyond its neighbours."""
+        f = self._condition(x)
         # The sigma of each kernel covers 68% of the errors it made at the neighbours when they arrived
         errors = self.errors[f['i']][:, f['used']]
         k = int(0.68 * len(errors))
         factor = np.maximum(np.partition(errors, k, axis=0)[k], 1e-3)
-        return f['mean'], np.sqrt(f['w'] @ (f['vars'] * factor + (f['means'] - f['mean']) ** 2))
+        f['sigma'] = np.sqrt(f['w'] @ (f['vars'] * factor + (f['means'] - f['mean']) ** 2))
+        f['beyond'] = max(self.nearest.distance_from_centre(x, f['i']) - 1, 0.0)
+        return f
 
     def _condition(self, x, skip=None):
         """The predictions of the kernels from the neighbours of ``x``, and their mixture."""
@@ -210,8 +222,14 @@ class StreamGP:
         scores, errors = np.zeros(len(self.kernels)), np.ones(len(self.kernels))
         if n >= 3:
             known = self.last is not None and self.last[0] == n and np.array_equal(self.last[1], x)
-            f = self.last[2] if known else self._condition(x)
+            f = self.last[2] if known else self._predict(x)
             errors[f['used']] = ((y - f['means']) ** 2 - self.noise_is_real * sigma ** 2) / f['vars']
+            if f['beyond'] > 0:
+                self.far.append((f['beyond'], ((y - f['mean']) ** 2 - self.noise_is_real * sigma ** 2) / f['sigma'] ** 2))
+                if len(self.far) >= FAR_LEAST:
+                    beyond, square = np.array(self.far).T
+                    k = int(0.68 * len(square))
+                    self.slope = (np.sqrt(max(np.partition(square, k)[k], 1.0)) - 1) / beyond.mean()
             lp = self._log_density(f, y)
             scores[:] = lp.min() - lp.max()
             scores[f['used']] = lp - lp.max()
