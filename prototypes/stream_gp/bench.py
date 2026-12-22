@@ -89,6 +89,8 @@ def make(method, d, seed):
         return Tree(seed, oblique=True, predict_from='neighbours')
     if method == 'hybrid':
         return Tree(seed, global_mean='net', global_mean_kwargs=dict(steps_per_update=1, random_state=seed))
+    if method == 'hybrid_at_once':      # the network is trained to the end whenever it is due
+        return Tree(seed, predict_from='neighbours', global_mean='net', global_mean_kwargs=dict(random_state=seed))
     if method == 'hybrid_neighbours':
         return Tree(seed, predict_from='neighbours', global_mean='net', global_mean_kwargs=dict(steps_per_update=1, random_state=seed))
     import variants
