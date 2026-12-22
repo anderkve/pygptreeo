@@ -165,6 +165,12 @@ class TestStreamGP(unittest.TestCase):
         sigma = [np.mean([learner.predict(np.r_[x0, q])[1] for q in rng.rand(30, 2)]) for x0 in (0.3, 0.7, 1.0)]
         self.assertTrue(sigma[0] < sigma[1] < sigma[2])
 
+    def test_extrapolation_is_limited(self):
+        X = 0.1 * self.X[:300]
+        learner, *_ = run(X, 1 + 10 * X[:, 0])
+        self.assertAlmostEqual(learner.predict(np.array([0.11, 0.05, 0.05]))[0], 2.1, delta=0.02)
+        self.assertLess(learner.predict(np.array([5.0, 0.05, 0.05]))[0], 3.001)
+
     def test_odd_streams(self):
         """A constant target, a constant input, the same point again and again, and one input."""
         rng = np.random.RandomState(0)

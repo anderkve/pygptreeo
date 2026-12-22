@@ -7,7 +7,7 @@ without refitting anything. The method is described in README.md.
 from collections import deque
 
 import numpy as np
-from scipy.linalg.lapack import dposv, dpotrf, dpotrs, dtrtri
+from scipy.linalg.lapack import dpotrf, dpotrs, dtrtri
 
 from nearest import NearestPoints
 from network import Network
@@ -162,6 +162,7 @@ class StreamGP:
         # best kernel, and the squared error over the predicted variance
         self.scores, self.errors = np.empty((64, K)), np.empty((64, K))
         self.spread = 1.0                  # the variance of the targets
+        self.low, self.high = np.inf, -np.inf      # and their range
         self.nearest, self.metric_changed = NearestPoints(d), True
         self.far, self.slope = deque(maxlen=FAR_WINDOW), 0.0     # the predictions made away from the points, and the growth of sigma
         self.last = None                   # the last prediction, which `update` can use again
@@ -197,7 +198,8 @@ class StreamGP:
         used = np.flatnonzero(~self.on_residual | ready)
         offset = np.where(self.on_residual, g[-1], 0.0)[used]
         fits = [self.kernels[k].condition(X - x, y - g[:-1] if self.on_residual[k] else y, noise, 1e-14 * self.spread) for k in used]
-        mean = np.array([f['mean'] for f in fits]) + offset
+        # A kernel with long length scales extrapolates without limit: no more than one range beyond the targets seen
+        mean = np.clip(np.array([f['mean'] for f in fits]) + offset, 2 * self.low - self.high, 2 * self.high - self.low)
         var = np.array([f['var'] for f in fits])
         fit = np.array([f['score'] for f in fits])
         # The weights: how well a kernel describes the neighbours, and how well it predicted the nearer half of them
@@ -316,6 +318,7 @@ class StreamGP:
             self.X, self.y, self.noise, self.scores, self.errors = (
                 np.concatenate((a, np.empty_like(a))) for a in (self.X, self.y, self.noise, self.scores, self.errors))
         self.X[n], self.y[n], self.noise[n], self.scores[n], self.errors[n] = x, y, sigma ** 2, scores, errors
+        self.low, self.high = min(self.low, y), max(self.high, y)
         self.nearest.add(x)
         self.n += 1
         if self.n < 100 or self.n % 50 == 0:

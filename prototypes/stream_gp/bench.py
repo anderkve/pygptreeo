@@ -38,7 +38,7 @@ def suite(name):
     if name == 'dev_dim':
         return [(f'{t}:{d}', 'uniform', 5000, 0.0, 1) for t in ('gaussian_peaks', 'rotated_rosenbrock') for d in (10, 20)]
     if name == 'test':         # targets and seeds that were not looked at before the method was frozen
-        return [(t, s, 5000, 0.0, seed) for seed in (11, 12) for t in HELD_OUT for s in ('uniform', 'walker', 'sweeping')]
+        return [(t, s, 5000, 0.0, seed) for seed in (11, 12, 13) for t in HELD_OUT for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_dev_targets':
         return [(t, s, 5000, 0.0, 11) for t in DEV for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_noise':
