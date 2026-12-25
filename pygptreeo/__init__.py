@@ -34,6 +34,7 @@ from pygptreeo.gp_interface import GPRegressorInterface
 from pygptreeo.adapters import SklearnGPAdapter
 from pygptreeo.global_mean import GlobalMeanLearner, AdditiveGPGlobalMean
 from pygptreeo.feature_net import FeatureNetLearner    # its use needs PyTorch
+from pygptreeo.stream_gp import StreamGP
 
 try:
     from pygptreeo.adapters import GPyTorchAdapter     # if GPyTorch is installed
