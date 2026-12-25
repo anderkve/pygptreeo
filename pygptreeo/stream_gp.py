@@ -97,14 +97,16 @@ class StreamKernel:
         A = A - np.outer(one, mean)
         u = (1 - k @ one) / sum_one
         b = b + u * one                                          # the weights of the prediction
-        chi2 = np.maximum(np.einsum('ij,ij->j', Y, A), m * least)
+        chi2 = np.einsum('ij,ij->j', Y, A)
+        flat = chi2 <= m * least                                 # the targets do not differ from a constant
+        chi2 = np.maximum(chi2, m * least)
         amplitude = chi2 / max(m - 1, 1)
         v = max(1 - k @ b + u, 1e-12) + own_noise
 
         Ci = dtrtri(C, lower=1)[0]
         left = np.maximum((Ci * Ci).sum(0) - one * one / sum_one, 1e-300)
         score = 0.5 * (np.log(left).sum() - m * np.log(amplitude)) - 0.5 * (A * A / left[:, None]).sum(0) / amplitude
-        return dict(mean=mean + k @ A, var=amplitude * v, score=score,
+        return dict(mean=mean + k @ A, var=amplitude * v, score=score, flat=flat,
                     Z=Z, s=s, e=e, sq=sq, eq=eq, A=A, b=b, v=v, chi2=chi2, noise=noise)
 
     def gradient(self, f, y, weights):
@@ -353,6 +355,8 @@ class StreamGP:
                 w = np.exp(total[group] - total[group].max(0))
                 w /= w.sum(0)
                 for j, wj in zip(group, w):
+                    # Neighbours with one and the same target say nothing about a kernel: their gradient is rounding
+                    wj = np.where(f['fits'][j]['flat'], 0.0, wj)
                     kernel, weight, gradient = self.kernels[used[j]], wj.mean(), None
                     if weight > 0.02:
                         gradient = kernel.gradient(f['fits'][j], y - f['offset'][j], wj / self.n_outputs)

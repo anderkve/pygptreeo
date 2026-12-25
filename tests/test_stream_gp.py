@@ -203,6 +203,20 @@ class TestStreamGP(unittest.TestCase):
             self.assertTrue(np.isfinite(mean).all() and np.isfinite(sigma).all() and (sigma > 0).all())
             self.assertLess(np.abs(mean[100:] - y[100:]).max(), 0.6)
 
+    def test_a_flat_region_trains_no_kernel(self):
+        """Neighbours with one and the same target leave the kernels of the target as they are."""
+        X = np.random.RandomState(0).rand(1300, 3)
+        y = target(X)
+        X[1000:] += 5
+        y[1000:] = 2.0
+        learner = StreamGP(random_state=0)
+        learner.batch_update(X[:1100], y[:1100], 1e-6)
+        before = [k.L.copy() for k in learner.kernels[:2]]
+        learner.batch_update(X[1100:], y[1100:], 1e-6)
+        for k, L in zip(learner.kernels, before):
+            np.testing.assert_array_equal(k.L, L)
+        np.testing.assert_allclose(learner.predict(X[-5:])[0], 2.0, atol=1e-9)
+
     def test_batches(self):
         """`batch_update` and `update` alone leave the learner as `predict` and `update` in turn do."""
         a, *_ = run(self.X[:300], self.y[:300])
