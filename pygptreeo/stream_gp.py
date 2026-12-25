@@ -6,8 +6,6 @@ point without refitting anything. The method is described in docs/design.md.
 """
 import os
 import pickle
-from collections import deque
-
 import numpy as np
 from scipy.linalg.lapack import dpotrf, dpotrs, dtrtri
 
@@ -94,7 +92,7 @@ class StreamKernel:
         one, b, A = solved[:, 0], solved[:, 1], solved[:, 2:]
         sum_one = one.sum()
         mean = A.sum(0) / sum_one
-        A = A - np.outer(one, mean)
+        A = A - one[:, None] * mean
         u = (1 - k @ one) / sum_one
         b = b + u * one                                          # the weights of the prediction
         chi2 = np.einsum('ij,ij->j', Y, A)
@@ -115,11 +113,11 @@ class StreamKernel:
         of the noise and of the amplitude."""
         A, b, v, Z, m = f['A'], f['b'], f['v'], f['Z'], len(f['b'])
         error = (y - f['mean']) / v
-        C = A - np.outer(b, error)
+        C = A - b[:, None] * error
         w = (m + 1) / (f['chi2'] + error ** 2 * v)
         total = weights.sum()
         # -log p(y) changes with the correlations by W between the points and by Wq with the query
-        W = (total / v) * np.outer(b, b) - (C * (weights * w)) @ C.T + (A * (weights * m / f['chi2'])) @ A.T
+        W = (total / v) * (b[:, None] * b) - (C * (weights * w)) @ C.T + (A * (weights * m / f['chi2'])) @ A.T
         Wq = -(total / v) * b - C @ (weights * error * w)
         on_diagonal = W.diagonal()
         noise = 0.5 * np.exp(self.log_noise) * (on_diagonal.sum() + weights @ (1 / v - error ** 2 * w))
@@ -187,9 +185,10 @@ class StreamGP:
         self.clock = 0                             # the number of updates so far
         self.spread = np.ones(n_outputs)           # the variances of the targets
         self.low, self.high = np.full(n_outputs, np.inf), np.full(n_outputs, -np.inf)      # and their ranges
-        self.recent, self.sigma_scale = deque(maxlen=RECENT), np.ones(n_outputs)       # the last errors of the mixture over its variance
-        # The predictions made away from the points: how far, and the errors over the variance. And the growth of sigma
-        self.far, self.slope = deque(maxlen=FAR_WINDOW), np.zeros(n_outputs)
+        # The last errors of the mixture over its variance, and how many there have been. The same for the
+        # predictions made away from the points, with how far away in the first column. And what follows from them
+        self.recent, self.n_recent, self.sigma_scale = np.empty((RECENT, n_outputs)), 0, np.ones(n_outputs)
+        self.far, self.n_far, self.slope = np.empty((FAR_WINDOW, 1 + n_outputs)), 0, np.zeros(n_outputs)
         self.last = None                           # the last prediction, which `update` can use again
 
     def _start(self, d):
@@ -242,7 +241,7 @@ class StreamGP:
         """The predictions of the kernels from the neighbours of ``x``, and their mixture, for every output."""
         i = self._neighbours(x, skip)
         m = len(i)
-        X, Y, noise = self.X[i], self.Y[i], (self.noise[i] / self.spread).mean(1)
+        X, Y, noise = self.X[i], self.Y[i], (self.noise[i] / self.spread).sum(1) / self.n_outputs
         ready = bool(self.networks) and self.networks[0].scale is not None
         G = np.zeros((m + 1, self.n_outputs))
         if ready:
@@ -293,7 +292,7 @@ class StreamGP:
             scores = np.maximum(scores, -10.0)
             w = f['w'] * np.exp(scores[used])
             self.share *= 0.99
-            self.share[used] += 0.01 * (w / np.maximum(w.sum(0), 1e-300)).mean(1)
+            self.share[used] += 0.01 * (w / np.maximum(w.sum(0), 1e-300)).sum(1) / p
             if t >= FIRST_POINTS:
                 self._learn_from(f, y, lp)
         self._store(x, y, sigma, scores, errors, surprise)
@@ -324,9 +323,10 @@ class StreamGP:
 
     def _calibrate(self, f, squared_error):
         """Scales the sigma of the mixture, and its growth away from the points, to the last errors."""
-        self.recent.append(squared_error / f['sigma_of_kernels'] ** 2)
-        if len(self.recent) >= RECENT_LEAST:
-            recent = np.sort(self.recent, axis=0)
+        self.recent[self.n_recent % RECENT] = squared_error / f['sigma_of_kernels'] ** 2
+        self.n_recent += 1
+        if self.n_recent >= RECENT_LEAST:
+            recent = np.sort(self.recent[:self.n_recent], axis=0)
             if self.noise_is_real:
                 # The mean squared error of the function, less the noise, with its standard error added
                 scale = recent.mean(0) + recent.std(0) / np.sqrt(len(recent))
@@ -335,9 +335,11 @@ class StreamGP:
                 scale = np.maximum(recent[int(0.68 * len(recent))], recent[int(0.95 * len(recent))] / 4)
             self.sigma_scale = np.sqrt(np.maximum(scale, 1e-3))
         if f['beyond'] > 0:
-            self.far.append(np.r_[f['beyond'], squared_error / f['sigma'] ** 2])
-            if len(self.far) >= FAR_LEAST:
-                far = np.array(self.far)
+            self.far[self.n_far % FAR_WINDOW, 0] = f['beyond']
+            self.far[self.n_far % FAR_WINDOW, 1:] = squared_error / f['sigma'] ** 2
+            self.n_far += 1
+            if self.n_far >= FAR_LEAST:
+                far = self.far[:self.n_far]
                 k = int(0.68 * len(far))
                 self.slope = (np.sqrt(np.maximum(np.partition(far[:, 1:], k, axis=0)[k], 1.0)) - 1) / far[:, 0].mean()
 
@@ -358,7 +360,7 @@ class StreamGP:
                 for j, wj in zip(group, w):
                     # Neighbours with one and the same target say nothing about a kernel: their gradient is rounding
                     wj = np.where(f['fits'][j]['flat'], 0.0, wj)
-                    kernel, weight, gradient = self.kernels[used[j]], wj.mean(), None
+                    kernel, weight, gradient = self.kernels[used[j]], wj.sum() / self.n_outputs, None
                     if weight > 0.02:
                         gradient = kernel.gradient(f['fits'][j], y - f['offset'][j], wj / self.n_outputs)
                     self.metric_changed |= kernel.collect(weight, gradient)
@@ -374,7 +376,7 @@ class StreamGP:
     def _search_grid(self):
         """Looks for a better overall scale and noise of the kernels of the target than the gradient has found so far."""
         i = self.rng.permutation(self.n)[:128]
-        X, Y, noise = self.X[i] - self.X[i].mean(0), self.Y[i], (self.noise[i] / self.spread).mean(1)
+        X, Y, noise = self.X[i] - self.X[i].mean(0), self.Y[i], (self.noise[i] / self.spread).sum(1) / self.n_outputs
         for k in self.kernels:
             if k.on_residual:
                 continue

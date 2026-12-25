@@ -247,6 +247,30 @@ gpt = GPTree(GPR=adapter, Nbar=100)
 
 The hyperparameters of each leaf GP are optimised with `training_iterations` steps of the chosen optimizer (`'adam'` or `'lbfgs'`), and `device='cuda'` enables GPU computation. Note that `output_model='shared'` and the `'min_lengthscale'` split criterion currently require the scikit-learn interface. With GPyTorch the leaves are instead split along the dimension with the largest spread in the data points. See `examples/gpytorch_backend.py` for a comparison of the two interfaces.
 
+## A learner without a tree: StreamGP (optional)
+
+`StreamGP` is a second learner in the package. It keeps the data points, but no tree and no fitted GPs. A prediction is made from the 64 data points nearest to the input point, with a few kernels that all data points share. These kernels are trained continuously, on how well each new data point was predicted before it was added, and a small neural network learns the large-scale shape of the target function.
+
+```python
+from pygptreeo import StreamGP
+
+sgp = StreamGP()
+for x, y, sigma in data_stream:
+    y_pred, y_std = sgp.predict(x)
+    sgp.update(x, y, sigma)
+```
+
+`predict` takes an array of shape `(N, n_features)` and returns two arrays of shape `(N, n_outputs)`, as for the tree. The other options:
+
+- `batch_update(X, y, sigma)` adds many data points at once.
+- `save` and `StreamGP.load` work as for the tree.
+- `n_outputs=p` gives a learner for `p` outputs, which share the kernels.
+- `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points, half of them those that it predicted most accurately when they arrived and half at random.
+- `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
+- `noise_is_real=True` is for targets that really have the noise given by `sigma`. The predicted uncertainty is then that of the noise-free function.
+
+In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar time per data point. A prediction takes about four times as long as with the default tree (0.7 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for the details.
+
 ## Examples and documentation
 
 The `examples/` directory contains example scripts for the features described above, see [`examples/README.md`](examples/README.md) for an overview. The basic workflow is demonstrated in `examples/example.py`:

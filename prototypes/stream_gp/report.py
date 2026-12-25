@@ -13,7 +13,7 @@ from scipy.stats import norm
 
 import bench
 
-METHODS = ['tree', 'neighbours', 'oblique', 'hybrid', 'oblique_neighbours', 'hybrid_neighbours', 'hybrid_at_once', 'no_leaves', 'stream_gp']
+METHODS = ['tree', 'neighbours', 'oblique', 'hybrid', 'oblique_neighbours', 'hybrid_neighbours', 'hybrid_at_once', 'stream', 'stream_no_network']
 
 
 def rms(e):
