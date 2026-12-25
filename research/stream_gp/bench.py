@@ -22,7 +22,6 @@ sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'examples'), os.path.join(H
 RUNS = os.environ.get('STREAM_GP_RUNS', os.path.join(HERE, 'results', 'runs'))
 
 import fresh_targets
-import scans
 
 DEV = ['gaussian_peaks:6', 'rotated_rosenbrock:6', 'eggholder:3', 'chirp:4', 'step_ridge:6',
        'relic_density', 'resonance_xsec', 'branching_ratio', 'oscillation_probability']
@@ -76,7 +75,7 @@ def make_data(target, stream, N, noise, seed, n_test=1000):
     name, _, d = target.partition(':')
     kind, _, objective = stream.partition('_')
     physics = sp.PHYSICS_TARGETS.get(name)
-    if kind in scans.STREAMS or objective:
+    if kind in ('de', 'nested') or objective:
         if physics is None:
             f, d = sp.ANALYTIC_TARGETS[name], int(d)
         else:
@@ -85,7 +84,7 @@ def make_data(target, stream, N, noise, seed, n_test=1000):
         if objective == 'measured':
             observed, width = f(0.2 + 0.6 * rng.rand(d)), 0.03 * np.ptp(f(rng.rand(d, 2000)))
             energy = lambda x: 0.5 * ((f(x) - observed) / width) ** 2
-        X = scans.STREAMS[kind](energy, d, N, rng) if kind in scans.STREAMS else sp.tf.make_stream(kind, energy, d, N, rng)
+        X = sp.tf.make_stream(kind, energy, d, N, rng)
         if physics is None:
             y = f(X.T); y_obs = y; sigma = np.maximum(1e-3 * np.abs(y), 1e-6)
         else:
@@ -152,8 +151,7 @@ def make(method, d, seed):
         return Tree(seed, predict_from='neighbours', global_mean='net', global_mean_kwargs=dict(random_state=seed))
     if method == 'hybrid_neighbours':
         return Tree(seed, predict_from='neighbours', global_mean='net', global_mean_kwargs=dict(steps_per_update=1, random_state=seed))
-    import variants
-    return variants.make(method, d, seed)
+    raise ValueError(f"unknown method '{method}'")
 
 
 def path_of(run, method):
