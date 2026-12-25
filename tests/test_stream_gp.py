@@ -231,6 +231,31 @@ class TestStreamGP(unittest.TestCase):
         self.assertEqual((mean.shape, std.shape), ((3, 2), (3, 2)))
 
 
+class TestMemoryLimit(unittest.TestCase):
+    def test_stays_within_the_limit(self):
+        """A stream that moves along the first input: the learner keeps the points where the stream is."""
+        rng = np.random.RandomState(0)
+        X = rng.rand(3000, 3); X[:, 0] = np.linspace(0, 1, 3000) + 0.03 * rng.randn(3000)
+        y = np.sin(8 * X[:, 0]) + X[:, 1] * X[:, 2]
+        learner = StreamGP(max_memory_mb=0.5, random_state=0)
+        mean, largest = np.empty(3000), 0.0
+        for i in range(3000):
+            mean[i] = learner.predict(X[i])[0][0, 0]
+            learner.update(X[i], y[i], 1e-6)
+            largest = max(largest, learner.memory_mb)
+        self.assertLess(largest, 0.5)
+        self.assertLess(learner.n, 3000)
+        self.assertGreater(learner.n, 1000)
+        self.assertGreater(learner.X[:learner.n, 0].min(), 0.2)
+        self.assertLess(np.sqrt(np.mean((mean - y)[1500:] ** 2)), 0.01 * y.std())
+
+    def test_no_limit(self):
+        X = np.random.RandomState(0).rand(300, 3)
+        learner, *_ = run(X, target(X))
+        self.assertEqual(learner.n, 300)
+        self.assertGreater(learner.memory_mb, 0)
+
+
 class TestOutputs(unittest.TestCase):
     def setUp(self):
         self.X = np.random.RandomState(0).rand(700, 3)

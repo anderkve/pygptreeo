@@ -36,8 +36,10 @@ class NearestPoints:
         return np.abs(M - self.M).sum() > 0.1
 
     def rebuild(self, M, X):
+        """Sets the metric ``M`` for the points ``X``, which take the place of those there were."""
         w, V = np.linalg.eigh(M)
         self.M, self.A = M, V * np.sqrt(np.maximum(w, 1e-12))
+        self.n = len(X)
         self.X[:self.n] = X @ self.A
         self.n_cells, self.n_in_cells = 0, 0
         if self.n <= BRUTE_FORCE:
