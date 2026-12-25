@@ -450,6 +450,12 @@ def make_stream(kind, target, d, N, rng):
                      smooth path through the cube
         'walker'     every proposal of a Metropolis random walk on
                      ``exp(-target / T)`` (an MCMC sampler)
+        'de'         every point that differential evolution evaluates while
+                     it minimises ``target``; a population that has converged
+                     is replaced by a new random one
+        'nested'     every point that nested sampling proposes, from an
+                     ellipsoid around its live points, for the likelihood
+                     ``exp(-target)``
     """
     if kind == 'uniform':
         return rng.rand(N, d)
@@ -480,5 +486,51 @@ def make_stream(kind, target, d, N, rng):
             if np.log(rng.rand()) < -(fp - fx) / T:
                 x, fx = prop, fp
         return X
+
+    if kind == 'de':
+        NP, F, CR = max(20 * d, 60), 0.7, 0.9
+        stream, n, population = [], 0, None
+        while n < N:
+            if population is None or population.std(0).max() < 1e-3:
+                trial = population = rng.rand(NP, d)
+                E = target(population.T)
+            else:
+                r = np.array([rng.choice(NP - 1, 3, replace=False) for _ in range(NP)])
+                r += r >= np.arange(NP)[:, None]                  # none of the three is the point itself
+                trial = population[r[:, 0]] + F * (population[r[:, 1]] - population[r[:, 2]])
+                cross = rng.rand(NP, d) < CR
+                cross[np.arange(NP), rng.randint(d, size=NP)] = True
+                trial = np.abs(np.where(cross, trial, population))
+                trial = np.clip(1 - np.abs(1 - trial), 0, 1)      # reflected at the walls
+                E_trial = target(trial.T)
+                better = E_trial <= E
+                population = np.where(better[:, None], trial, population)
+                E = np.where(better, E_trial, E)
+            stream.append(trial)
+            n += NP
+        return np.vstack(stream)[:N]
+
+    if kind == 'nested':
+        n_live = max(10 * d, 50)
+        live = rng.rand(n_live, d)
+        E = target(live.T)
+        stream, n = [live.copy()], n_live
+        while n < N:
+            mean = live.mean(0)
+            A = np.linalg.cholesky(np.cov(live.T) + 1e-18 * np.eye(d))
+            radius = 1.1 * np.sqrt((np.linalg.solve(A, (live - mean).T) ** 2).sum(0).max())
+            u = rng.randn(16, d)
+            u *= (radius * rng.rand(16) ** (1 / d) / np.linalg.norm(u, axis=1))[:, None]
+            proposed = mean + u @ A.T
+            proposed = proposed[((proposed >= 0) & (proposed <= 1)).all(1)]
+            if len(proposed) == 0:
+                continue
+            stream.append(proposed)
+            n += len(proposed)
+            for x, e in zip(proposed, target(proposed.T)):
+                worst = np.argmax(E)
+                if e < E[worst]:
+                    live[worst], E[worst] = x, e
+        return np.vstack(stream)[:N]
 
     raise ValueError(f"unknown stream kind '{kind}'")

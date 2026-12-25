@@ -33,6 +33,7 @@ def measures(run, method):
     blocks = [np.mean(np.abs(e[a:a + N // 10]) <= sd[a:a + N // 10]) for a in range(N // 10, N, N // 10)]
     return dict(late=rms(e[late]) / np.ptp(y), first=rms(e[20:100]) / np.ptp(y), early=rms(e[100:1000]) / np.ptp(y), test=rms(t) / np.ptp(f['y_test']),
                 crps=crps(e[late], sd[late]) / np.ptp(y), cover=np.mean(np.abs(e[late]) <= sd[late]),
+                cover2=np.mean(np.abs(e[late]) <= 2 * sd[late]),
                 low=min(blocks), high=max(blocks), far=np.mean(np.abs(e[late]) > 5 * sd[late]),
                 test_cover=np.mean(np.abs(t) <= f['test_sd']), update=1e3 * f['tu'].mean(), predict=1e3 * f['tp'].mean(),
                 window=np.array([rms(e[a:a + N // 20]) for a in range(0, N, N // 20)]) / np.ptp(y))

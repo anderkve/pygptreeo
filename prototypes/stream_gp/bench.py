@@ -117,7 +117,27 @@ class Tree:
         self.t.update_tree(x[None], y, sigma)
 
 
+class Stream:
+    """pygptreeo's StreamGP behind the interface of the benchmark."""
+
+    def __init__(self, seed, **kwargs):
+        from pygptreeo import StreamGP
+        self.g = StreamGP(random_state=seed, **kwargs)
+
+    def predict(self, x):
+        m, s = self.g.predict(x)
+        return m[0, 0], s[0, 0]
+
+    def update(self, x, y, sigma):
+        self.g.update(x, y, sigma)
+
+
+STREAMS = {'stream': {}, 'stream_no_network': dict(network=False), 'stream_real_noise': dict(noise_is_real=True)}
+
+
 def make(method, d, seed):
+    if method in STREAMS:
+        return Stream(seed, **STREAMS[method])
     if method == 'tree':
         return Tree(seed)
     if method == 'neighbours':
@@ -174,8 +194,10 @@ def main():
     ap.add_argument('suites'); ap.add_argument('methods')
     ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--redo', action='store_true')
     ap.add_argument('--quiet', action='store_true'); ap.add_argument('--seed', type=int, help='only the runs with this seed')
+    ap.add_argument('--streams', help='only the runs with these streams')
     a = ap.parse_args()
-    todo = [(r, m) for s in a.suites.split(',') for r in suite(s) if (a.seed or r[4]) == r[4] for m in a.methods.split(',')]
+    todo = [(r, m) for s in a.suites.split(',') for r in suite(s) if (a.seed or r[4]) == r[4]
+            and (a.streams is None or r[1] in a.streams.split(',')) for m in a.methods.split(',')]
     todo = [(r, m) for r, m in dict.fromkeys(todo) if a.redo or not os.path.exists(path_of(r, m))]
     t0 = time.time()
     with ProcessPoolExecutor(a.jobs) as pool:
