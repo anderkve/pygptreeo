@@ -138,7 +138,8 @@ class TestStreamGP(unittest.TestCase):
         _, mean, sigma = run(self.X, self.y)
         error = np.abs(mean - self.y)[600:]
         self.assertLess(np.sqrt(np.mean(error ** 2)), 0.01 * self.y.std())
-        self.assertTrue(0.55 < np.mean(error < sigma[600:]) < 0.85)
+        self.assertTrue(0.6 < np.mean(error < sigma[600:]) < 0.9)
+        self.assertGreater(np.mean(error < 2 * sigma[600:]), 0.9)
 
     def test_units_do_not_matter(self):
         _, a, sa = run(self.X[:400], self.y[:400])

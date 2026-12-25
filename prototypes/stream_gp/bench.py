@@ -22,6 +22,7 @@ sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'examples'), os.path.join(H
 RUNS = os.environ.get('STREAM_GP_RUNS', os.path.join(HERE, 'results', 'runs'))
 
 import fresh_targets
+import scans
 
 DEV = ['gaussian_peaks:6', 'rotated_rosenbrock:6', 'eggholder:3', 'chirp:4', 'step_ridge:6',
        'relic_density', 'resonance_xsec', 'branching_ratio', 'oscillation_probability']
@@ -46,6 +47,16 @@ def suite(name):
         return [(t, s, 5000, 0.0, seed) for seed in (11, 12, 13) for t in HELD_OUT for s in ('uniform', 'walker', 'sweeping')]
     if name == 'fresh':        # targets that were set aside before the kernels of the leaves were added
         return [(t, s, 5000, 0.0, 21) for t in FRESH for s in ('uniform', 'walker', 'sweeping')]
+    # Streams of scanners: 'de', 'nested' and 'walker' minimise the target; with '_measured' they
+    # minimise the squared distance of the target from the value at a hidden point
+    scans_of = lambda targets, seed: [(t, s + o, 5000, 0.0, seed) for t in targets for o in ('', '_measured')
+                                      for s in ('de', 'nested', 'walker') if s + o != 'walker']
+    if name == 'scan_dev':
+        return scans_of(DEV, 1)
+    if name == 'scan_test':
+        return scans_of(HELD_OUT, 11)
+    if name == 'scan_fresh':
+        return scans_of(FRESH, 21)
     if name == 'test_dev_targets':
         return [(t, s, 5000, 0.0, 11) for t in DEV for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_noise':
@@ -63,8 +74,28 @@ def make_data(target, stream, N, noise, seed, n_test=1000):
     sp.ANALYTIC_TARGETS.update({name: f for name, (f, _) in fresh_targets.TARGETS.items()})
     rng = np.random.RandomState(seed)
     name, _, d = target.partition(':')
-    a = argparse.Namespace(target=name, d=int(d or 0), stream=stream, N=N, noise=noise)
-    X, y, y_obs, sigma = sp.make_data(a, rng)
+    kind, _, objective = stream.partition('_')
+    physics = sp.PHYSICS_TARGETS.get(name)
+    if kind in scans.STREAMS or objective:
+        if physics is None:
+            f, d = sp.ANALYTIC_TARGETS[name], int(d)
+        else:
+            f, d = (lambda x: physics(np.asarray(x).T) if np.ndim(x) > 1 else float(physics(x)[0])), physics.d
+        energy = f
+        if objective == 'measured':
+            observed, width = f(0.2 + 0.6 * rng.rand(d)), 0.03 * np.ptp(f(rng.rand(d, 2000)))
+            energy = lambda x: 0.5 * ((f(x) - observed) / width) ** 2
+        X = scans.STREAMS[kind](energy, d, N, rng) if kind in scans.STREAMS else sp.tf.make_stream(kind, energy, d, N, rng)
+        if physics is None:
+            y = f(X.T); y_obs = y; sigma = np.maximum(1e-3 * np.abs(y), 1e-6)
+        else:
+            y_obs, sigma, y = physics.sample(X, rng)
+        if noise > 0:
+            extra = noise * y.std()
+            y_obs = y_obs + extra * rng.randn(N); sigma = np.hypot(sigma, extra)
+    else:
+        a = argparse.Namespace(target=name, d=int(d or 0), stream=stream, N=N, noise=noise)
+        X, y, y_obs, sigma = sp.make_data(a, rng)
     T = np.random.RandomState(seed + 1000).rand(n_test, X.shape[1])
     f = sp.PHYSICS_TARGETS.get(name)
     y_test = f(T) if f is not None else sp.ANALYTIC_TARGETS[name](T.T)

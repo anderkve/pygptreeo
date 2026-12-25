@@ -31,7 +31,7 @@ REPLAY_UNTIL = 1000              # up to here on one
 GRID_AT = (15, 40, 100, 190)     # numbers of points at which the scale and the noise of the kernels are looked for on a grid
 GRID_SCALES, GRID_NOISES = (0.25, 0.5, 1.0, 2.0, 4.0), (1e-6, 1e-3, 0.03, 0.3)
 NETWORK_EVERY = 6                # points per step of the network
-RECENT, RECENT_LEAST = 200, 20   # the sigma of the mixture is scaled by its errors at the last points, this many,
+RECENT, RECENT_LEAST = 200, 20   # the sigma of the mixture is scaled to its errors at the last points, this many,
                                  # and not before the second number
 FAR_WINDOW, FAR_LEAST = 200, 20  # the same for the growth of sigma away from the points, from the predictions made there
 
@@ -192,8 +192,8 @@ class StreamGP:
         leaves, and the same kernels everywhere.
     noise_is_real : bool
         Whether the targets have the noise that is declared for them. If so, it is
-        taken out of the errors that sigma is calibrated on, and sigma is that of
-        the function. Otherwise sigma covers the observed values.
+        taken out of the errors that the sigma of the mixture is scaled to, and
+        sigma is that of the function. Otherwise sigma covers the observed values.
     """
 
     def __init__(self, d, n_neighbours=64, leaf_size=LEAF_SIZE, noise_is_real=False, kernels=KERNELS, seed=0):
@@ -292,11 +292,17 @@ class StreamGP:
         if n >= 3:
             known = self.last is not None and self.last[0] == n and np.array_equal(self.last[1], x)
             f = self.last[2] if known else self._predict(x)
-            errors[f['used']] = ((y - f['means']) ** 2 - self.noise_is_real * sigma ** 2) / f['vars']
+            errors[f['used']] = (y - f['means']) ** 2 / f['vars']
             self.recent.append(((y - f['mean']) ** 2 - self.noise_is_real * sigma ** 2) / f['sigma_of_kernels'] ** 2)
             if len(self.recent) >= RECENT_LEAST:
-                k = int(0.68 * len(self.recent))
-                self.sigma_scale = np.sqrt(max(np.partition(np.array(self.recent), k)[k], 1e-3))
+                recent = np.sort(self.recent)
+                if self.noise_is_real:
+                    # The mean squared error of the function, less the noise, with its standard error added
+                    scale = recent.mean() + recent.std() / np.sqrt(len(recent))
+                else:
+                    # One sigma covers 68% of the last errors of the mixture, and two sigma 95%
+                    scale = max(recent[int(0.68 * len(recent))], recent[int(0.95 * len(recent))] / 4)
+                self.sigma_scale = np.sqrt(max(scale, 1e-3))
             if f['beyond'] > 0:
                 self.far.append((f['beyond'], ((y - f['mean']) ** 2 - self.noise_is_real * sigma ** 2) / f['sigma'] ** 2))
                 if len(self.far) >= FAR_LEAST:
