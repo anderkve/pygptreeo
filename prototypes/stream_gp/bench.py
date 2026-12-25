@@ -21,11 +21,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'examples'), os.path.join(HERE, '..', '..')]
 RUNS = os.environ.get('STREAM_GP_RUNS', os.path.join(HERE, 'results', 'runs'))
 
+import fresh_targets
+
 DEV = ['gaussian_peaks:6', 'rotated_rosenbrock:6', 'eggholder:3', 'chirp:4', 'step_ridge:6',
        'relic_density', 'resonance_xsec', 'branching_ratio', 'oscillation_probability']
 HELD_OUT = ['ackley:6', 'michalewicz:5', 'griewank:6', 'levy:6', 'rastrigin:4', 'himmelblau:4', 'active_peaks:10',
             'dilepton_spectrum', 'jet_spectrum', 'loop_decay_width', 'neutralino_mass', 'eft_signal_strength',
             'signal_yield_mc', 'global_fit_loglike']
+
+
+FRESH = [f'{name}:{d}' for name, (_, d) in fresh_targets.TARGETS.items()]
 
 
 def suite(name):
@@ -39,6 +44,8 @@ def suite(name):
         return [(f'{t}:{d}', 'uniform', 5000, 0.0, 1) for t in ('gaussian_peaks', 'rotated_rosenbrock') for d in (10, 20)]
     if name == 'test':         # targets and seeds that were not looked at before the method was frozen
         return [(t, s, 5000, 0.0, seed) for seed in (11, 12, 13) for t in HELD_OUT for s in ('uniform', 'walker', 'sweeping')]
+    if name == 'fresh':        # targets that were set aside before the kernels of the leaves were added
+        return [(t, s, 5000, 0.0, 21) for t in FRESH for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_dev_targets':
         return [(t, s, 5000, 0.0, 11) for t in DEV for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_noise':
@@ -53,6 +60,7 @@ def suite(name):
 def make_data(target, stream, N, noise, seed, n_test=1000):
     """Stream, observations, declared sigma and true values, and uniform test points."""
     import streaming_performance as sp
+    sp.ANALYTIC_TARGETS.update({name: f for name, (f, _) in fresh_targets.TARGETS.items()})
     rng = np.random.RandomState(seed)
     name, _, d = target.partition(':')
     a = argparse.Namespace(target=name, d=int(d or 0), stream=stream, N=N, noise=noise)
