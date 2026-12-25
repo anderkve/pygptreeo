@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nearest import NearestPoints
 from network import Network
-from stream_gp import PRIOR, Kernel, StreamGP
+from stream_gp import PRIOR, Kernel, StreamGP, blend
 
 
 def target(X):
@@ -179,7 +179,7 @@ class TestStreamGP(unittest.TestCase):
         for X, y in ((self.X[:250], np.full(250, 3.0)), (flat, target(flat)), (same, 1 + 0.1 * rng.randn(250)),
                      (self.X[:250, :1], self.X[:250, 0] ** 2)):
             with np.errstate(all='raise', under='ignore'):
-                learner, mean, sigma = run(X, y, sigma=0.01)
+                learner, mean, sigma = run(X, y, sigma=0.01, leaf_size=210)
             self.assertTrue(np.isfinite(mean).all() and np.isfinite(sigma).all() and (sigma > 0).all())
             self.assertLess(np.abs(mean[100:] - y[100:]).max(), 0.6)
 
@@ -190,6 +190,62 @@ class TestStreamGP(unittest.TestCase):
         for x, y in zip(self.X[:300], self.y[:300]):
             b.update(x, y, 1e-6)
         self.assertEqual(a.predict(self.X[500]), b.predict(self.X[500]))
+
+
+class TestLeaves(unittest.TestCase):
+    def setUp(self):
+        self.X = np.random.RandomState(0).rand(1300, 3)
+        self.learner, *_ = run(self.X, target(self.X), leaf_size=250)
+
+    def test_every_point_is_in_its_leaf(self):
+        g = self.learner
+        self.assertGreater(len(g.members), 3)
+        self.assertEqual(sorted(i for members in g.members for i in members), list(range(g.n)))
+        for leaf, members in enumerate(g.members):
+            self.assertLess(len(members), 250)
+            for i in members[::10]:
+                self.assertEqual(g.leaf_of[i], leaf)
+                self.assertEqual(g._leaf(g.X[i]), leaf)
+
+    def test_a_cut_keeps_the_predictions(self):
+        """The halves of a leaf start with its kernels."""
+        g = self.learner
+        queries = np.random.RandomState(1).rand(20, 3)
+        before = [g.predict(x) for x in queries]
+        leaves = len(g.members)
+        g._split(int(np.argmax([len(members) for members in g.members])))
+        self.assertEqual(len(g.members), leaves + 1)
+        np.testing.assert_allclose([g.predict(x) for x in queries], before, rtol=1e-6)
+
+    def test_leaves_learn_apart(self):
+        g = self.learner
+        first, second = g.leaf_kernels[0][0], g.leaf_kernels[1][0]
+        self.assertGreater(np.abs(first.L - second.L).max(), 0)
+        self.assertGreater(first.seen, 0)
+
+    def test_blend(self):
+        a, b = Kernel(3, 2.5, False), Kernel(3, 2.5, False)
+        b.L, b.log_noise = 3 * np.eye(3), 0.0
+        self.assertIs(blend([a], [1.0]), a)
+        k = blend([a, b], [0.25, 0.75])
+        np.testing.assert_allclose(k.L, 2.5 * np.eye(3))
+        self.assertAlmostEqual(k.log_noise, 0.25 * a.log_noise)
+        np.testing.assert_allclose(a.L, np.eye(3))
+
+    def test_pull(self):
+        """With no gradient the kernel of a leaf returns towards the one it started from."""
+        parent = Kernel(3, 2.5, False)
+        k = parent.child()
+        k.L, k.seen = 1.3 * parent.L, 8.0
+        for _ in range(5):
+            k.learn(np.zeros((3, 3)), 0.0, 0.0)
+        self.assertLess(np.abs(k.L - parent.L).max(), 0.2)
+        np.testing.assert_allclose(parent.L, np.eye(3))
+
+    def test_no_leaves(self):
+        learner, mean, _ = run(self.X[:600], target(self.X[:600]), leaf_size=None)
+        self.assertEqual(len(learner.cuts), 0)
+        self.assertLess(np.abs(mean[300:] - target(self.X[300:600])).max(), 0.05)
 
 
 if __name__ == '__main__':
