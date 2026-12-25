@@ -247,7 +247,7 @@ class TestStreamGP(unittest.TestCase):
 
 class TestMemoryLimit(unittest.TestCase):
     def test_stays_within_the_limit(self):
-        """A stream that moves along the first input: the learner keeps the points where the stream is."""
+        """A stream that moves along the first input."""
         rng = np.random.RandomState(0)
         X = rng.rand(3000, 3); X[:, 0] = np.linspace(0, 1, 3000) + 0.03 * rng.randn(3000)
         y = np.sin(8 * X[:, 0]) + X[:, 1] * X[:, 2]
@@ -260,8 +260,16 @@ class TestMemoryLimit(unittest.TestCase):
         self.assertLess(largest, 0.5)
         self.assertLess(learner.n, 3000)
         self.assertGreater(learner.n, 1000)
-        self.assertGreater(learner.X[:learner.n, 0].min(), 0.2)
         self.assertLess(np.sqrt(np.mean((mean - y)[1500:] ** 2)), 0.01 * y.std())
+
+    def test_the_points_predicted_best_go_first(self):
+        X = np.random.RandomState(0).rand(600, 3)
+        learner, *_ = run(X, target(X))
+        before = np.sort(learner.surprise[:600])
+        learner._forget()
+        self.assertEqual(learner.n, 540)
+        self.assertGreater(learner.surprise[:540].min(), before[29])
+        self.assertTrue(np.isfinite(learner.predict(X[:3])[0]).all())
 
     def test_no_limit(self):
         X = np.random.RandomState(0).rand(300, 3)

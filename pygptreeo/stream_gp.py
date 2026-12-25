@@ -172,8 +172,9 @@ class StreamGP:
         taken out of the errors that the sigma of the mixture is scaled to, and
         sigma is that of the function. Otherwise sigma covers the observed values.
     max_memory_mb : float or None
-        The memory the learner stays within. At the limit it drops the tenth of
-        its points that have gone longest without being a neighbour of a query.
+        The memory the learner stays within. At the limit it drops a tenth of
+        its points: half of them those that were predicted most accurately when
+        they arrived, and half at random.
     random_state : int or None
     """
 
@@ -203,7 +204,7 @@ class StreamGP:
         # How each kernel predicted each point when it arrived: the log density, less that of the
         # best kernel, and the squared error over the predicted variance
         self.scores, self.errors = np.empty((64, K, p)), np.empty((64, K, p))
-        self.used = np.empty(64, int)              # the update at which each point was last a neighbour of a query
+        self.surprise = np.empty(64)               # the squared error of each point when it arrived, over the variance of the targets
         self.nearest, self.metric_changed = NearestPoints(d), True
         self.max_points = None
         if self.max_memory_mb is not None:
@@ -241,7 +242,6 @@ class StreamGP:
         """The predictions of the kernels from the neighbours of ``x``, and their mixture, for every output."""
         i = self._neighbours(x, skip)
         m = len(i)
-        self.used[i] = self.clock
         X, Y, noise = self.X[i], self.Y[i], (self.noise[i] / self.spread).mean(1)
         ready = bool(self.networks) and self.networks[0].scale is not None
         G = np.zeros((m + 1, self.n_outputs))
@@ -279,12 +279,13 @@ class StreamGP:
         if self.n_features is None:
             self._start(len(x))
         t, K = self.clock, len(self.kernels)       # the schedule below goes by the number of updates so far
-        scores, errors = np.zeros((K, p)), np.ones((K, p))
+        scores, errors, surprise = np.zeros((K, p)), np.ones((K, p)), np.inf
         if self.n >= 3:
             known = self.last is not None and self.last[0] == t and np.array_equal(self.last[1], x)
             f = self.last[2] if known else self._predict(x)
             used = f['used']
             errors[used] = (y - f['means']) ** 2 / f['vars']
+            surprise = ((y - f['mean']) ** 2 / self.spread).max()
             self._calibrate(f, (y - f['mean']) ** 2 - self.noise_is_real * sigma ** 2)
             lp = self._log_density(f, y)
             scores[:] = lp.min(0) - lp.max(0)
@@ -295,7 +296,7 @@ class StreamGP:
             self.share[used] += 0.01 * (w / np.maximum(w.sum(0), 1e-300)).mean(1)
             if t >= FIRST_POINTS:
                 self._learn_from(f, y, lp)
-        self._store(x, y, sigma, scores, errors)
+        self._store(x, y, sigma, scores, errors, surprise)
         if t < FIRST_POINTS:
             self._start_kernels()
         elif t < REPLAY_UNTIL:
@@ -395,18 +396,18 @@ class StreamGP:
             k.L, k.log_noise = best.L, best.log_noise
         self.metric_changed = True
 
-    def _store(self, x, y, sigma, scores, errors):
+    def _store(self, x, y, sigma, scores, errors, surprise):
         if self.n == self.max_points:
             self._forget()
         n = self.n
         if n == len(self.X):
             more = min(n, (self.max_points or 2 * n) - n)
-            self.X, self.Y, self.noise, self.scores, self.errors, self.used = (
+            self.X, self.Y, self.noise, self.scores, self.errors, self.surprise = (
                 np.concatenate((a, np.empty((more, *a.shape[1:]), a.dtype)))
-                for a in (self.X, self.Y, self.noise, self.scores, self.errors, self.used))
+                for a in (self.X, self.Y, self.noise, self.scores, self.errors, self.surprise))
         self.X[n], self.Y[n], self.noise[n], self.scores[n], self.errors[n] = x, y, sigma ** 2, scores, errors
+        self.surprise[n] = surprise
         self.clock += 1
-        self.used[n] = self.clock
         self.low, self.high = np.minimum(self.low, y), np.maximum(self.high, y)
         self.nearest.add(x)
         self.n += 1
@@ -416,9 +417,12 @@ class StreamGP:
 
     # -- memory -------------------------------------------------------------------------
     def _forget(self):
-        """Drops the tenth of the points that have gone longest without being a neighbour of a query."""
-        keep = np.sort(np.argsort(self.used[:self.n], kind='stable')[self.n // 10:])
-        for a in (self.X, self.Y, self.noise, self.scores, self.errors, self.used):
+        """Drops a tenth of the points. Half of them are those that were predicted most accurately when
+        they arrived, which add least. The other half are random, which thins all regions alike."""
+        n = self.n
+        rest = np.argsort(self.surprise[:n], kind='stable')[n // 20:]
+        keep = np.sort(rest[self.rng.permutation(len(rest))[n // 10 - n // 20:]])
+        for a in (self.X, self.Y, self.noise, self.scores, self.errors, self.surprise):
             a[:len(keep)] = a[keep]
         self.n = len(keep)
         self.nearest.rebuild(self.nearest.M, self.X[:self.n])
@@ -426,7 +430,7 @@ class StreamGP:
     @property
     def memory_mb(self):
         """The size of the learner's arrays, in MB."""
-        arrays = [self.X, self.Y, self.noise, self.scores, self.errors, self.used, self.nearest.X]
+        arrays = [self.X, self.Y, self.noise, self.scores, self.errors, self.surprise, self.nearest.X]
         arrays += [W for network in self.networks for W in network.W + network.mean + network.move]
         if self.nearest.n_cells:
             arrays += [self.nearest.cells, self.nearest.members]
