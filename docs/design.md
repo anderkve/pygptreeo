@@ -776,13 +776,16 @@ keeps the points and no fitted GP. The measurements are in
   enter with small factors (0.05 and 0.075), so the weights are soft: with
   factors four times larger one kernel took nearly all the weight in most
   predictions, and the errors were larger.
-* **The network** has three layers of 48 tanh units. For every six points it
+* **The network** has three layers of 48 SiLU units. For every six points it
   takes one damped Gauss-Newton step on 192 stored points, with momentum: a
   linear system of the size of the minibatch. The damping is the mean squared
   error of the newest points before they are trained on, so it falls as the
   network improves and stays at the noise level for noisy targets. Predictions
   use a running average of the weights. Since no factorisation is stored, the
-  network can change with every step.
+  network can change with every step. The units were tanh at first. With 20
+  and 40 inputs such a network was far behind that of the hybrid, which has
+  SiLU units, and training it more made it worse at new points
+  (`docs/benchmarks.md`, section 12.7).
 * **The neighbours** are the nearest points in the average of the kernels'
   metrics, each scaled to unit trace. The points lie in cells of equal number,
   made by halving along the direction of largest extent, and a search looks

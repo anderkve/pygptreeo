@@ -3,8 +3,14 @@ import numpy as np
 from scipy.linalg.lapack import dposv
 
 
+def silu(z):
+    """The activation ``z * sigmoid(z)`` and its slope."""
+    s = 0.5 * (1 + np.tanh(0.5 * z))
+    return z * s, s * (1 + z * (1 - s))
+
+
 class StreamNetwork:
-    """A tanh network trained on minibatches of the memory by damped Gauss-Newton steps with momentum.
+    """A network of SiLU units trained on minibatches of the memory by damped Gauss-Newton steps with momentum.
 
     A step solves a linear system of the size of the minibatch. Its damping is the
     mean squared error of the newest points before they are trained on: it falls
@@ -29,7 +35,7 @@ class StreamNetwork:
         mx, sx, my, sy = self.scale
         a = (X - mx) / sx
         for W in self.mean[:-1]:
-            a = np.tanh(a @ W[:, :-1].T + W[:, -1])
+            a = silu(a @ W[:, :-1].T + W[:, -1])[0]
         W = self.mean[-1]
         return (a @ W[0, :-1] + W[0, -1]) * sy + my
 
@@ -66,17 +72,19 @@ class StreamNetwork:
         i = np.unique(i)
         mx, sx, my, sy = self.scale
         one = np.ones((len(i), 1))
-        a = [np.hstack(((X[i] - mx) / sx, one))]
+        a, slopes = [np.hstack(((X[i] - mx) / sx, one))], []
         for W in self.W[:-1]:
-            a.append(np.hstack((np.tanh(a[-1] @ W.T), one)))
+            h, slope = silu(a[-1] @ W.T)
+            a.append(np.hstack((h, one)))
+            slopes.append(slope)
         error = a[-1] @ self.W[-1][0] - (y[i] - my) / sy
         if n_new:
             self.loss = 0.95 * self.loss + 0.05 * min(np.mean(error[-n_new:] ** 2), 10.0)
 
         # The derivative of the output by the weights of a layer is an outer product g a^T
         g = [one]
-        for W, h in zip(self.W[:0:-1], a[:0:-1]):
-            g.append((g[-1] @ W[:, :-1]) * (1 - h[:, :-1] ** 2))
+        for W, slope in zip(self.W[:0:-1], slopes[::-1]):
+            g.append((g[-1] @ W[:, :-1]) * slope)
         g.reverse()
         K = sum((gl @ gl.T) * (al @ al.T) for gl, al in zip(g, a))
         K.flat[::len(i) + 1] += np.trace(K) / len(i) * (np.clip(self.loss, 1e-8, 1.0) + noise[i] / sy ** 2)

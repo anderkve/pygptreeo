@@ -7,7 +7,7 @@ import numpy as np
 from pygptreeo import StreamGP
 from pygptreeo.nearest_points import NearestPoints
 from pygptreeo.stream_gp import PRIOR, StreamKernel
-from pygptreeo.stream_network import StreamNetwork
+from pygptreeo.stream_network import StreamNetwork, silu
 
 
 def target(X):
@@ -87,6 +87,12 @@ class TestStreamKernel(unittest.TestCase):
 
 
 class TestStreamNetwork(unittest.TestCase):
+    def test_slope_of_the_activation(self):
+        z, h = np.linspace(-800, 800, 41), 1e-5
+        value, slope = silu(z)
+        self.assertTrue(np.isfinite(value).all())
+        np.testing.assert_allclose((silu(z + h)[0] - silu(z - h)[0]) / (2 * h), slope, atol=1e-8)
+
     def test_rescaling_keeps_the_function(self):
         rng = np.random.RandomState(0)
         X = rng.rand(300, 3); y = target(X)

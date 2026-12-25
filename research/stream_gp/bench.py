@@ -60,6 +60,11 @@ def suite(name):
         return [(t, s, 5000, 0.0, 11) for t in DEV for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_noise':
         return [(t, 'uniform', 5000, 0.2, 11) for t in HELD_OUT if t != 'signal_yield_mc']
+    if name == 'dev_many':     # development targets with many inputs
+        return [(f'{t}:{d}', 'uniform', 5000, 0.0, 1) for d in (20, 40)
+                for t in ('gaussian_peaks', 'rotated_rosenbrock', 'step_ridge', 'chirp', 'eggholder', 'rosenbrock')]
+    if name == 'test_many':    # held-out targets that had not been run with this many inputs
+        return [(f'{t}:{d}', 'uniform', 5000, 0.0, 11) for d in (20, 40) for t in ('michalewicz', 'griewank', 'rastrigin')]
     if name == 'test_dim':
         return [(f'{t}:{d}', 'uniform', 5000, 0.0, 11) for t in ('active_peaks', 'levy', 'ackley', 'step_ridge') for d in (5, 10, 20, 40)]
     if name == 'test_long':
