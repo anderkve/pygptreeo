@@ -14,17 +14,19 @@ the small linear-algebra calls of the leaves and gives consistent timings.
 |---|---|---|---|
 | `example.py` | The basic loop: predict each point, then update the tree with it | | 6 s |
 | `example_hybrid.py` | The hybrid (`global_mean='net'`) against the plain tree on a 6D stream | PyTorch | 1 min |
+| `example_stream_gp.py` | `StreamGP`, the learner without a tree, against the plain tree on the points of a differential evolution scan | | 15 s |
 | `multioutput_function_learning_pca.py` | The multi-output models `independent`, `shared` and `pca` on a function f(t; x) observed on a t-grid, against a B-spline representation of the curves | matplotlib for the figure | 15 s |
 | `multioutput_physics_curves.py` | The multi-output models on a stream of physics-like curves f(x; theta), e.g. a resonance, a spectrum with a peak that moves, a kinematic edge. `aligned` against `shared` as a figure | matplotlib for the figure | 20 s |
 | `multioutput_surfaces.py` | `shared` and `aligned` leaves on families of functions f(u, v; theta) on a grid of two dimensions, e.g. a peak that moves along both axes, with and without `output_shape` | | 7 min |
 | `gpytorch_backend.py` | GPyTorch models as the leaf GPs, against the scikit-learn default | GPyTorch | 10 s |
-| `streaming_performance.py` | Accuracy, coverage and time per point along a stream, for the plain tree, the tree that predicts from each query's nearest points, the hybrid and the additive global GP, as a figure. `--max_memory_mb` limits the memory of the trees | matplotlib (PyTorch for the hybrid) | 2 min |
+| `streaming_performance.py` | Accuracy, coverage and time per point along a stream, for the plain tree, the tree that predicts from each query's nearest points, the hybrid, the additive global GP and `StreamGP`, as a figure. `--max_memory_mb` limits the memory of the trees | matplotlib (PyTorch for the hybrid) | 2 min |
 | `mpi_fit_workers.py` | An MPI trainer that holds the tree and hands the leaf fits to fit workers (`update_tree(defer_fits=True)`), against a trainer that fits the leaves itself | mpi4py | 15 s on 4 processes |
 | `make_readme_gif.py` | The animation in the top-level README: a 2D target learned locally from a moving cluster of points | matplotlib, Pillow | 3 min |
 
 ```bash
 python examples/example.py
 OMP_NUM_THREADS=1 python examples/example_hybrid.py
+OMP_NUM_THREADS=1 python examples/example_stream_gp.py
 python examples/multioutput_function_learning_pca.py [n_train] [easy|hard] [noise_std]
 OMP_NUM_THREADS=1 python examples/multioutput_physics_curves.py zprime_spectrum 400 shared,aligned
 OMP_NUM_THREADS=1 python examples/multioutput_surfaces.py peak 800
