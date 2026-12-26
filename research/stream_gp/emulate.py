@@ -14,6 +14,7 @@ import numpy as np
 
 
 def emulate(run, method, tolerance, audit=0.0):
+    """For every point of the stream whether it was left unevaluated, and the error of its prediction in tolerances."""
     X, y, y_obs, sigma, _, _ = bench.make_data(*run)
     limit = tolerance * np.ptp(y)
     np.random.seed(run[4])
@@ -26,22 +27,29 @@ def emulate(run, method, tolerance, audit=0.0):
         emulated[i] = i >= 50 and sd <= limit and rng.rand() >= audit
         if not emulated[i]:
             learner.update(X[i], y_obs[i], sigma[i])
-    late = slice(len(y) // 4, None)
-    e = error[late][emulated[late]]
-    return emulated[late].mean(), (e > 2).sum(), (e > 5).sum(), len(e), np.sqrt(np.mean(e ** 2)) if len(e) else 0.0
+    return emulated, error
+
+
+def path_of(run, method, tolerance, audit):
+    return bench.path_of(run, f'{method}_emulate_{tolerance:g}_{audit:g}')
 
 
 def one(a):
-    """The result of one run, which is stored beside the runs of bench.py."""
+    """One run, which is stored beside the runs of bench.py. Returns the share of the points after the first
+    quarter that were not evaluated, how many of them were wrong by more than 2 and 5 tolerances, their number
+    and their RMS error."""
     import os
     import warnings
     warnings.simplefilter('ignore')
-    run, method, tolerance, audit = a
-    path = bench.path_of(run, f'{method}_emulate_{tolerance:g}_{audit:g}').replace('.npz', '.npy')
+    path = path_of(*a)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        np.save(path, emulate(*a))
-    return np.load(path)
+        emulated, error = emulate(*a)
+        np.savez_compressed(path, emulated=emulated, error=error.astype(np.float32))
+    f = np.load(path)
+    late = slice(len(f['error']) // 4, None)
+    e = f['error'][late][f['emulated'][late]]
+    return f['emulated'][late].mean(), (e > 2).sum(), (e > 5).sum(), len(e), np.sqrt(np.mean(e ** 2)) if len(e) else 0.0
 
 
 def main():

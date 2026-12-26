@@ -825,11 +825,12 @@ keeps the points and no fitted GP. The measurements are in
   a small sigma gives the learner no errors to check itself against, where
   it is used most. A random share of these points should be evaluated all the
   same: with 2% of them, no run of the tests had more than 7% of the skipped
-  points wrong by more than two tolerances, against 63% in one run without
+  points wrong by more than two tolerances, against 60% in one run without
   (`docs/benchmarks.md`, section 12.3).
-* **What it lacks** against the tree: predictions cost about four times as
+* **What it lacks** against the tree: predictions cost about five times as
   much as a leaf's own GP, they step where the set of neighbours changes, and
-  with 20 or more inputs the network of the hybrid is more accurate.
+  with 20 or more inputs the hybrid is the more accurate one on most targets,
+  by less than 45% on most of these.
 
 ## Tried and dropped
 

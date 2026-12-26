@@ -60,6 +60,10 @@ def suite(name):
         return [(t, s, 5000, 0.0, 11) for t in DEV for s in ('uniform', 'walker', 'sweeping')]
     if name == 'test_noise':
         return [(t, 'uniform', 5000, 0.2, 11) for t in HELD_OUT if t != 'signal_yield_mc']
+    if name == 'time':         # for the time per point along a stream; to be run with --jobs 1 on an idle machine
+        return [('ackley:6', 'uniform', 20000, 0.0, 31), ('relic_density', 'de', 20000, 0.0, 31)]
+    if name == 'time_dim':
+        return [(f'ackley:{d}', 'uniform', 3000, 0.0, 31) for d in (6, 10, 20, 40)]
     if name == 'dev_many':     # development targets with many inputs
         return [(f'{t}:{d}', 'uniform', 5000, 0.0, 1) for d in (20, 40)
                 for t in ('gaussian_peaks', 'rotated_rosenbrock', 'step_ridge', 'chirp', 'eggholder', 'rosenbrock')]

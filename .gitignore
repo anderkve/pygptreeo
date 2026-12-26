@@ -164,6 +164,8 @@ cython_debug/
 *.png
 # ...except the animation asset displayed in the README
 !examples/example_plots/animation/pygptreeo_local_learning_nbar100.gif
+# ...and the figures of the documentation
+!docs/figures/*.png
 *.csv
 *.hdf5
 *.log

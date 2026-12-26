@@ -269,7 +269,7 @@ for x, y, sigma in data_stream:
 - `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
 - `noise_is_real=True` is for targets that really have the noise given by `sigma`. The predicted uncertainty is then that of the noise-free function.
 
-In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar time per data point. A prediction takes about four times as long as with the default tree (0.7 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for the details.
+In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar time per data point. A prediction takes about five times as long as with the default tree (1 ms against 0.2 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate on most of the test functions. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for the details.
 
 ## Examples and documentation
 
