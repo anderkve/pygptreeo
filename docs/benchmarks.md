@@ -3142,6 +3142,15 @@ point: over the second half of its 100 000 points the inputs spread over
 finite. The RMS error there was 3e-14 for `StreamGP`, with 97% of the errors
 within 2 sigma, and 3e-9 for the tree.
 
+With 20 inputs (`step_ridge`, 100 000 points, uniform and differential
+evolution) the late error was 9.1% and 4.8% of the range for `GPTree()` and
+0.64% and 0.66% for `StreamGP()`. The tree took 5.5 and 4.4 ms per point with
+a slowest call of 0.8 s, and `StreamGP` 1.9 ms with a slowest call of 0.16 s
+and 62 MB of memory (four runs at a time on four cores). Of the late errors of
+`StreamGP` 95% were within 2 sigma, but 1.0 and 1.6% beyond 5 sigma, against
+0.03 and 0.4% for the tree: this target has a jump across a plane, and the
+sigma of `StreamGP` is too small for the errors at the jump.
+
 ![Streams of 100 000 points](figures/stream_gp_long.png)
 
 ### 12.5 Several outputs
