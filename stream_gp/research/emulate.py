@@ -26,7 +26,7 @@ def emulate(run, method, tolerance, audit=0.0, relative=False):
     X, y, y_obs, sigma, _, _ = bench.make_data(*run)
     scale = np.ptp(y)
     np.random.seed(run[4])
-    learner = bench.make(method, X.shape[1], run[4])
+    learner = bench.make(method, X.shape[1], run[4], run[0])
     rng = np.random.RandomState(run[4])
     emulated, error = np.zeros(len(y), bool), np.zeros(len(y))
     for i in range(len(y)):

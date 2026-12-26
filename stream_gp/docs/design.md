@@ -120,6 +120,19 @@ of pygptreeo, in the same repository.
   other half are random. Without the random half, a scan that has converged
   would only lose points in the region it is in, where every new point is
   predicted well.
+* **A problem-specific prior** is given as two functions of the input points
+  ([`problem_specific_priors.md`](problem_specific_priors.md), and
+  `benchmarks.md`, section 9).
+  * `coordinates` returns the coordinates in which the learner works. The
+    kernels measure distances in them, the neighbours of a point are found in
+    them, and the network takes them as its inputs. The kernels gain most
+    from them early in a stream and the network later.
+  * `baseline` returns an approximation of the target, which the learner
+    subtracts from the targets and adds to its predictions.
+  * The coordinates should contain the inputs. Coordinates that do not suit
+    the target then cost little, since the learner finds the weight of each
+    direction. Coordinates that replace the inputs can lose what the target
+    depends on.
 * **Use as an emulator.** If the evaluation of points with a small sigma is
   skipped, the learner gets no feedback where it is used most. A small random
   share of these points should still be evaluated (2% in our tests,
@@ -128,12 +141,26 @@ of pygptreeo, in the same repository.
   default tree. Predictions can change abruptly, by a small amount, where the
   set of neighbours changes. With 20 or more inputs a tree with the `'net'`
   global model is more accurate on most of our test functions. A stream
-  that starts with a single value of some inputs can leave the kernels with
-  length scales from which they do not recover.
+  that starts with a single value of some inputs, or with hardly any change
+  in a coordinate given by the user, can leave the kernels with length
+  scales from which they do not recover.
 * **Alternatives** to the parts described here are compared in
   `benchmarks.md`, section 7.
 
 ## Tried and dropped
+
+* **A kernel with coordinates of its own**, mixed with the default kernels
+  on the inputs, in place of one set of coordinates for all kernels and the
+  network. It was meant as a safeguard against poor coordinates, but it was
+  neither more accurate nor safer than coordinates that contain the inputs
+  (`benchmarks.md`, section 9).
+* **Basis functions given by the user**, with a coefficient for each that is
+  fitted to the neighbours at every prediction. They lowered the error
+  less than the same functions given as coordinates, and nothing on top of
+  them.
+* **Length scales to start from**, given per input, for inputs that are
+  known to matter little. The learner finds these within the first
+  thousand points, and the late error did not change.
 
 * **Alignment of curves**, as in the leaves of the tree's `'aligned'` output
   model. A warp has to be fitted to a neighbourhood: one warp for all points changed

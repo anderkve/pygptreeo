@@ -1,11 +1,12 @@
 """Runs learners over the streams of the pygptreeo examples and stores every prediction.
 
-    python bench.py SUITE[,SUITE...] METHOD[,METHOD...] [--jobs 4] [--seed 11] [--redo]
+    python bench.py SUITE[,SUITE...] METHOD[,METHOD...] [--jobs 4] [--seed 11] [--target NAME] [--redo]
 
 Each point is predicted before the learner gets it. A run is stored in
 ``results/runs/`` and is not repeated if it is there; ``report.py`` makes the tables.
 """
 import argparse
+import importlib.util
 import os
 import sys
 import time
@@ -31,6 +32,13 @@ HELD_OUT = ['ackley:6', 'michalewicz:5', 'griewank:6', 'levy:6', 'rastrigin:4', 
 
 
 FRESH = [f'{name}:{d}' for name, (_, d) in fresh_targets.TARGETS.items()]
+# The physics targets, for the problem-specific priors of priors/
+PHYSICS_DEV = ['relic_density', 'resonance_xsec', 'branching_ratio', 'oscillation_probability']
+PHYSICS_HELD_OUT = ['dilepton_spectrum', 'jet_spectrum', 'loop_decay_width', 'neutralino_mass', 'eft_signal_strength',
+                    'signal_yield_mc', 'global_fit_loglike']
+# For a prior that does not fit: that of another target with as many inputs
+SWAPPED = {'relic_density': 'resonance_xsec', 'resonance_xsec': 'relic_density',
+           'branching_ratio': 'oscillation_probability', 'oscillation_probability': 'branching_ratio'}
 
 
 def suite(name):
@@ -80,7 +88,34 @@ def suite(name):
         return [('step_ridge:20', s, 100000, 0.0, 11) for s in ('uniform', 'de')]
     if name == 'long_nested':  # a nested sampling that is not stopped, and converges to a point
         return [('eft_signal_strength', 'nested', 100000, 0.0, 11)]
+    physics = lambda targets, seeds, N=5000: [(t, s, N, 0.0, seed) for seed in seeds for t in targets
+                                              for s in ('uniform', 'de', 'walker_measured')]
+    if name == 'physics_dev':
+        return physics(PHYSICS_DEV, (1, 2))
+    if name == 'physics_test':
+        return physics(PHYSICS_HELD_OUT, (11, 12))
+    if name == 'physics_corrected':    # with a part that the priors do not know of
+        return physics([t + '_corrected' for t in PHYSICS_DEV + PHYSICS_HELD_OUT], (11,))
+    if name == 'physics_long':
+        return [r for r in physics(PHYSICS_DEV + PHYSICS_HELD_OUT, (11,), 40000) if r[1] != 'walker_measured']
     raise ValueError(f"unknown suite '{name}'")
+
+
+def corrected(target, size=0.1):
+    """A physics target plus a smooth function of the inputs, with ``size`` times the standard
+    deviation of the target: a part of the computation that a prior made for the target does not know of."""
+    from target_functions_physics import Target
+    rng = np.random.RandomState(sum(map(ord, target.func.__name__)))
+    W, phase, weight = rng.randn(8, target.d), 2 * np.pi * rng.rand(8), rng.randn(8)
+    extra = lambda X: np.sin(1.5 * X @ W.T + phase) @ weight
+    U = np.random.RandomState(0).rand(4000, target.d)
+    scale = size * target(U).std() / extra(U).std()
+
+    def noisy(X, rng):
+        y_obs, sigma, y = target.noisy(X, rng)
+        return y_obs + scale * extra(X), sigma, y + scale * extra(X)
+
+    return Target(lambda X: target.func(X) + scale * extra(X), target.d, target.unit, noisy if target.noisy else None)
 
 
 def make_data(target, stream, N, noise, seed, n_test=1000):
@@ -88,6 +123,8 @@ def make_data(target, stream, N, noise, seed, n_test=1000):
     test points with their true targets."""
     import streaming_performance as sp
     sp.ANALYTIC_TARGETS.update({name: f for name, (f, _) in fresh_targets.TARGETS.items()})
+    if target.endswith('_corrected') and target not in sp.PHYSICS_TARGETS:
+        sp.PHYSICS_TARGETS[target] = corrected(sp.PHYSICS_TARGETS[target.removesuffix('_corrected')])
     rng = np.random.RandomState(seed)
     name, _, d = target.partition(':')
     kind, _, objective = stream.partition('_')
@@ -151,9 +188,33 @@ class Stream:
 STREAMS = {'stream': {}, 'stream_no_network': dict(network=False), 'stream_real_noise': dict(noise_is_real=True)}
 
 
-def make(method, d, seed):
+def prior(kind, target):
+    """The arguments of StreamGP for the problem-specific prior of a target: ``coordinates``,
+    ``baseline`` and ``settings`` of the module ``priors/KIND/TARGET.py``, where they are defined."""
+    spec = importlib.util.spec_from_file_location(f'prior_{kind}_{target}', os.path.join(HERE, 'priors', kind, f'{target}.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    given = {k: getattr(module, k) for k in ('coordinates', 'baseline') if hasattr(module, k)}
+    return {**given, **getattr(module, 'settings', {})}
+
+
+def make(method, d, seed, target=None):
     if method in STREAMS:
         return Stream(seed, **STREAMS[method])
+    if method.startswith('prior_'):
+        # 'prior_KIND', followed by any of: '+coordinates' or '+baseline' for that part alone, '+swapped' for
+        # the prior of another target, '+alone' for the coordinates without the inputs
+        kind, *parts = method[6:].split('+')
+        target = target.removesuffix('_corrected')
+        arguments = prior(kind, SWAPPED[target] if 'swapped' in parts else target)
+        if 'coordinates' in parts:
+            arguments.pop('baseline', None)
+        if 'baseline' in parts:
+            arguments.pop('coordinates', None)
+        if 'alone' in parts:
+            with_inputs = arguments['coordinates']
+            arguments['coordinates'] = lambda X: with_inputs(X)[:, d:]
+        return Stream(seed, **arguments)
     if method == 'tree':
         return Tree(seed)
     if method == 'neighbours':
@@ -186,7 +247,7 @@ def one_run(run, method):
     target, stream, N, noise, seed = run
     X, y, y_obs, sigma, T, y_test = make_data(*run)
     np.random.seed(seed)
-    learner = make(method, X.shape[1], seed)
+    learner = make(method, X.shape[1], seed, target)
     mu, sd, tp, tu = (np.empty(N) for _ in range(4))
     clock = time.perf_counter
     for i in range(N):
@@ -209,9 +270,9 @@ def main():
     ap.add_argument('suites'); ap.add_argument('methods')
     ap.add_argument('--jobs', type=int, default=4); ap.add_argument('--redo', action='store_true')
     ap.add_argument('--quiet', action='store_true'); ap.add_argument('--seed', type=int, help='only the runs with this seed')
-    ap.add_argument('--streams', help='only the runs with these streams')
+    ap.add_argument('--streams', help='only the runs with these streams'); ap.add_argument('--target', help='only the runs of this target')
     a = ap.parse_args()
-    todo = [(r, m) for s in a.suites.split(',') for r in suite(s) if (a.seed or r[4]) == r[4]
+    todo = [(r, m) for s in a.suites.split(',') for r in suite(s) if (a.seed or r[4]) == r[4] and (a.target or r[0]) == r[0]
             and (a.streams is None or r[1] in a.streams.split(',')) for m in a.methods.split(',')]
     todo = [(r, m) for r, m in dict.fromkeys(todo) if a.redo or not os.path.exists(path_of(r, m))]
     t0 = time.time()

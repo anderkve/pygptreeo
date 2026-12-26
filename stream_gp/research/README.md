@@ -19,12 +19,26 @@ package and the test functions in the repository's `examples/`.
   * `fresh`, `scan_fresh`: a second set of held-out targets
     (`fresh_targets.py`);
   * `long`, `long_many`, `long_nested`: streams of 100 000 points;
-  * `time`, `time_dim`: the runs for the time per point (`--jobs 1`).
+  * `time`, `time_dim`: the runs for the time per point (`--jobs 1`);
+  * `physics_dev`, `physics_test`, `physics_corrected`, `physics_long`: the
+    physics targets, for the problem-specific priors of section 9.
 
   The methods are `stream` (`StreamGP()`), `stream_no_network`,
   `stream_real_noise`, and configurations of the tree: `tree`, `neighbours`,
   `oblique`, `oblique_neighbours`, `hybrid`, `hybrid_neighbours` and
-  `hybrid_at_once`.
+  `hybrid_at_once`. `prior_KIND` is `StreamGP` with the prior of the
+  target in `priors/KIND/`, and `prior_KIND+coordinates`, `+baseline`,
+  `+swapped` and `+alone` are parts and misuses of it (see `make` in
+  `bench.py`).
+* `priors/` holds the problem-specific priors of section 9: `by_hand` for
+  the four development targets, and `described` and `from_code`, which AI
+  agents wrote from the descriptions in `priors/descriptions.py` and from
+  the source code of the targets. Each prior is a module with a
+  `coordinates` function and, where it has them, a `baseline` function and
+  `settings` for other arguments of `StreamGP`.
+* `report.py` takes `--by_target` for the late error per target, and
+  `--chosen` for a prior that is used only where it is better than the
+  default learner over points 500 to 1000.
 * `emulate.py` takes `--audit 0.02` for the share of points that are evaluated
   as a check, and `--relative` for a tolerance relative to the value.
 * `figures.py` draws the figures from `figure_data.npz`, which
