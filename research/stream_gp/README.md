@@ -6,6 +6,7 @@ The scripts behind section 12 of [`docs/benchmarks.md`](../../docs/benchmarks.md
     python report.py SUITE --methods tree,stream   # tables of the stored runs
     python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 12.3
     python figures.py                              # the figures of docs/figures/
+    python curves.py                               # curves as outputs, section 12.8
 
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of

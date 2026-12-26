@@ -39,6 +39,7 @@ KERNELS = {'matern32': matern32, 'matern52': matern52, 'rbf': rbf}
 
 SHARPNESS = 0.05                 # of the mixing weights: 0 would give all kernels the same weight
 BATCH = 8                        # points per training step of the kernels
+LEAST_SHARE = 0.05               # each kernel of the target function is trained on at least this share of a point
 FIRST_POINTS = 10                # the kernels are not trained before this many points
 WARM_UP = 200                    # up to here the kernels also train on three stored points per new point,
 REPLAY_UNTIL = 1000              # and up to here on one
@@ -46,6 +47,7 @@ GRID_AT = (15, 40, 100, 190)     # numbers of points at which the grid below is 
 GRID_SCALES = (0.25, 0.5, 1.0, 2.0, 4.0)     # factors on the matrix L of a kernel
 GRID_NOISES = (1e-6, 1e-3, 0.03, 0.3)        # noise terms of a kernel
 NETWORK_EVERY = 6                # points per training step of the network
+MOST_NETWORKS = 8                # with more outputs, the networks learn this many components of the outputs
 RECENT, RECENT_LEAST = 200, 20   # sigma is scaled to the last RECENT errors, once there are RECENT_LEAST
 FAR_WINDOW, FAR_LEAST = 200, 20  # the same for the growth of sigma outside the neighbours
 
@@ -201,14 +203,17 @@ class StreamGP:
             n_outputs (int): Number of outputs. They share the kernels.
             n_neighbours (int): Number of stored points used for a prediction.
             network (bool): Whether a small neural network learns the
-                large-scale shape of each output. Without it an update and a
-                prediction take about half the time.
+                large-scale shape of each output. With more than 8 outputs,
+                8 networks learn the leading principal components of the
+                outputs. Without networks an update and a prediction take
+                about half the time.
             kernels (sequence): The kernels for the target function. Each is
                 'matern32', 'matern52', 'rbf', or a function ``f(r2)`` that
                 returns the correlation at the squared distance ``r2`` (an
                 array) and its derivative by ``r2``. The learner finds the
                 length scales. Use different kinds: two of the same kind stay
-                copies of each other. For `save`, a function has to be
+                copies of each other. 'rbf' suits a target that changes
+                smoothly with the inputs. For `save`, a function has to be
                 defined at the top level of a module.
             residual_kernel: The kernel for what the network leaves over,
                 given in the same way.
@@ -242,7 +247,12 @@ class StreamGP:
         self.n_features = d
         self.kernels = [StreamKernel(d, *k) for k in self.kernel_choice]
         self.on_residual = np.array([k.on_residual for k in self.kernels])
-        self.networks = [StreamNetwork(d, self.rng) for _ in range(p)] if self.use_network else []
+        # One network per output. With many outputs the networks learn the components of the
+        # outputs along `directions`, and `components` holds those of the stored points
+        r = min(p, MOST_NETWORKS) * self.use_network
+        self.networks = [StreamNetwork(d, self.rng) for _ in range(r)]
+        self.directions = None
+        self.components, self.component_noise = np.empty((2, 64, r * (p > MOST_NETWORKS)))
         K = len(self.kernels)
         self.share = np.ones(K) / K                 # how much each kernel has been used lately
         self.X, self.Y, self.noise = np.empty((64, d)), np.empty((64, p)), np.empty((64, p))
@@ -254,7 +264,8 @@ class StreamGP:
         if self.max_memory_mb is not None:
             # A point takes a row in each array above, and up to three rows of inputs and an index in the search
             fixed = sum(W.nbytes for network in self.networks for W in network.W + network.mean + network.move)
-            self.max_points = int((self.max_memory_mb * 2 ** 20 - fixed) / (8 * (4 * d + 2 * p + K * p + 2)))
+            row = 4 * d + 2 * p + K * p + 2 + 2 * self.components.shape[1]
+            self.max_points = int((self.max_memory_mb * 2 ** 20 - fixed) / (8 * row))
 
     # -- prediction ---------------------------------------------------------------------
     def predict(self, X):
@@ -299,6 +310,8 @@ class StreamGP:
         G = np.zeros((m + 1, self.n_outputs))       # the networks at the neighbours and at x
         if ready:
             G = np.column_stack([network(np.vstack((X, x))) for network in self.networks])
+            if self.directions is not None:
+                G = G @ self.directions
         used = np.flatnonzero(~self.on_residual | ready)
         offset = np.where(self.on_residual[used, None], G[-1], 0.0)
         least = 1e-14 * self.spread
@@ -367,8 +380,15 @@ class StreamGP:
             self._search_grid()
         if self.clock == WARM_UP:
             self._share_metric()
+        targets, noise = self.Y, self.noise
+        if self.networks and p > MOST_NETWORKS:
+            if self.n >= self.networks[0].next_scaling:
+                self._set_directions()
+            if self.directions is None:
+                return
+            targets, noise = self.components, self.component_noise
         for j, network in enumerate(self.networks):
-            network.observe(self.X[:self.n], self.Y[:self.n, j], self.noise[:self.n, j], NETWORK_EVERY)
+            network.observe(self.X[:self.n], targets[:self.n, j], noise[:self.n, j], NETWORK_EVERY)
 
     def batch_update(self, X, y, sigma):
         """Adds several data points, one after the other.
@@ -420,23 +440,36 @@ class StreamGP:
         """Gives the kernels their gradients at one point with the prediction ``f``.
 
         The kernels for the target function share the point: the one that describes
-        the neighbours and the point better gets more of it. The kernel on the
-        network residual gets all of it. The network has been trained on the
-        neighbours, so this kernel would otherwise take the point from the others.
+        the neighbours and the point better gets more of it, and each gets at least
+        LEAST_SHARE, so that none stops learning. The kernel on the network residual
+        gets all of it. The network has been trained on the neighbours, so this
+        kernel would otherwise take the point from the others.
         """
         used, total = f['used'], f['scores'] + log_density
         residual = self.on_residual[used]
         for group in (np.flatnonzero(~residual), np.flatnonzero(residual)):
             if len(group):
                 w = np.exp(total[group] - total[group].max(0))
-                w /= w.sum(0)
+                w = np.maximum(w / w.sum(0), LEAST_SHARE)
                 for j, wj in zip(group, w):
                     # Neighbours that all have the same target say nothing about a kernel
                     wj = np.where(f['fits'][j]['flat'], 0.0, wj)
                     kernel, weight, gradient = self.kernels[used[j]], wj.sum() / self.n_outputs, None
-                    if weight > 0.02:
+                    if weight > 0:
                         gradient = kernel.gradient(f['fits'][j], y - f['offset'][j], wj / self.n_outputs)
                     self.metric_changed |= kernel.collect(weight, gradient)
+
+    def _set_directions(self):
+        """Sets the directions that the networks learn to the leading principal components of the
+        stored outputs, turned so that each stays as close as possible to the direction it replaces."""
+        n = self.n
+        sample = self.Y[self.rng.permutation(n)[:1024]]
+        new = np.linalg.svd(sample - sample.mean(0), full_matrices=False)[2][:len(self.networks)]
+        if self.directions is not None:
+            U, _, Vt = np.linalg.svd(self.directions @ new.T)
+            new = (U @ Vt) @ new
+        self.directions = new
+        self.components[:n], self.component_noise[:n] = self.Y[:n] @ new.T, self.noise[:n] @ (new ** 2).T
 
     def _set_first_length_scales(self):
         """Sets the length scales of all kernels from the spread of the points so far."""
@@ -480,10 +513,11 @@ class StreamGP:
         n = self.n
         if n == len(self.X):            # the arrays are full: double them, up to the memory limit
             more = min(n, (self.max_points or 2 * n) - n)
-            self.X, self.Y, self.noise, self.errors, self.surprise = (
-                np.concatenate((a, np.empty((more, *a.shape[1:]), a.dtype)))
-                for a in (self.X, self.Y, self.noise, self.errors, self.surprise))
+            (self.X, self.Y, self.noise, self.errors, self.surprise, self.components,
+             self.component_noise) = (np.concatenate((a, np.empty((more, *a.shape[1:])))) for a in self._rows())
         self.X[n], self.Y[n], self.noise[n], self.errors[n] = x, y, sigma ** 2, errors
+        if self.directions is not None:
+            self.components[n], self.component_noise[n] = self.directions @ y, self.directions ** 2 @ sigma ** 2
         self.surprise[n] = surprise
         self.clock += 1
         self.low, self.high = np.minimum(self.low, y), np.maximum(self.high, y)
@@ -500,14 +534,18 @@ class StreamGP:
         n = self.n
         rest = np.argsort(self.surprise[:n], kind='stable')[n // 20:]
         keep = np.sort(rest[self.rng.permutation(len(rest))[n // 10 - n // 20:]])
-        for a in (self.X, self.Y, self.noise, self.errors, self.surprise):
+        for a in self._rows():
             a[:len(keep)] = a[keep]
         self.n = len(keep)
         self.nearest.rebuild(self.nearest.M, self.X[:self.n])
 
+    def _rows(self):
+        """The arrays with a row per stored point."""
+        return self.X, self.Y, self.noise, self.errors, self.surprise, self.components, self.component_noise
+
     @property
     def memory_mb(self):
-        arrays = [self.X, self.Y, self.noise, self.errors, self.surprise, self.nearest.X]
+        arrays = [*self._rows(), self.nearest.X]
         arrays += [W for network in self.networks for W in network.W + network.mean + network.move]
         if self.nearest.n_cells:
             arrays += [self.nearest.cells, self.nearest.members]

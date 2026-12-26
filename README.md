@@ -268,9 +268,9 @@ for x, y, sigma in data_stream:
 
 - `batch_update(X, y, sigma)` adds many data points at once.
 - `save` and `StreamGP.load` work as for the tree.
-- `n_outputs=p` gives a learner for `p` outputs, which share the kernels.
+- `n_outputs=p` gives a learner for `p` outputs, which share the kernels. The outputs can be a function on a grid, e.g. a spectrum. If it changes smoothly with the inputs, add a smoother kernel: `kernels=('matern32', 'matern52', 'rbf')`. A peak or an edge that moves along the grid with the inputs is not followed as by `GPTree(output_model='aligned')`. `examples/multioutput_physics_curves.py` compares the two learners (`... cmb_peaks 800 shared,aligned,stream_gp`).
 - `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points: half of them those it predicted most accurately when they arrived, and half at random.
-- `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
+- `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error. There is one network per output, and with more than 8 outputs 8 networks for the leading principal components of the outputs.
 - `kernels=('matern32', 'matern52')` sets the kernels for the target function, and `residual_kernel='matern52'` the kernel for what the neural network leaves over. A kernel is `'matern32'`, `'matern52'`, `'rbf'`, or your own function of the squared distance, which returns the correlation and its derivative:
 
   ```python

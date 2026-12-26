@@ -249,6 +249,18 @@ class TestStreamGP(unittest.TestCase):
             np.testing.assert_array_equal(k.L, L)
         np.testing.assert_allclose(learner.predict(X[-5:])[0], 2.0, atol=1e-9)
 
+    def test_no_kernel_stops_learning(self):
+        """A kernel with length scales that are far too long is still trained."""
+        X = np.random.RandomState(0).rand(700, 3)
+        y = target(X)
+        learner = StreamGP(network=False, random_state=0)
+        learner.batch_update(X[:400], y[:400], 1e-6)
+        poor = learner.kernels[0]
+        poor.L = poor.L / 30
+        before = np.linalg.norm(poor.L)
+        learner.batch_update(X[400:], y[400:], 1e-6)
+        self.assertGreater(np.linalg.norm(poor.L), 1.2 * before)
+
     def test_batches(self):
         """`batch_update` gives the same learner as `predict` and `update` point by point."""
         a, *_ = run(self.X[:300], self.y[:300])
@@ -351,6 +363,20 @@ class TestOutputs(unittest.TestCase):
         self.assertLess(error[:, 2].max(), 1e-6)
         self.assertTrue(np.all(np.mean(error[:, :2] < 2 * sigma[400:, :2], axis=0) > 0.85))
         self.assertEqual(learner.predict(self.X[:5])[0].shape, (5, 3))
+
+    def test_many_outputs(self):
+        """With more than 8 outputs the networks learn components of the outputs."""
+        grid = np.linspace(0, 1, 20)
+        Y = np.sin(4 * self.X[:, :1] + 3 * grid) + self.X[:, 1:2] * self.X[:, 2:] * grid
+        learner, mean, sigma = run(self.X, Y, n_outputs=20, max_memory_mb=1.5)
+        self.assertEqual(len(learner.networks), 8)
+        self.assertLess(learner.n, 700)
+        n, D = learner.n, learner.directions
+        np.testing.assert_allclose(D @ D.T, np.eye(8), atol=1e-10)
+        np.testing.assert_allclose(learner.components[:n], learner.Y[:n] @ D.T, atol=1e-10)
+        error = np.abs(mean - Y)[400:]
+        self.assertLess(error.max(), 0.05)
+        self.assertGreater(np.mean(error < 2 * sigma[400:]), 0.85)
 
 
 if __name__ == '__main__':

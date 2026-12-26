@@ -771,11 +771,13 @@ measurements are in `docs/benchmarks.md`, section 12.
   the true value. Its gradient by `L`, the noise term and the noise scale is
   averaged over 8 points and followed by an Adam-like step. The matrix is
   updated as `L <- L (1 + S)`, so that a step does not depend on the units or
-  on a rotation of the inputs. Of the two kernels for the target function,
-  the one that describes a point and its neighbours better gets most of that
-  point's gradient, which lets the two specialise. The third kernel always
-  gets the full gradient: the network has been trained on the neighbours, so
-  this kernel looks better on them than it is on new points.
+  on a rotation of the inputs. Of the kernels for the target function, the
+  one that describes a point and its neighbours better gets most of that
+  point's gradient, which lets them specialise. Each gets at least 5% of it:
+  a kernel that got nothing would stop learning, and could not come back. The
+  last kernel always gets the full gradient: the network has been trained on
+  the neighbours, so this kernel looks better on them than it is on new
+  points.
 * **The first points.** Up to 1000 points the kernels also train on stored
   points, each predicted without itself: three per new point up to 200
   points, then one. At 15, 40, 100 and 190 points a few overall length scales
@@ -807,7 +809,30 @@ measurements are in `docs/benchmarks.md`, section 12.
   values seen so far, extended by its width on either side.
 * **Several outputs** share the kernels, so one matrix factorisation per
   kernel serves all outputs. Each output has its own amplitude, mixing
-  weights, network and scaling of sigma.
+  weights and scaling of sigma, and up to 8 outputs have a network each.
+* **Curves as outputs.** The outputs can be a function on a grid, as in the
+  section on curves above (`docs/benchmarks.md`, section 12.8).
+  * The time of an update grows slowly with the number of grid points, since
+    the kernels are shared.
+  * A curve from a smooth model is described best by the squared exponential
+    kernel, with shorter length scales than a Matern kernel takes. With
+    `kernels=('matern32', 'matern52', 'rbf')` the error on thirteen families
+    of curves was 1.9 times lower in the geometric mean than with the two
+    default kernels. The mixing weights of each grid point choose between the
+    kernels, so the Matern kernels still serve the part of a curve with a
+    sharp feature.
+  * With more than 8 outputs, 8 networks learn the components of the curves
+    along their leading principal directions, and the last kernel models
+    what the networks leave of the whole curve. The directions are computed
+    from up to 1024 stored curves, at the times at which the networks rescale
+    their targets. Each new direction is turned to stay as close as possible
+    to the one it replaces, so that a network keeps what it has learned. With
+    10 and 20 inputs the networks lowered the error 11 to 25 times; with 3 or
+    4 inputs they make no difference.
+  * A feature that moves along the grid with the inputs is not followed.
+    Where a narrow peak or a sharp edge moves across much of the grid, the
+    tree with `output_model='aligned'` is more accurate (see "Tried and
+    dropped").
 * **The memory limit.** When the learner's arrays reach the limit, a tenth of
   the points are dropped. Half of these are the points that were predicted
   most accurately when they arrived, which carry the least information. The
@@ -821,7 +846,8 @@ measurements are in `docs/benchmarks.md`, section 12.
 * **Limitations.** A prediction takes about five times as long as with the
   default tree. Predictions can change abruptly, by a small amount, where the
   set of neighbours changes. With 20 or more inputs a tree with the `'net'`
-  global model is more accurate on most of our test functions.
+  global model is more accurate on most of our test functions. Curves are not
+  aligned.
 * **Alternatives** to the parts described here are compared in
   `docs/benchmarks.md`, section 12.7.
 
@@ -1053,6 +1079,18 @@ measurements are in `docs/benchmarks.md`, section 12.
   tree has the error of `'shared'` with Matérn 5/2 leaves on `z_lineshape`
   and half of it on `zprime_spectrum`, at 100 times the time
   (`docs/benchmarks.md`, section 10.7).
+
+* **Alignment of curves in StreamGP**, as in the leaves of `'aligned'`. A
+  warp has to be fitted to a neighbourhood: one warp for all points changed
+  nothing, since where a feature lies and how fast it moves depend on the
+  inputs. With a warp fitted to the 64 neighbours of every 16th point or so,
+  by the fit and the acceptance rule of the leaves, and used by the queries
+  nearest to that point, the error on `kinematic_edge` with 128 grid points
+  was 30 times lower, which is the error of the tree. On `zprime_spectrum`
+  it was 1.4 times lower and still 2.3 times that of the tree, whose leaves
+  fit their warps again as they fill. An update took at least as long as
+  with the tree. The warps would add what the leaves already provide, at the
+  same cost.
 
 ## Known limitations
 
