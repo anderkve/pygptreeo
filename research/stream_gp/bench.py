@@ -76,6 +76,10 @@ def suite(name):
     if name == 'long':         # 100 000 points
         return [(t, s, 100000, 0.0, 11) for t in ('eft_signal_strength', 'dilepton_spectrum', 'active_peaks:10', 'ackley:6')
                 for s in ('uniform', 'walker', 'de')]
+    if name == 'long_many':    # 100 000 points with 20 inputs
+        return [('step_ridge:20', s, 100000, 0.0, 11) for s in ('uniform', 'de')]
+    if name == 'long_nested':  # a nested sampling that converges to a point
+        return [('eft_signal_strength', 'nested', 100000, 0.0, 11)]
     raise ValueError(f"unknown suite '{name}'")
 
 

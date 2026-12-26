@@ -1,9 +1,10 @@
 """Emulator use: a point is evaluated, and given to the learner, only if the predicted sigma is above a tolerance.
 
-    python emulate.py SUITE METHOD[,METHOD...] [--tolerance 0.01] [--jobs 4]
+    python emulate.py SUITE METHOD[,METHOD...] [--tolerance 0.01] [--relative] [--audit 0.02] [--jobs 4]
 
-The tolerance is a fraction of the range of the target along the stream. Prints, as means over the runs, the
-share of the points that were not evaluated, and of these the shares with an error above 2 and 5 tolerances.
+The tolerance is a fraction of the range of the target along the stream, or with ``--relative`` of the value
+at each point. Prints, as means over the runs, the share of the points that were not evaluated, and of these
+the shares with an error above 2 and 5 tolerances.
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
@@ -13,25 +14,28 @@ import bench          # first: it limits numpy to one thread per process
 import numpy as np
 
 
-def emulate(run, method, tolerance, audit=0.0):
-    """For every point of the stream whether it was left unevaluated, and the error of its prediction in tolerances."""
+def emulate(run, method, tolerance, audit=0.0, relative=False):
+    """For every point of the stream whether it was left unevaluated, and the error of its prediction in
+    tolerances. The tolerance is a share of the range of the target, or with ``relative`` of the value at
+    the point: of the predicted value where the learner decides, and of the true value for the error."""
     X, y, y_obs, sigma, _, _ = bench.make_data(*run)
-    limit = tolerance * np.ptp(y)
+    scale = np.ptp(y)
     np.random.seed(run[4])
     learner = bench.make(method, X.shape[1], run[4])
     rng = np.random.RandomState(run[4])
     emulated, error = np.zeros(len(y), bool), np.zeros(len(y))
     for i in range(len(y)):
         mean, sd = learner.predict(X[i])
-        error[i] = abs(mean - y[i]) / limit
+        limit = tolerance * (abs(mean) if relative else scale)
+        error[i] = abs(mean - y[i]) / (tolerance * abs(y[i]) if relative else limit)
         emulated[i] = i >= 50 and sd <= limit and rng.rand() >= audit
         if not emulated[i]:
             learner.update(X[i], y_obs[i], sigma[i])
     return emulated, error
 
 
-def path_of(run, method, tolerance, audit):
-    return bench.path_of(run, f'{method}_emulate_{tolerance:g}_{audit:g}')
+def path_of(run, method, tolerance, audit, relative=False):
+    return bench.path_of(run, f"{method}_emulate_{'rel_' if relative else ''}{tolerance:g}_{audit:g}")
 
 
 def one(a):
@@ -57,12 +61,13 @@ def main():
     ap.add_argument('suites'); ap.add_argument('methods')
     ap.add_argument('--tolerance', type=float, default=0.01); ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--audit', type=float, default=0.0, help='share of the points below the tolerance that are evaluated all the same')
+    ap.add_argument('--relative', action='store_true', help='the tolerance is a fraction of the value at each point')
     a = ap.parse_args()
     runs = [r for s in a.suites.split(',') for r in bench.suite(s)]
     methods = a.methods.split(',')
     with ProcessPoolExecutor(a.jobs) as pool:
-        results = list(pool.map(one, [(r, m, a.tolerance, a.audit) for m in methods for r in runs]))
-    print(f'{len(runs)} runs, tolerance {a.tolerance:g} of the range, after the first quarter of each stream')
+        results = list(pool.map(one, [(r, m, a.tolerance, a.audit, a.relative) for m in methods for r in runs]))
+    print(f"{len(runs)} runs, tolerance {a.tolerance:g} of the {'value' if a.relative else 'range'}, after the first quarter of each stream")
     print('| | not evaluated | of these beyond 2 tolerances | beyond 5 | worst run, beyond 2 | rms error / tolerance |')
     print('|---|---:|---:|---:|---:|---:|')
     for k, m in enumerate(methods):

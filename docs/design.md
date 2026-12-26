@@ -744,6 +744,8 @@ curves, and `benchmarks.md`, section 10, what was measured on them.
 keeps the points and no fitted GP. The measurements are in
 `docs/benchmarks.md`, section 12.
 
+![What StreamGP does with each point of the stream](figures/stream_gp_algorithm.png)
+
 * **Why.** A leaf of the tree fits its kernel to its own `Nbar` points and
   stores the factorisation of its GP. So a kernel is learned from few points,
   and a change of a kernel or of the global model means fitting leaves again.

@@ -4,7 +4,7 @@ The scripts behind section 12 of [`docs/benchmarks.md`](../../docs/benchmarks.md
 
     python bench.py SUITE METHOD[,METHOD...]       # runs, stored in results/runs/
     python report.py SUITE --methods tree,stream   # tables of the stored runs
-    python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 12.3
+    python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 12.3 (--relative: tolerance relative to the value)
     python figures.py                              # the figures of docs/figures/
 
 * `bench.py` streams the points of a target into a learner, which predicts each
@@ -15,8 +15,8 @@ The scripts behind section 12 of [`docs/benchmarks.md`](../../docs/benchmarks.md
   `stream` (`StreamGP()`), `stream_no_network`, `stream_real_noise`, and
   configurations of the tree: `tree`, `neighbours`, `oblique`,
   `oblique_neighbours`, `hybrid`, `hybrid_neighbours` and `hybrid_at_once`.
-  `test_many` has three more held-out targets with 20 and 40 inputs, `long`
-  has 12 streams of 100 000 points, and
+  `test_many` has three more held-out targets with 20 and 40 inputs, `long`,
+  `long_many` and `long_nested` have streams of 100 000 points, and
   `time` and `time_dim` are the runs for the time per point (`--jobs 1`).
 * `figures.py` draws the figures from `figure_data.npz`, which
   `python figures.py collect` condenses from the stored runs.

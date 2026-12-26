@@ -1,11 +1,12 @@
-"""The figures of docs/figures/ that compare StreamGP with the tree.
+"""The figures of docs/figures/: StreamGP against the tree, and a chart of the method.
 
     python figures.py collect     # condenses the stored runs to figure_data.npz
     python figures.py             # draws the figures from that file
 
 ``collect`` needs the runs of bench.py for the methods tree, hybrid_at_once and stream on the suites test,
 fresh, test_dim, scan_test and scan_fresh, for tree and stream on the suite long, those of emulate.py on
-scan_test and scan_fresh with ``--audit 0.02``, and the timing runs, made one at a time on an idle machine:
+scan_test and scan_fresh with ``--audit 0.02`` and on long with ``--audit 0.02 --relative``, and the timing
+runs, made one at a time on an idle machine:
 
     python bench.py time tree,stream --jobs 1
     python bench.py time_dim tree,hybrid_neighbours,stream --jobs 1
@@ -26,6 +27,8 @@ METHODS = {'stream': 'StreamGP', 'tree': 'GPTree, default', 'hybrid_at_once': 'G
 COLOUR = {'stream': '#257de0', 'tree': '#f47230', 'hybrid_at_once': '#00b894'}
 INK, MUTED, GRID = '#191919', '#666666', '#e6e6e6'
 WINDOWS = 30
+BATCH = 1000                 # the long streams are summarised in batches of this many points
+LIMITS = (0.01, 0.001)       # relative errors that a prediction is counted as below
 
 
 def edges(N, first=20):
@@ -42,6 +45,14 @@ def curves(run, method):
     E = edges(len(e))
     return np.array([[np.sqrt(np.mean(e[a:b] ** 2)) / p, np.mean(np.abs(e[a:b]) <= 0.01 * p), np.mean(np.abs(z[a:b]) <= 1),
                       np.mean(np.abs(z[a:b]) <= 2), np.mean(crps[a:b]) / p] for a, b in zip(E[:-1], E[1:])], np.float32)
+
+
+def batches(run, method):
+    """Per batch of the stream: the shares of the predictions with a relative error below each of LIMITS."""
+    f = np.load(bench.path_of(run, method))
+    with np.errstate(divide='ignore'):
+        relative = (np.abs(f['mu'] - f['y']) / np.abs(f['y'])).reshape(-1, BATCH)
+    return np.array([(relative < limit).mean(1) for limit in LIMITS], np.float32).T
 
 
 def collect():
@@ -61,7 +72,10 @@ def collect():
                 [[skipped[a:b].mean(), (skipped[a:b] & (error[a:b] > 2)).sum(), skipped[a:b].sum()] for a, b in zip(E[:-1], E[1:])], np.float32)
     for r in bench.suite('long'):
         for m in ('stream', 'tree'):
-            data['|'.join(('long', r[0], r[1], m))] = curves(r, m)
+            data['|'.join(('long', r[0], r[1], m))] = batches(r, m)
+            f = np.load(emulate.path_of(r, m, 0.01, 0.02, relative=True))
+            skipped, wrong = f['emulated'].reshape(-1, BATCH), (f['emulated'] & (f['error'] > 2)).reshape(-1, BATCH)
+            data['|'.join(('long_emulate', r[0], r[1], m))] = np.array([skipped.mean(1), wrong.sum(1), skipped.sum(1)], np.float32).T
     for r in bench.suite('time'):
         for m in ('stream', 'tree'):
             f = np.load(bench.path_of(r, m))
@@ -258,24 +272,54 @@ def time(D, plt):
     save(fig, 'stream_gp_time.png')
 
 
-def long_streams(D, plt):
-    targets = ('eft_signal_strength', 'dilepton_spectrum', 'active_peaks:10', 'ackley:6')
-    fig, axes = plt.subplots(3, 4, figsize=(12.5, 8.4), sharex=True)
+LONG_TARGETS = ('eft_signal_strength', 'dilepton_spectrum', 'active_peaks:10', 'ackley:6')
+
+
+def long_streams(D, plt, column):
+    limit = f'{100 * LIMITS[column]:g}%'
+    fig, axes = plt.subplots(3, 4, figsize=(12.5, 7.8), sharex=True, sharey=True)
+    x = BATCH * np.arange(1, 101)
     for i, stream in enumerate(('uniform', 'walker', 'de')):
-        for j, target in enumerate(targets):
+        for j, target in enumerate(LONG_TARGETS):
             ax = axes[i, j]
             for m in ('tree', 'stream'):
-                ax.plot(centres(100000), 100 * D['|'.join(('long', target, stream, m))][:, 0], color=COLOUR[m])
+                ax.plot(x, 100 * D['|'.join(('long', target, stream, m))][:, column], color=COLOUR[m], lw=1.6)
             ax.set_title(name(target, stream))
-            points_axis(ax, (100, 1000, 10000, 100000), label=i == 2)
-            log_axis(ax, 'y')
+            ax.set_ylim(-3, 103)
+            points_axis(ax, (1000, 10000, 100000), label=i == 2)
             if j == 0:
-                ax.set_ylabel('error, % of the range')
+                ax.set_ylabel('% of the predictions')
     legend(fig, ('stream', 'tree'))
-    caption(fig, 'Streams of 100 000 points: RMS error of the predictions for new points, made before each is learned, along the stream.\n'
-                 'A differential evolution that has converged starts again from a new random population, which gives the jumps.')
-    fig.tight_layout(rect=(0, 0.045, 1, 0.955), h_pad=1.6)
-    save(fig, 'stream_gp_long.png')
+    caption(fig, f'Streams of 100 000 points: the share of the predictions with a relative error below {limit}, in batches of 1000 points. '
+                 'A point is predicted before it is learned.\n'
+                 'A differential evolution that has converged starts again from a new random population, which gives the drops.')
+    fig.tight_layout(rect=(0, 0.05, 1, 0.95), h_pad=1.6)
+    save(fig, f"stream_gp_long_{limit.replace('.', '').replace('%', 'pct')}.png")
+
+
+def long_emulator(D, plt):
+    fig, axes = plt.subplots(1, 4, figsize=(12.5, 3.7))
+    keys = sorted({k.rsplit('|', 1)[0] for k in D if k.startswith('long_emulate|')})
+    x = BATCH * np.arange(1, 101)
+    for m in ('tree', 'stream'):
+        A = np.array([D[f'{k}|{m}'] for k in keys])
+        axes[0].plot(x, 100 * A[:, :, 0].mean(0), color=COLOUR[m], lw=1.6)
+        axes[1].plot(x, 100 * A[:, :, 1].sum(0) / np.maximum(A[:, :, 2].sum(0), 1), color=COLOUR[m], lw=1.6)
+        for ax, target, stream in ((axes[2], 'dilepton_spectrum', 'de'), (axes[3], 'ackley:6', 'de')):
+            ax.plot(x, 100 * D['|'.join(('long_emulate', target, stream, m))][:, 0], color=COLOUR[m], lw=1.6)
+            ax.set_title(name(target, stream))
+    axes[0].set_title(f'All {len(keys)} streams\nevaluations skipped')
+    axes[1].set_title(f'All {len(keys)} streams, skipped points\nwith a relative error above 2%')
+    for ax in axes:
+        points_axis(ax, (1000, 10000, 100000))
+    for ax in (axes[0], axes[2], axes[3]):
+        ax.set_ylim(-3, 103); ax.set_ylabel('evaluations skipped, % of the points')
+    axes[1].set_ylim(0, None); axes[1].set_ylabel('% of the skipped points')
+    legend(fig, ('stream', 'tree'), y=1.0)
+    caption(fig, 'Use as an emulator over 100 000 points, in batches of 1000: a point is evaluated only if the predicted sigma is above 1% '
+                 'of the predicted value. Of the other points 2% are evaluated as a check.')
+    fig.tight_layout(rect=(0, 0.06, 1, 0.92))
+    save(fig, 'stream_gp_long_emulator.png')
 
 
 def overview(D, plt):
@@ -329,6 +373,61 @@ def overview(D, plt):
     save(fig, 'stream_gp_overview.png')
 
 
+def algorithm(plt):
+    """A chart of what StreamGP does with one point of the stream."""
+    from matplotlib.patches import FancyBboxPatch
+    W, H = 141, 59
+    fig = plt.figure(figsize=(12.5, 12.5 * H / W))
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.set_xlim(0, W); ax.set_ylim(0, H); ax.axis('off')
+    plain, learned, edge, blue = '#f3f3f3', '#dcebfd', '#bdbdbd', COLOUR['stream']
+
+    def box(x0, x1, y0, y1, title, text='', fill=plain):
+        ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle='round,pad=0,rounding_size=1.2', fc=fill, ec=edge, lw=0.8))
+        ax.text((x0 + x1) / 2, y1 - 1.8, title, ha='center', va='top', fontweight='bold', fontsize=9.5)
+        ax.text((x0 + x1) / 2, y1 - 5.4, text, ha='center', va='top', fontsize=8.5, linespacing=1.4)
+
+    def arrow(start, end, colour=MUTED):
+        ax.annotate('', end, start, arrowprops=dict(arrowstyle='-|>', color=colour, lw=1.3, shrinkA=0, shrinkB=0, mutation_scale=11))
+
+    def line(*points):
+        ax.plot(*zip(*points), color=blue, lw=1.3, solid_capstyle='butt', solid_joinstyle='miter')
+
+    def note(x, y, text, **kw):
+        ax.text(x, y, text, fontsize=8.5, color=MUTED, linespacing=1.4, va='center', **kw)
+
+    ax.text(2, 56.3, 'StreamGP: what happens with each point of the stream', fontsize=11, fontweight='bold', va='center')
+    ax.text(2, 52, '1  Predict at the point x', fontsize=9.5, fontweight='bold', va='center')
+    box(2, 20, 32, 46, 'Memory', 'every point so far:\ninputs, value, noise')
+    box(25, 43, 32, 46, 'Neighbours', 'the 64 stored points\nnearest to x')
+    box(48, 88, 24, 50, 'Three small GPs on the neighbours', fill='white')
+    for k, text in enumerate(('Matern 3/2 kernel on the values', 'Matern 5/2 kernel on the values', 'Matern 5/2 kernel on the values minus the network')):
+        y = 39.6 - 6.6 * k
+        ax.add_patch(FancyBboxPatch((50, y), 36, 5.2, boxstyle='round,pad=0,rounding_size=0.8', fc=learned, ec=edge, lw=0.8))
+        ax.text(68, y + 2.6, text, ha='center', va='center', fontsize=8.5)
+    box(93, 109, 32, 46, 'Mixture', 'each GP weighted\nby how well it fits\nthe neighbours')
+    box(114, 128, 32, 46, 'Sigma', 'scaled to the\nlast errors', fill=learned)
+    for x0, x1 in ((20, 25), (43, 48), (88, 93), (109, 114), (128, 131)):
+        arrow((x0, 39), (x1, 39))
+    ax.text(131.6, 39, 'mean,\nsigma', fontsize=9.5, fontweight='bold', va='center', linespacing=1.3)
+    box(48, 88, 10, 18.5, 'Network', '3 layers of 48 units: the large-scale shape', fill=learned)
+    arrow((68, 18.5), (68, 24))
+
+    box(2, 38, 3, 19, '2  Learn, when the true value y arrives',
+        'The prediction was made before y was known.\nIts error trains what all points share (blue).\nThe point goes into the memory.')
+    arrow((11, 19), (11, 32), blue)
+    note(12.5, 25.5, 'the point is stored')
+    arrow((38, 15), (48, 15), blue)
+    note(43, 11.4, 'one step\nper 6 points', ha='center')
+    line((38, 6), (121, 6))
+    line((91, 6), (91, 28))
+    arrow((91, 28), (88, 28), blue)
+    note(92.5, 15.5, 'the kernels: one step per\n8 points, along the gradient\nof the log density that the\nprediction gave y')
+    arrow((121, 6), (121, 32), blue)
+    note(122.5, 15.5, 'the scale\nof sigma')
+    save(fig, 'stream_gp_algorithm.png')
+
+
 def main():
     if sys.argv[1:] == ['collect']:
         return collect()
@@ -336,9 +435,12 @@ def main():
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     style(plt)
+    algorithm(plt)
     D = np.load(DATA)
-    for draw in (overview, learning_curves, long_streams, metrics, emulator, time):
+    for draw in (overview, learning_curves, metrics, emulator, time, long_emulator):
         draw(D, plt)
+    for column in range(len(LIMITS)):
+        long_streams(D, plt, column)
 
 
 if __name__ == '__main__':
