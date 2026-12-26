@@ -3199,7 +3199,7 @@ and the time per point for an update and a prediction:
 
 The times are for four runs at a time on four cores. The outputs of one
 `StreamGP` share the kernels. This is as accurate here as a learner per
-output, at less than half its time. Up to 8 outputs have a network each;
+output, at less than half its time. Up to 32 outputs have a network each;
 with more outputs, 8 networks learn components of the outputs (section 12.8).
 
 ### 12.6 Cost, memory and the memory limit
@@ -3331,11 +3331,11 @@ Alternatives:
   below 0.1% by less than 2 points, except on `ackley` under differential
   evolution (28% with 0.01, 19% with 0.03 and 18% with 0.1).
 * **Kernels.** A fourth kernel takes 15% more time per point. Without the
-  least share of a point, a squared exponential kernel gets the length scales
-  of a Matern kernel at 200 points, which are too long for it, is hardly
-  used from then on, and is no longer trained. With the least share it
-  lowers the error by 4 to 6% on the first two sets
-  (`kernels=('matern32', 'matern52', 'rbf')`). Two kernels of
+  least share, a squared exponential kernel is given the length scales of a
+  Matern kernel at 200 points. These are too long for it, so it is hardly
+  used and no longer trained. With the least share it lowers the error by 4
+  to 6% on the first two sets (`kernels=('matern32', 'matern52', 'rbf')`).
+  Two kernels of
   the same kind with no other difference are copies of each other. If the
   second kernel is chosen afterwards for each run, as the best of Matern 5/2,
   squared exponential and rational quadratic, the error is 0.97, 0.93 and
@@ -3394,8 +3394,8 @@ Matern 5/2 leaves (section 10.8):
   times on four families. It is the same on `matter_power`,
   `zprime_spectrum`, `form_factor` and `peak_counts_mc`.
 * **Against `'aligned'` the error is the same in the geometric mean** (1.01),
-  and it differs by family. It is 1.9 to 5 times lower on six smooth
-  families, and 1.1 to 1.3 times lower on two more. It is 3 times higher on
+  and it differs by family. It is 1.9 to 5 times lower on six families, and
+  1.1 to 1.3 times lower on two more. It is 3 times higher on
   `zprime_spectrum`, 1.8 times on `kinematic_edge` and 32 times with 128
   grid points: a narrow peak or a sharp edge that moves across the grid
   needs an alignment, which `StreamGP` does not have (`docs/design.md`,
@@ -3404,9 +3404,9 @@ Matern 5/2 leaves (section 10.8):
 * **Against `'shared'`** the error is 1.65 times lower in the geometric mean,
   and lower on nine families. With the tree's default Matern 3/2 leaves the
   factors are 4.9 for `'shared'` and 2.8 for `'aligned'`.
-* **Networks make no difference with three or four inputs** (1.04 in the
-  geometric mean), except on the noisy family, where the error is 0.73 of
-  that without.
+* **Networks make no difference with three or four inputs**: 1.04 in the
+  geometric mean, and 0.73 to 1.46 by family, where both ends come from a
+  single seed.
 * **Coverage** of the exact curves is 0.69 to 0.80, against 0.64 to 0.67 for
   the tree, and 0.95 for the noisy ones.
 * **Time**, with one run at a time: an update takes 1.7 to 3.5 ms and a
@@ -3430,6 +3430,9 @@ depends on the coefficients. NRMSE of the last 1500 predictions:
 
 * **With 10 and 20 inputs the networks lower the error 11 to 25 times.**
   There are 8 of them, for the leading principal components of the curves.
+* **The components are for curves.** With 12 unrelated functions of 10
+  inputs as the outputs, 8 networks for components had 10 times the error of
+  a network per output, which up to 32 outputs get.
 * **The additive GP of the tree is exact for a quadratic** (section 10.7),
   and 40 to 200 times more accurate than `StreamGP` with networks on
   `eft_10d` and `eft_20d`. Where the distribution is not a polynomial,
@@ -3439,10 +3442,62 @@ depends on the coefficients. NRMSE of the last 1500 predictions:
   prediction 1.0 ms, and 3.7 ms and 2.1 ms with networks. The tree takes 5.9
   ms and 0.2 ms, 56 ms and 1.6 ms with the additive GP, and 14 ms and 2.4 ms
   with `'net'`.
-* **The components the networks learn** are those of the curves so far. On a
-  stream whose region moves through the input space, the error of
-  `zprime_spectrum_6d` was 20% lower with components that are updated than
-  with those of the first 30 curves, and the same on two other families.
+* **The components are computed again as the curves come in.** On a stream
+  whose region moves through the input space, the error of
+  `zprime_spectrum_6d` was 20% lower than with the components of the first 30
+  curves, and the same on two other families.
 * **Without the least share of a point** in the training (section 12.7), the
-  error with the three kernels is 1.35 times as high in the geometric mean
-  over the twelve families of section 10.1.
+  error with the three kernels is 1.15 times as high in the geometric mean
+  over the twelve families of section 10.1: 2.6 times on `ringdown`, 1.5 on
+  `oscillation_probability` and `jet_spectrum`, and 0.9 to 1.2 on the others.
+
+**The grid coordinate as an input.** The streams of the first table with a
+single-output `StreamGP()` that has the parameters and the grid coordinate as
+its inputs, and gets each grid point of a curve as a data point (`grid` and
+`grid_together` in `curves.py`). The points of the first ten curves are added
+in random order. From then on a curve is predicted, and its points are added
+one by one or with `batch_update(..., together=True)`:
+
+| family | the curve as outputs | grid as an input, points one by one | added together | tree, `'aligned'` |
+|---|---:|---:|---:|---:|
+| `matter_power` | 4.6e-6 | **2.8e-6** | 3.9e-6 | 1.4e-5 |
+| `eft_distribution` | 2.6e-6 | **5.9e-7** | 6.3e-7 | 2.8e-6 |
+| `jet_spectrum` | 4.6e-5 | 7.6e-5 | 1.8e-5 | **1.3e-5** |
+| `dust_sed` | 1.2e-6 | **3.7e-7** | 4.8e-7 | 3.0e-6 |
+| `z_lineshape` | 4.5e-6 | **5.0e-8** | 8.8e-8 | 2.1e-5 |
+| `zprime_spectrum` | 6.7e-3 | 7.6e-3 | **7.0e-4** | 2.2e-3 |
+| `kinematic_edge` | 1.5e-3 | 1.2e-4 | **9.2e-5** | 8.2e-4 |
+| `kinematic_edge`, 128 points | 1.6e-3 | 3.2e-4 | 2.7e-4 | **4.8e-5** |
+| `oscillation_probability` | **1.0e-4** | 7.1e-4 | 1.5e-3 | 5.2e-4 |
+| `cmb_peaks` | **1.2e-5** | 3.0e-5 | 7.0e-5 | 2.3e-5 |
+| `form_factor` | **3.5e-3** | 5.1e-3 | 5.3e-3 | 4.4e-3 |
+| `ringdown` | **1.1e-4** | 1.6e-2 | 1.2e-2 | 3.7e-4 |
+| `peak_counts_mc` | 8.0e-3 | 2.0e-3 | **1.9e-3** | 3.7e-3 |
+
+* **Added together, the error is lower than with the curve as outputs on
+  nine families**: 51 times on `z_lineshape`, 16 and 6 times on
+  `kinematic_edge`, 10 times on `zprime_spectrum` and 1.2 to 4.2 times on
+  five others. It is higher where the curve oscillates along the grid: 6
+  times on `cmb_peaks`, 15 on `oscillation_probability` and 110 on
+  `ringdown`.
+* **Against `'aligned'`** it is 3.2 times lower on `zprime_spectrum` and 5.6
+  times higher on `kinematic_edge` with 128 points. There it is 9e-5 on two
+  seeds and 2.4e-3 on the third, where one curve is off by 3.6% of the
+  range, with a sigma of that size.
+* **One by one**, the error on `zprime_spectrum` is no lower than with the
+  curve as outputs, and coverage is 0.46 to 0.66 on eight of the twelve
+  exact families. Added together it is 0.72 to 0.79.
+* **Without the ten mixed curves at the start**, the error stays at half the
+  range of the family or more (`z_lineshape` and `zprime_spectrum`).
+* **With 10 inputs** (`eft_width_10d`, 3000 curves, two seeds) the error is
+  4.5e-4 added together and 5.1e-3 one by one, against 2.8e-4 for the curve
+  as outputs with networks.
+* **Time**, with one run at a time over 200 curves: a curve of 64 grid
+  points takes 40 ms to predict and 85 ms to add, and one of 128 points 87 ms
+  and 170 ms. With the curve as outputs these are 0.8 to 1.5 ms and 1.7 to
+  3.5 ms.
+* **Parts of 128.** With 2000 points added together as one part, the kernels
+  take 250 steps on predictions made before the batch, and the error on new
+  points was 8e-4 against 8e-7 with the points added one by one. In parts of
+  128 it is 8e-7.
+

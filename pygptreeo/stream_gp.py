@@ -47,7 +47,9 @@ GRID_AT = (15, 40, 100, 190)     # numbers of points at which the grid below is 
 GRID_SCALES = (0.25, 0.5, 1.0, 2.0, 4.0)     # factors on the matrix L of a kernel
 GRID_NOISES = (1e-6, 1e-3, 0.03, 0.3)        # noise terms of a kernel
 NETWORK_EVERY = 6                # points per training step of the network
-MOST_NETWORKS = 8                # with more outputs, the networks learn this many components of the outputs
+MOST_NETWORKS = 32               # up to this many outputs have a network each
+COMPONENTS = 8                   # with more outputs, the networks learn this many components of the outputs
+TOGETHER = 128                   # points that arrive together are added in parts of at most this many
 RECENT, RECENT_LEAST = 200, 20   # sigma is scaled to the last RECENT errors, once there are RECENT_LEAST
 FAR_WINDOW, FAR_LEAST = 200, 20  # the same for the growth of sigma outside the neighbours
 
@@ -203,10 +205,10 @@ class StreamGP:
             n_outputs (int): Number of outputs. They share the kernels.
             n_neighbours (int): Number of stored points used for a prediction.
             network (bool): Whether a small neural network learns the
-                large-scale shape of each output. With more than 8 outputs,
-                8 networks learn the leading principal components of the
-                outputs. Without networks an update and a prediction take
-                about half the time.
+                large-scale shape of each output. With more than 32 outputs,
+                as for a curve, 8 networks learn the leading principal
+                components of the outputs. Without networks an update and a
+                prediction take about half the time.
             kernels (sequence): The kernels for the target function. Each is
                 'matern32', 'matern52', 'rbf', or a function ``f(r2)`` that
                 returns the correlation at the squared distance ``r2`` (an
@@ -249,10 +251,11 @@ class StreamGP:
         self.on_residual = np.array([k.on_residual for k in self.kernels])
         # One network per output. With many outputs the networks learn the components of the
         # outputs along `directions`, and `components` holds those of the stored points
-        r = min(p, MOST_NETWORKS) * self.use_network
+        r = (p if p <= MOST_NETWORKS else COMPONENTS) * self.use_network
         self.networks = [StreamNetwork(d, self.rng) for _ in range(r)]
         self.directions = None
-        self.components, self.component_noise = np.empty((2, 64, r * (p > MOST_NETWORKS)))
+        self.components = np.empty((64, r * (p > MOST_NETWORKS)))
+        self.component_noise = np.empty_like(self.components)
         K = len(self.kernels)
         self.share = np.ones(K) / K                 # how much each kernel has been used lately
         self.X, self.Y, self.noise = np.empty((64, d)), np.empty((64, p)), np.empty((64, p))
@@ -380,13 +383,9 @@ class StreamGP:
             self._search_grid()
         if self.clock == WARM_UP:
             self._share_metric()
-        targets, noise = self.Y, self.noise
-        if self.networks and p > MOST_NETWORKS:
-            if self.n >= self.networks[0].next_scaling:
-                self._set_directions()
-            if self.directions is None:
-                return
-            targets, noise = self.components, self.component_noise
+        if self.networks and p > MOST_NETWORKS and self.n >= self.networks[0].next_scaling:
+            self._set_directions()
+        targets, noise = (self.Y, self.noise) if self.directions is None else (self.components, self.component_noise)
         for j, network in enumerate(self.networks):
             network.observe(self.X[:self.n], targets[:self.n, j], noise[:self.n, j], NETWORK_EVERY)
 
@@ -401,19 +400,22 @@ class StreamGP:
             together (bool): Whether the points arrive together, e.g. from
                 evaluations in parallel. Each point is then predicted from
                 the points stored before this call, and the kernels and
-                sigma learn from these predictions. The predictions take
-                about 0.1 MB per point while the points are added.
+                sigma learn from these predictions. More than 128 points
+                are added in parts of 128.
         """
         X = np.atleast_2d(np.asarray(X, float))
         N = len(X)
         y = np.asarray(y, float).reshape(N, -1)
         sigma = np.asarray(sigma, float)
         sigma = np.broadcast_to(sigma[:, None] if sigma.ndim == 1 else sigma, y.shape)
-        predictions = [self._predict(x) for x in X] if together and self.n >= 3 else []
-        for i in range(N):
-            if predictions:
-                self.last = self.clock, X[i], predictions[i]
-            self.update(X[i], y[i], sigma[i])
+        size = TOGETHER if together else 1
+        for start in range(0, N, size):
+            part = range(start, min(start + size, N))
+            predictions = [self._predict(X[i]) for i in part] if together and self.n >= 3 else []
+            for k, i in enumerate(part):
+                if predictions:
+                    self.last = self.clock, X[i], predictions[k]
+                self.update(X[i], y[i], sigma[i])
 
     def _calibrate(self, f, squared_error):
         """Scales sigma, and its growth outside the neighbours, to the last errors."""

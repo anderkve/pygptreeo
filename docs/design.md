@@ -809,26 +809,25 @@ measurements are in `docs/benchmarks.md`, section 12.
   values seen so far, extended by its width on either side.
 * **Several outputs** share the kernels, so one matrix factorisation per
   kernel serves all outputs. Each output has its own amplitude, mixing
-  weights and scaling of sigma, and up to 8 outputs have a network each.
+  weights and scaling of sigma, and up to 32 outputs have a network each.
 * **Curves as outputs.** The outputs can be a function on a grid, as in the
   section on curves above (`docs/benchmarks.md`, section 12.8).
   * The time of an update grows slowly with the number of grid points, since
     the kernels are shared.
-  * A curve from a smooth model is described best by the squared exponential
-    kernel, with shorter length scales than a Matern kernel takes. With
-    `kernels=('matern32', 'matern52', 'rbf')` the error on thirteen families
-    of curves was 1.9 times lower in the geometric mean than with the two
-    default kernels. The mixing weights of each grid point choose between the
-    kernels, so the Matern kernels still serve the part of a curve with a
-    sharp feature.
-  * With more than 8 outputs, 8 networks learn the components of the curves
+  * Curves that change smoothly with the inputs are fitted best by the
+    squared exponential kernel: with `kernels=('matern32', 'matern52', 'rbf')`
+    the error on thirteen families was 1.9 times lower. Each grid point has
+    its own mixing weights, so the Matern kernels still serve a sharp
+    feature.
+  * With more than 32 outputs, 8 networks learn the components of the curves
     along their leading principal directions, and the last kernel models
     what the networks leave of the whole curve. The directions are computed
-    from up to 1024 stored curves, at the times at which the networks rescale
-    their targets. Each new direction is turned to stay as close as possible
-    to the one it replaces, so that a network keeps what it has learned. With
-    10 and 20 inputs the networks lowered the error 11 to 25 times; with 3 or
-    4 inputs they make no difference.
+    again from up to 1024 stored curves whenever the networks rescale their
+    targets, and turned to stay close to the old ones, so that a network
+    keeps what it has learned. With 10 and 20 inputs the networks lowered the
+    error 11 to 25 times; with 3 or 4 inputs they make no difference. The
+    components suit outputs that vary together. Outputs that are unrelated
+    functions lose accuracy with them.
   * A feature that moves along the grid with the inputs is not followed.
 * **The grid coordinate as an input** is the alternative for a curve with
   such a feature. A learner with one output gets the parameters and the grid
@@ -837,7 +836,7 @@ measurements are in `docs/benchmarks.md`, section 12.
   positions, wherever the feature lies on them, and one network learns the
   whole function. On `zprime_spectrum` the error was 10 times lower than with
   the curve as the outputs and 3 times lower than with the tree's alignment.
-  On the oscillating families it was 6 to 100 times higher. A curve takes
+  On the oscillating families it was 6 to 110 times higher. A curve takes
   about 50 times as long, and every grid point is stored as a point
   (`docs/benchmarks.md`, section 12.8). Two things are needed:
   * The points of a curve are added with `batch_update(..., together=True)`.
@@ -851,7 +850,9 @@ measurements are in `docs/benchmarks.md`, section 12.
 * **Points that arrive together.** With `together=True`, `batch_update`
   predicts every point of the batch from the points stored before it, and
   the kernels and sigma learn from these predictions. This is also how a
-  batch is predicted in a scan that evaluates points in parallel.
+  batch is predicted in a scan that evaluates points in parallel. More than
+  128 points are added in parts of 128: many steps of the kernels on
+  predictions made before the batch take the length scales too far.
 * **The memory limit.** When the learner's arrays reach the limit, a tenth of
   the points are dropped. Half of these are the points that were predicted
   most accurately when they arrived, which carry the least information. The
@@ -1103,15 +1104,12 @@ measurements are in `docs/benchmarks.md`, section 12.
 * **Alignment of curves in StreamGP**, as in the leaves of `'aligned'`. A
   warp has to be fitted to a neighbourhood: one warp for all points changed
   nothing, since where a feature lies and how fast it moves depend on the
-  inputs. With a warp fitted to the 64 neighbours of every 16th point or so,
-  by the fit and the acceptance rule of the leaves, and used by the queries
-  nearest to that point, the error on `kinematic_edge` with 128 grid points
-  was 30 times lower, which is the error of the tree. On `zprime_spectrum`
-  it was 1.4 times lower and still 2.3 times that of the tree, whose leaves
-  fit their warps again as they fill. An update took at least as long as
-  with the tree. The warps would add what the leaves already provide, at the
-  same cost, and the grid coordinate as an input does better on
-  `zprime_spectrum`.
+  inputs. With a warp fitted to the 64 neighbours of every 16th point, as in
+  the leaves, the error on `kinematic_edge` with 128 grid points was 30
+  times lower, which is the error of the tree. On `zprime_spectrum` it was
+  1.4 times lower and still 2.3 times that of the tree. An update took at
+  least as long as with the tree, and the grid coordinate as an input does
+  better on `zprime_spectrum`.
 
 ## Known limitations
 

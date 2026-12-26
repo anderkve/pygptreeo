@@ -289,6 +289,16 @@ class TestStreamGP(unittest.TestCase):
         np.testing.assert_allclose(surprise[True], (y[300:] - before) ** 2 / learner.spread[0], rtol=1e-9)
         self.assertLess(np.median(surprise[False][5:]), 0.1 * np.median(surprise[True][5:]))
 
+    def test_a_large_batch_together(self):
+        """A batch of many points that arrive together leaves the kernels usable."""
+        X = np.random.RandomState(0).rand(2800, 3)
+        y = target(X)
+        learner = StreamGP(random_state=0)
+        learner.batch_update(X[:300], y[:300], 1e-6)
+        learner.batch_update(X[300:2300], y[300:2300], 1e-6, together=True)
+        error = learner.predict(X[2300:])[0][:, 0] - y[2300:]
+        self.assertLess(np.sqrt(np.mean(error ** 2)), 1e-5)
+
     def test_save_and_load(self):
         learner, *_ = run(self.X[:400], self.y[:400])
         with tempfile.TemporaryDirectory() as folder:
@@ -381,10 +391,10 @@ class TestOutputs(unittest.TestCase):
         self.assertEqual(learner.predict(self.X[:5])[0].shape, (5, 3))
 
     def test_many_outputs(self):
-        """With more than 8 outputs the networks learn components of the outputs."""
-        grid = np.linspace(0, 1, 20)
+        """With more than 32 outputs the networks learn components of the outputs."""
+        grid = np.linspace(0, 1, 40)
         Y = np.sin(4 * self.X[:, :1] + 3 * grid) + self.X[:, 1:2] * self.X[:, 2:] * grid
-        learner, mean, sigma = run(self.X, Y, n_outputs=20, max_memory_mb=1.5)
+        learner, mean, sigma = run(self.X, Y, n_outputs=40, max_memory_mb=2.0)
         self.assertEqual(len(learner.networks), 8)
         self.assertLess(learner.n, 700)
         n, D = learner.n, learner.directions
@@ -393,6 +403,11 @@ class TestOutputs(unittest.TestCase):
         error = np.abs(mean - Y)[400:]
         self.assertLess(error.max(), 0.05)
         self.assertGreater(np.mean(error < 2 * sigma[400:]), 0.85)
+        # New directions are those nearest to the old ones
+        learner._set_directions()
+        M = D @ learner.directions.T
+        np.testing.assert_allclose(M, M.T, atol=1e-10)
+        self.assertGreater(np.linalg.eigvalsh(M).min(), -1e-10)
 
 
 if __name__ == '__main__':

@@ -168,8 +168,8 @@ if __name__ == '__main__':
     print(f"{'family':24s}" + ''.join(f'{l:>30s}' for l in learners))
     for f in families:
         print(f'{f:24s}' + ''.join(
-            f"{mean(f, l, 'nrmse'):12.2e} {mean(f, l, 'coverage'):.2f} {mean(f, l, 'ms_update'):5.1f}+{mean(f, l, 'ms_predict'):4.1f}"
-            for l in learners))
+            f"{mean(f, l, 'nrmse'):12.2e} {mean(f, l, 'coverage'):.2f} "
+            f"{mean(f, l, 'ms_update'):5.1f}+{mean(f, l, 'ms_predict'):4.1f}" for l in learners))
     for l in learners[1:]:
         ratios = [mean(f, l, 'nrmse') / mean(f, learners[0], 'nrmse') for f in families]
         print(f'{l} over {learners[0]}: geometric mean {np.exp(np.mean(np.log(ratios))):.2f}, '
