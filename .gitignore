@@ -162,8 +162,9 @@ cython_debug/
 # Generated output files
 *.gif
 *.png
-# ...except the animation asset displayed in the README
+# ...except the animations displayed in the README
 !examples/example_plots/animation/pygptreeo_local_learning_nbar100.gif
+!examples/example_plots/animation/stream_gp_local_learning.gif
 # ...and the figures of the documentation
 !docs/figures/*.png
 *.csv

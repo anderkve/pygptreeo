@@ -249,7 +249,7 @@ The hyperparameters of each leaf GP are optimised with `training_iterations` ste
 
 ## A learner without a tree: StreamGP (optional)
 
-`StreamGP` is a second learner in the package. It keeps the data points, but no tree and no fitted GPs. A prediction is made from the 64 data points nearest to the input point, with a few kernels that all data points share. These kernels are trained continuously, on how well each new data point was predicted before it was added, and a small neural network learns the large-scale shape of the target function.
+`StreamGP` is a second learner in the package. It stores the data points, but builds no tree and keeps no fitted GPs. A prediction is made from the 64 data points nearest to the input point, with three kernels that all data points share. The kernels are trained continuously, on how well each new data point was predicted before it was added, and a small neural network learns the large-scale shape of the target function.
 
 ```python
 from pygptreeo import StreamGP
@@ -260,14 +260,18 @@ for x, y, sigma in data_stream:
     sgp.update(x, y, sigma)
 ```
 
+![StreamGP learning a 2D target function online from a stream of input points](examples/example_plots/animation/stream_gp_local_learning.gif)
+
+*The animation at the top of this page, with `StreamGP` as the learner (`python examples/make_readme_gif.py --stream-gp`).*
+
 `predict` takes an array of shape `(N, n_features)` and returns two arrays of shape `(N, n_outputs)`, as for the tree. The other options:
 
 - `batch_update(X, y, sigma)` adds many data points at once.
 - `save` and `StreamGP.load` work as for the tree.
 - `n_outputs=p` gives a learner for `p` outputs, which share the kernels.
-- `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points, half of them those that it predicted most accurately when they arrived and half at random.
+- `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points: half of them those it predicted most accurately when they arrived, and half at random.
 - `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
-- `kernels=('matern32', 'matern52')` sets the kernels for the target function, and `residual_kernel='matern52'` the kernel for what the neural network leaves over. The choices are `'matern32'`, `'matern52'`, `'rbf'`, or a function of your own that takes the squared distance and returns the correlation and its derivative by the squared distance:
+- `kernels=('matern32', 'matern52')` sets the kernels for the target function, and `residual_kernel='matern52'` the kernel for what the neural network leaves over. A kernel is `'matern32'`, `'matern52'`, `'rbf'`, or your own function of the squared distance, which returns the correlation and its derivative:
 
   ```python
   def cauchy(r2):
@@ -277,10 +281,10 @@ for x, y, sigma in data_stream:
   sgp = StreamGP(kernels=('matern52', cauchy))
   ```
 
-  The length scales are found by the learner, so a kernel has none of its own. Give each kernel a different kind: two of the same kind stay copies of each other.
+  The learner finds the length scales, so a kernel has none of its own. Use kernels of different kinds: two of the same kind stay copies of each other.
 - `noise_is_real=True` is for targets that really have the noise given by `sigma`. The predicted uncertainty is then that of the noise-free function.
 
-In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar time per data point. A prediction takes about five times as long as with the default tree (1 ms against 0.2 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate on most of the test functions. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for the details.
+In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar total time per data point. A prediction takes about five times as long as with the default tree (1 ms against 0.2 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate on most of the test functions. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for how the learner works.
 
 ## Examples and documentation
 

@@ -4,6 +4,8 @@ The animation tells the core pyGPTreeO story at a glance: an unknown target
 function is learned *online* and *locally*, from a stream of input points, in
 exactly those regions of input space where data arrives. The tree predicts from
 each input point's nearest data points (``predict_from='neighbours'``).
+With ``--stream-gp`` the learner is StreamGP in place of the tree: the second
+animation in the README.
 
 To make the "local" aspect obvious, the input points do not cover the domain
 uniformly. Instead they mimic an adaptive sampler: a cluster of points that
@@ -37,6 +39,7 @@ Usage:
     python make_readme_gif.py --quick             # small/fast preview
     python make_readme_gif.py --target eggholder  # the harder Eggholder target
     python make_readme_gif.py --alt               # Nbar=100: the GIF in the README
+    python make_readme_gif.py --stream-gp         # StreamGP in place of the tree
 
 Output: examples/example_plots/animation/<basename>.gif (+ <basename>_final.png),
 where <basename> reflects the chosen --target and --alt options.
@@ -55,7 +58,7 @@ from matplotlib import cm, colors
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pygptreeo import GPTree, Default_GPR, AdditiveMaternKernel
+from pygptreeo import GPTree, Default_GPR, AdditiveMaternKernel, StreamGP
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, RBF
 from target_functions import Himmelblau, Eggholder
 
@@ -83,6 +86,8 @@ parser.add_argument("--kernel", choices=["additive", "matern_rbf"],
                     default="additive",
                     help="Leaf GP kernel: 'additive' = AdditiveMaternKernel; "
                          "'matern_rbf' = ConstantKernel*(anisotropic Matern(1.5)+RBF).")
+parser.add_argument("--stream-gp", action="store_true",
+                    help="Use StreamGP, the learner without a tree, in place of the GP tree.")
 parser.add_argument("--seed", type=int, default=4)
 args = parser.parse_args()
 
@@ -163,12 +168,13 @@ CONTOUR_COLOR = "cyan"
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                        "example_plots", "animation")
 os.makedirs(OUT_DIR, exist_ok=True)
-BASENAME = "pygptreeo_local_learning"
+LEARNER_NAME = "StreamGP" if args.stream_gp else "pyGPTreeO"
+BASENAME = "stream_gp_local_learning" if args.stream_gp else "pygptreeo_local_learning"
 if args.target != "himmelblau":
     BASENAME += "_" + args.target
-if args.alt:
+if args.alt and not args.stream_gp:
     BASENAME += "_nbar100"
-if args.kernel != "additive":
+if args.kernel != "additive" and not args.stream_gp:
     BASENAME += "_" + args.kernel
 GIF_PATH = os.path.join(OUT_DIR, BASENAME + ".gif")
 PNG_PATH = os.path.join(OUT_DIR, BASENAME + "_final.png")
@@ -253,7 +259,7 @@ def leaf_boxes(root):
 # --------------------------------------------------------------------------
 
 plt.rcParams.update({"font.size": 13, "axes.titlesize": 14})
-fig = plt.figure(figsize=(20.0, 5.2))
+fig = plt.figure(figsize=(20.0, 5.2), dpi=100)
 
 cmap_fn = plt.get_cmap("viridis", FN_LEVELS)   # 21 discrete colours over [FN_VMIN, FN_VMAX]
 cmap_unc = plt.get_cmap("magma", UNC_LEVELS)
@@ -287,18 +293,18 @@ axT.set_title("Unknown target function\n+ stream of input points")
 # Panel 2: prediction (full opacity); a contour marks relative uncertainty < 1%
 pred_im = axP.imshow(np.zeros((GRID, GRID)), origin="lower", extent=extent,
                      cmap=cmap_fn, norm=norm_fn, aspect="auto", zorder=2)
-axP.set_title("pyGPTreeO prediction\n(cyan contour: relative uncertainty < 1%)")
+axP.set_title(f"{LEARNER_NAME} prediction\n(cyan contour: relative uncertainty < 1%)")
 
 # Panel 3: relative predictive uncertainty (log scale 0.1% .. 100%)
 norm_rel = colors.LogNorm(vmin=REL_VMIN, vmax=REL_VMAX)
 unc_im = axU.imshow(np.full((GRID, GRID), REL_VMIN), origin="lower", extent=extent,
                     cmap=cmap_unc, norm=norm_rel, aspect="auto")
-axU.set_title("pyGPTreeO relative uncertainty\n(std / |prediction|)")
+axU.set_title(f"{LEARNER_NAME} relative uncertainty\n(std / |prediction|)")
 
 # Panel 4: relative prediction error (log scale 0.1% .. 100%)
 err_im = axE.imshow(np.full((GRID, GRID), REL_VMIN), origin="lower", extent=extent,
                     cmap=cmap_err, norm=norm_rel, aspect="auto")
-axE.set_title("pyGPTreeO relative error\n(|prediction $-$ truth| / |truth|)")
+axE.set_title(f"{LEARNER_NAME} relative error\n(|prediction $-$ truth| / |truth|)")
 
 for ax in (axT, axP, axU, axE):
     ax.set_xlim(0, 1); ax.set_ylim(0, 1)
@@ -360,6 +366,7 @@ print(f"layout: margin {_margin:.3f}  scale {_f:.3f}  "
 
 leaf_patches = []
 contours = []
+summary = [0.0, 0.0, 0.0]       # of the last frame, see the end of the script
 
 
 # --------------------------------------------------------------------------
@@ -369,18 +376,21 @@ contours = []
 def render_frame(n_seen):
     global leaf_patches, contours
 
-    mu, std = gpt.predict(grid_pts, show_progress=False)
+    if args.stream_gp:
+        mu, std = learner.predict(grid_pts)
+    else:
+        mu, std = learner.predict(grid_pts, show_progress=False)
     mu = mu.reshape(GRID, GRID)
     std = std.reshape(GRID, GRID)
 
     # Panel 2: prediction at full opacity, coloured on the function scale
     pred_im.set_data(mu)
 
-    # Leaf rectangles
+    # Leaf rectangles (the tree only)
     for p in leaf_patches:
         p.remove()
     leaf_patches = []
-    for lo, hi in leaf_boxes(gpt.root):
+    for lo, hi in ([] if args.stream_gp else leaf_boxes(learner.root)):
         r = Rectangle((lo[0], lo[1]), hi[0] - lo[0], hi[1] - lo[1],
                       fill=False, edgecolor="white", linewidth=0.6, zorder=3)
         axP.add_patch(r)
@@ -391,6 +401,8 @@ def render_frame(n_seen):
     rel_err = np.abs(mu - Z_true) / np.abs(Z_true)
     unc_im.set_data(np.clip(rel_unc, REL_VMIN, REL_VMAX))
     err_im.set_data(np.clip(rel_err, REL_VMIN, REL_VMAX))
+    summary[:] = [np.mean(rel_err < REL_UNC_LEVEL), np.mean(rel_unc < REL_UNC_LEVEL),
+                  np.mean(rel_err[rel_unc < REL_UNC_LEVEL] < REL_UNC_LEVEL)]
 
     # Contour bounding relative uncertainty < 1%, on panels 2, 3 and 4
     for c in contours:
@@ -405,8 +417,7 @@ def render_frame(n_seen):
     old_scat.set_offsets(X_input[:new_lo] if new_lo > 0 else np.empty((0, 2)))
     new_scat.set_offsets(X_input[new_lo:n_seen])
 
-    suptitle.set_text(
-        f"{n_seen} input points seen   |   {len(gpt.root.leaves)} local GPs")
+    suptitle.set_text(progress_text(n_seen))
 
     fig.canvas.draw()
     buf = np.asarray(fig.canvas.buffer_rgba())
@@ -423,25 +434,38 @@ if args.kernel == "matern_rbf":
                                  + RBF(length_scale=[1.0, 1.0]))
 else:
     kernel = AdditiveMaternKernel(d=2, order=2, nu=1.5)
-gpt = GPTree(GPR=Default_GPR(kernel=kernel, alpha=1e-6), Nbar=NBAR, theta=0.05,
-             splitting_strategy="gradual", split_position_method="median",
-             retrain_every_n_points=RETRAIN, use_calibrated_sigma=True,
-             predict_from="neighbours")
+if args.stream_gp:
+    learner = StreamGP(random_state=args.seed)
+    update = learner.update
+
+    def progress_text(n_seen):
+        return f"{n_seen} input points seen"
+else:
+    learner = GPTree(GPR=Default_GPR(kernel=kernel, alpha=1e-6), Nbar=NBAR, theta=0.05,
+                     splitting_strategy="gradual", split_position_method="median",
+                     retrain_every_n_points=RETRAIN, use_calibrated_sigma=True,
+                     predict_from="neighbours")
+    update = learner.update_tree
+
+    def progress_text(n_seen):
+        return f"{n_seen} input points seen   |   {len(learner.root.leaves)} local GPs"
 
 frames = []
 n_seen = 0
 for i in range(N_PTS):
-    gpt.update_tree(X_input[i].reshape(1, -1), y_input[i].reshape(1, 1), NOISE * np.abs(y_input[i]).reshape(1, 1))
+    update(X_input[i].reshape(1, -1), y_input[i].reshape(1, 1), NOISE * np.abs(y_input[i]).reshape(1, 1))
     n_seen += 1
     if args.final_only:
         if n_seen == N_PTS:
             frames.append(render_frame(n_seen))
     elif n_seen % PTS_PER_FRAME == 0 or n_seen == N_PTS:
         frames.append(render_frame(n_seen))
-        print(f"frame {len(frames):3d}  ({n_seen}/{N_PTS} pts, "
-              f"{len(gpt.root.leaves)} leaves)", flush=True)
+        print(f"frame {len(frames):3d}  ({n_seen}/{N_PTS} pts)", flush=True)
 
 frames[-1].save(PNG_PATH)
+print(f"\nFinal frame: relative error below 1% on {summary[0]:.0%} of the area, "
+      f"relative uncertainty below 1% on {summary[1]:.0%}, "
+      f"and the error is below 1% on {summary[2]:.0%} of that part")
 
 if args.final_only:
     print(f"\nWrote {PNG_PATH} (final frame only; no GIF)")

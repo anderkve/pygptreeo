@@ -36,7 +36,7 @@ OMP_NUM_THREADS=1 python examples/streaming_performance.py --target relic_densit
 OMP_NUM_THREADS=1 python examples/streaming_performance.py --target gaussian_peaks --d 6 --stream walker --configs tree,neighbours
 OMP_NUM_THREADS=1 python examples/streaming_performance.py --target gaussian_peaks --d 6 --stream walker --configs tree --max_memory_mb 10
 OMP_NUM_THREADS=1 mpiexec -n 4 python examples/mpi_fit_workers.py     # -n 1: no fit workers
-python examples/make_readme_gif.py --alt      # --quick for a fast preview
+python examples/make_readme_gif.py --alt      # --quick for a fast preview, --stream-gp for StreamGP
 ```
 
 The scripts write their figures to the current directory, except
