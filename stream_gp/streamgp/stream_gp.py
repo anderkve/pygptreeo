@@ -10,8 +10,8 @@ import pickle
 import numpy as np
 from scipy.linalg.lapack import dpotrf, dpotrs, dtrtri
 
-from pygptreeo.nearest_points import NearestPoints
-from pygptreeo.stream_network import StreamNetwork
+from streamgp.nearest_points import NearestPoints
+from streamgp.stream_network import StreamNetwork
 
 ROOT3, ROOT5 = np.sqrt(3.0), np.sqrt(5.0)
 

@@ -4,10 +4,10 @@ import unittest
 
 import numpy as np
 
-from pygptreeo import StreamGP
-from pygptreeo.nearest_points import NearestPoints
-from pygptreeo.stream_gp import KERNELS, StreamKernel
-from pygptreeo.stream_network import StreamNetwork, silu
+from streamgp import StreamGP
+from streamgp.nearest_points import NearestPoints
+from streamgp.stream_gp import KERNELS, StreamKernel
+from streamgp.stream_network import StreamNetwork, silu
 
 
 def target(X):

@@ -19,8 +19,7 @@ Usage:
     family       a key of FAMILIES (default 'z_lineshape')
     n_train      number of curves in the stream (default 400)
     models       comma-separated output models (default 'pca,shared,aligned';
-                 'independent' is also possible, and slow). 'stream_gp' is
-                 StreamGP in place of a tree
+                 'independent' is also possible, and slow)
     global_mean  'additive_gp' or 'net' gives every tree that global model
                  (default: none)
 """
@@ -31,7 +30,7 @@ import warnings
 
 import numpy as np
 
-from pygptreeo import GPTree, Default_GPR, StreamGP
+from pygptreeo import GPTree, Default_GPR
 from target_functions_curves import FAMILIES
 
 warnings.filterwarnings("ignore")
@@ -44,34 +43,27 @@ COLOURS = ["#2a78d6", "#eb6834"]
 
 
 def learn(family, model, U, Y, S, truth, U_test, global_mean=None):
-    """Stream the curves through a tree, or through StreamGP if ``model`` is 'stream_gp'.
-    Returns the predictions along the stream, those for the test set, and the time per
-    update in ms."""
-    if model == 'stream_gp':
-        learner = StreamGP(n_outputs=family.n_outputs, kernels=('matern32', 'matern52', 'rbf'), network=False, random_state=0)
-        update = learner.batch_update
-    else:
-        kwargs = dict(nu=NU) if global_mean == 'additive_gp' else None        # the same smoothness for the global GP
-        learner = GPTree(GPR=Default_GPR(nu=NU), Nbar=100, retrain_every_n_points=25, n_outputs=family.n_outputs,
-                         output_model=model, global_mean=global_mean, global_mean_kwargs=kwargs)
-        update = learner.update_tree
+    """Stream the curves through a tree. Returns the predictions along the stream,
+    those for the test set, and the time per update in ms."""
+    kwargs = dict(nu=NU) if global_mean == 'additive_gp' else None        # the same smoothness for the global GP
+    gpt = GPTree(GPR=Default_GPR(nu=NU), Nbar=100, retrain_every_n_points=25, n_outputs=family.n_outputs, output_model=model,
+                 global_mean=global_mean, global_mean_kwargs=kwargs)
     N = len(U)
     mean, sigma = np.zeros_like(Y), np.zeros_like(Y)
     t_update = 0.0
     for i in range(N):
         if i > 0:
-            mean[i], sigma[i] = (a[0] for a in learner.predict(U[i:i+1]))
+            mean[i], sigma[i] = (a[0] for a in gpt.predict(U[i:i+1]))
         t0 = time.time()
-        update(U[i:i+1], Y[i:i+1], S[i:i+1])
+        gpt.update_tree(U[i:i+1], Y[i:i+1], S[i:i+1])
         t_update += time.time() - t0
-    test_mean, test_sigma = learner.predict(U_test) if model == 'stream_gp' else learner.predict(U_test, mode='loop')
+    test_mean, test_sigma = gpt.predict(U_test, mode='loop')
     half = slice(N // 2, N)
     error = mean[half] - truth[half]
-    leaves = [] if model == 'stream_gp' else learner.root.leaves
     return dict(model=model, test_mean=test_mean, test_sigma=test_sigma, ms=1e3 * t_update / N,
                 rmse=np.sqrt(np.mean(error ** 2)), coverage=np.mean(np.abs(error) < sigma[half]),
-                gps=f"{np.mean([len(leaf.my_GPRs) for leaf in leaves]):.0f}" if leaves else "-",
-                aligned=np.mean([leaf.alignment is not None for leaf in leaves]) if leaves else 0.0)
+                gps=np.mean([len(leaf.my_GPRs) for leaf in gpt.root.leaves]),
+                aligned=np.mean([leaf.alignment is not None for leaf in gpt.root.leaves]))
 
 
 def plot(family, name, results, U_test, truth_test, out):
@@ -141,7 +133,7 @@ def main():
         r = learn(family, model, U, Y, S, truth, U_test, global_mean)
         test_rmse = np.sqrt(np.mean((r["test_mean"] - truth_test) ** 2))
         note = f"   {100 * r['aligned']:.0f}% of the leaves aligned" if model == "aligned" else ""
-        print(f"{model:<14s} {r['gps']:>8s} {r['ms']:>10.1f} {r['rmse'] / value_range:>13.2e} {r['coverage']:>9.2f} "
+        print(f"{model:<14s} {r['gps']:>8.0f} {r['ms']:>10.1f} {r['rmse'] / value_range:>13.2e} {r['coverage']:>9.2f} "
               f"{test_rmse / value_range:>11.2e}{note}")
         results.append(r)
 

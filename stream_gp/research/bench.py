@@ -18,7 +18,7 @@ for v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMBA_N
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', 'examples'), os.path.join(HERE, '..', '..')]
+sys.path[:0] = [HERE, os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', 'examples'), os.path.join(HERE, '..', '..')]
 RUNS = os.environ.get('STREAM_GP_RUNS', os.path.join(HERE, 'results', 'runs'))
 
 import fresh_targets
@@ -137,7 +137,7 @@ class Stream:
     """A StreamGP with the same interface."""
 
     def __init__(self, seed, **kwargs):
-        from pygptreeo import StreamGP
+        from streamgp import StreamGP
         self.g = StreamGP(random_state=seed, **kwargs)
 
     def predict(self, x):

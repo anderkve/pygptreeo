@@ -1,6 +1,6 @@
 """Standard test functions on the unit cube: a second set of held-out targets for bench.py.
 
-Each takes the points as columns, like the targets of ``examples/target_functions.py``.
+Each takes the points as columns, like the targets of pygptreeo's ``examples/target_functions.py``.
 """
 import numpy as np
 

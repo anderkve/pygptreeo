@@ -21,7 +21,7 @@ from scipy.stats import norm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, 'figure_data.npz')
-OUT = os.path.join(HERE, '..', '..', 'docs', 'figures')
+OUT = os.path.join(HERE, '..', 'docs', 'figures')
 
 METHODS = {'stream': 'StreamGP', 'tree': 'GPTree, default', 'hybrid_at_once': 'GPTree with network and neighbours'}
 COLOUR = {'stream': '#257de0', 'tree': '#f47230', 'hybrid_at_once': '#00b894'}

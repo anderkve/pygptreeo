@@ -247,45 +247,6 @@ gpt = GPTree(GPR=adapter, Nbar=100)
 
 The hyperparameters of each leaf GP are optimised with `training_iterations` steps of the chosen optimizer (`'adam'` or `'lbfgs'`), and `device='cuda'` enables GPU computation. Note that `output_model='shared'` and the `'min_lengthscale'` split criterion currently require the scikit-learn interface. With GPyTorch the leaves are instead split along the dimension with the largest spread in the data points. See `examples/gpytorch_backend.py` for a comparison of the two interfaces.
 
-## A learner without a tree: StreamGP (optional)
-
-`StreamGP` is a second learner in the package. It stores the data points, but builds no tree and keeps no fitted GPs. A prediction is made from the 64 data points nearest to the input point, with three kernels that all data points share. The kernels are trained continuously, on how well each new data point was predicted before it was added, and a small neural network learns the large-scale shape of the target function.
-
-```python
-from pygptreeo import StreamGP
-
-sgp = StreamGP()
-for x, y, sigma in data_stream:
-    y_pred, y_std = sgp.predict(x)
-    sgp.update(x, y, sigma)
-```
-
-![StreamGP learning a 2D target function online from a stream of input points](examples/example_plots/animation/stream_gp_local_learning.gif)
-
-*The animation at the top of this page, with `StreamGP` as the learner (`python examples/make_readme_gif.py --stream-gp`).*
-
-`predict` takes an array of shape `(N, n_features)` and returns two arrays of shape `(N, n_outputs)`, as for the tree. The other options:
-
-- `batch_update(X, y, sigma)` adds many data points at once. With `together=True` the points are predicted before any of them is added, as for points that were evaluated in parallel.
-- `save` and `StreamGP.load` work as for the tree.
-- `n_outputs=p` gives a learner for `p` outputs, which share the kernels. For a curve on a grid as the outputs, add a smoother kernel: `kernels=('matern32', 'matern52', 'rbf')` (see `examples/multioutput_physics_curves.py`). A peak or an edge that moves along the grid is not followed; [`docs/design.md`](docs/design.md) describes an alternative.
-- `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points: half of them those it predicted most accurately when they arrived, and half at random.
-- `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
-- `kernels=('matern32', 'matern52')` sets the kernels for the target function, and `residual_kernel='matern52'` the kernel for what the neural network leaves over. A kernel is `'matern32'`, `'matern52'`, `'rbf'`, or your own function of the squared distance, which returns the correlation and its derivative:
-
-  ```python
-  def cauchy(r2):
-      k = 1 / (1 + r2)
-      return k, -k**2
-
-  sgp = StreamGP(kernels=('matern52', cauchy))
-  ```
-
-  The learner finds the length scales, so a kernel has none of its own. Use kernels of different kinds: two of the same kind stay copies of each other.
-- `noise_is_real=True` is for targets that really have the noise given by `sigma`. The predicted uncertainty is then that of the noise-free function.
-
-In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar total time per data point. A prediction takes about five times as long as with the default tree (1 ms against 0.2 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate on most of the test functions. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for how the learner works.
-
 ## Examples and documentation
 
 The `examples/` directory contains example scripts for the features described above, see [`examples/README.md`](examples/README.md) for an overview. The basic workflow is demonstrated in `examples/example.py`:
@@ -293,6 +254,8 @@ The `examples/` directory contains example scripts for the features described ab
 python examples/example.py
 ```
 Benchmark results and a more detailed description of the design can be found in [`docs/benchmarks.md`](docs/benchmarks.md) and [`docs/design.md`](docs/design.md).
+
+The repository also holds `StreamGP`, a separate learner without a tree, in [`stream_gp/`](stream_gp/README.md).
 
 ## Contributing
 Contributions are welcome! Please feel free to submit issues or pull requests.

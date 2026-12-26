@@ -1,12 +1,14 @@
 # Benchmarks of StreamGP
 
-The scripts behind section 12 of [`docs/benchmarks.md`](../../docs/benchmarks.md).
+The scripts behind [`docs/benchmarks.md`](../docs/benchmarks.md). They
+compare `StreamGP` with the tree of pygptreeo, so they need the `pygptreeo`
+package and the test functions in the repository's `examples/`.
 
     python bench.py SUITE METHOD[,METHOD...]       # runs a suite, stores the runs in results/runs/
     python report.py SUITE --methods tree,stream   # tables of the stored runs
-    python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 12.3
+    python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 3
     python figures.py                              # the figures of docs/figures/
-    python curves.py                               # curves as outputs, section 12.8
+    python curves.py                               # curves as outputs, section 8
 
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of
@@ -28,4 +30,4 @@ The scripts behind section 12 of [`docs/benchmarks.md`](../../docs/benchmarks.md
 * `figures.py` draws the figures from `figure_data.npz`, which
   `python figures.py collect` makes from the stored runs.
 * The scanner streams `'de'` and `'nested'` are in
-  `examples/target_functions.py`.
+  `examples/target_functions.py` of the repository.

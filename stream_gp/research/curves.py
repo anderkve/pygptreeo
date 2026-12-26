@@ -1,4 +1,4 @@
-"""Curves as outputs: StreamGP and the tree on the curve families (docs/benchmarks.md, section 12.8).
+"""Curves as outputs: StreamGP and the tree on the curve families (docs/benchmarks.md, section 8).
 
     python curves.py [LEARNER,LEARNER...] [--families a,b] [--n 800] [--seeds 0,1,2] [--jobs 4]
 
@@ -22,7 +22,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, '..', '..', 'examples'), os.path.join(HERE, '..', '..')]
+sys.path[:0] = [os.path.join(HERE, '..'), os.path.join(HERE, '..', '..', 'examples'), os.path.join(HERE, '..', '..')]
 from target_functions_curves import FAMILIES, CurveFamily, kinematic_edge
 
 RUNS = os.path.join(os.environ.get('STREAM_GP_RUNS', os.path.join(HERE, 'results', 'runs')), 'curves')
@@ -70,7 +70,7 @@ class GridInput:
     ``together``: the argument of that name of ``batch_update`` for a curve."""
 
     def __init__(self, p, together):
-        from pygptreeo import StreamGP
+        from streamgp import StreamGP
         self.gp, self.together = StreamGP(random_state=0), together
         self.grid, self.first, self.rng = np.linspace(0, 1, p), [], np.random.RandomState(0)
 
@@ -94,7 +94,8 @@ class GridInput:
 
 def make(learner, p):
     """The functions that predict at one point and add one point, for a learner by name."""
-    from pygptreeo import GPTree, Default_GPR, StreamGP
+    from pygptreeo import GPTree, Default_GPR
+    from streamgp import StreamGP
     if learner.startswith('grid'):
         # grid: the grid coordinate as an input; grid_together: a curve's points are added together
         gp = GridInput(p, learner == 'grid_together')
