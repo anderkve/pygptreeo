@@ -4,8 +4,8 @@
     python figures.py             # draws the figures from that file
 
 ``collect`` needs the runs of bench.py for the methods tree, hybrid_at_once and stream on the suites test,
-fresh, test_dim, scan_test and scan_fresh, those of emulate.py on scan_test and scan_fresh with
-``--audit 0.02``, and the timing runs, made one at a time on an idle machine:
+fresh, test_dim, scan_test and scan_fresh, for tree and stream on the suite long, those of emulate.py on
+scan_test and scan_fresh with ``--audit 0.02``, and the timing runs, made one at a time on an idle machine:
 
     python bench.py time tree,stream --jobs 1
     python bench.py time_dim tree,hybrid_neighbours,stream --jobs 1
@@ -59,6 +59,9 @@ def collect():
             skipped, error = f['emulated'], f['error']
             data['|'.join(('emulate', r[0], r[1], m))] = np.array(
                 [[skipped[a:b].mean(), (skipped[a:b] & (error[a:b] > 2)).sum(), skipped[a:b].sum()] for a, b in zip(E[:-1], E[1:])], np.float32)
+    for r in bench.suite('long'):
+        for m in ('stream', 'tree'):
+            data['|'.join(('long', r[0], r[1], m))] = curves(r, m)
     for r in bench.suite('time'):
         for m in ('stream', 'tree'):
             f = np.load(bench.path_of(r, m))
@@ -233,9 +236,9 @@ def time(D, plt):
         for j, part in enumerate(('Update', 'Prediction')):
             ax = axes[i, j]
             for m in ('tree', 'stream'):
-                ax.plot(centres(20000, 100), D['|'.join(('time', target, stream, m))][:, j], color=COLOUR[m])
+                ax.plot(centres(100000, 100), D['|'.join(('time', target, stream, m))][:, j], color=COLOUR[m])
             ax.set_ylim(0, None)
-            points_axis(ax, (100, 1000, 10000), label=i == 1)
+            points_axis(ax, (100, 1000, 10000, 100000), label=i == 1)
             ax.set_title(f'{part} along a stream\n' + name(target, stream, ', '))
             ax.set_ylabel('milliseconds per point')
     dims = (6, 10, 20, 40)
@@ -253,6 +256,26 @@ def time(D, plt):
                  'The network of the tree is here trained by one step per update.')
     fig.tight_layout(rect=(0, 0.04, 1, 0.945), h_pad=1.6)
     save(fig, 'stream_gp_time.png')
+
+
+def long_streams(D, plt):
+    targets = ('eft_signal_strength', 'dilepton_spectrum', 'active_peaks:10', 'ackley:6')
+    fig, axes = plt.subplots(3, 4, figsize=(12.5, 8.4), sharex=True)
+    for i, stream in enumerate(('uniform', 'walker', 'de')):
+        for j, target in enumerate(targets):
+            ax = axes[i, j]
+            for m in ('tree', 'stream'):
+                ax.plot(centres(100000), 100 * D['|'.join(('long', target, stream, m))][:, 0], color=COLOUR[m])
+            ax.set_title(name(target, stream))
+            points_axis(ax, (100, 1000, 10000, 100000), label=i == 2)
+            log_axis(ax, 'y')
+            if j == 0:
+                ax.set_ylabel('error, % of the range')
+    legend(fig, ('stream', 'tree'))
+    caption(fig, 'Streams of 100 000 points: RMS error of the predictions for new points, made before each is learned, along the stream.\n'
+                 'A differential evolution that has converged starts again from a new random population, which gives the jumps.')
+    fig.tight_layout(rect=(0, 0.045, 1, 0.955), h_pad=1.6)
+    save(fig, 'stream_gp_long.png')
 
 
 def overview(D, plt):
@@ -314,7 +337,7 @@ def main():
     import matplotlib.pyplot as plt
     style(plt)
     D = np.load(DATA)
-    for draw in (overview, learning_curves, metrics, emulator, time):
+    for draw in (overview, learning_curves, long_streams, metrics, emulator, time):
         draw(D, plt)
 
 

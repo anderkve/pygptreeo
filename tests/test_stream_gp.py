@@ -145,6 +145,21 @@ class TestNearestPoints(unittest.TestCase):
             self.assertEqual(len(np.unique(points.search(X[7], 64, skip=7))), min(64, n - 1))
 
 
+    def test_cells_are_made_again_with_many_new_points(self):
+        X = np.random.RandomState(0).rand(23000, 3)
+        M = np.eye(3) / 3
+        points = NearestPoints(3)
+        for x in X[:20000]:
+            points.add(x)
+        points.rebuild(M, X[:20000])
+        for x in X[20000:22400]:
+            points.add(x)
+        self.assertFalse(points.is_outdated(M))
+        for x in X[22400:]:
+            points.add(x)
+        self.assertTrue(points.is_outdated(M))
+
+
 class TestStreamGP(unittest.TestCase):
     def setUp(self):
         self.X = np.random.RandomState(0).rand(1200, 3)

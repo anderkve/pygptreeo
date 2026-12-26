@@ -4,6 +4,7 @@ import numpy as np
 CELL = 64           # points per cell, up to twice as many
 CELLS_SEARCHED = 16
 BRUTE_FORCE = 1500  # below this many points every point is compared
+MOST_NEW = 2500     # the cells are made again before more points than this are in none of them
 
 
 class NearestPoints:
@@ -29,9 +30,10 @@ class NearestPoints:
 
     def is_outdated(self, M):
         """Whether the metric ``M`` of unit trace differs enough from the one in use, or too many points are in no cell."""
-        if self.A is None or self.n - self.n_in_cells > max(BRUTE_FORCE, 0.5 * self.n):
+        new = self.n - self.n_in_cells
+        if self.A is None or new > max(BRUTE_FORCE, min(0.5 * self.n, MOST_NEW)):
             return True
-        if self.n - self.n_in_cells < 0.05 * self.n and self.n > BRUTE_FORCE:
+        if new < 0.05 * self.n and self.n > BRUTE_FORCE:
             return False
         return np.abs(M - self.M).sum() > 0.1
 

@@ -61,7 +61,7 @@ def suite(name):
     if name == 'test_noise':
         return [(t, 'uniform', 5000, 0.2, 11) for t in HELD_OUT if t != 'signal_yield_mc']
     if name == 'time':         # for the time per point along a stream; to be run with --jobs 1 on an idle machine
-        return [('ackley:6', 'uniform', 20000, 0.0, 31), ('relic_density', 'de', 20000, 0.0, 31)]
+        return [('ackley:6', 'uniform', 100000, 0.0, 31), ('relic_density', 'de', 100000, 0.0, 31)]
     if name == 'time_dim':
         return [(f'ackley:{d}', 'uniform', 3000, 0.0, 31) for d in (6, 10, 20, 40)]
     if name == 'dev_many':     # development targets with many inputs
@@ -73,6 +73,9 @@ def suite(name):
         return [(f'{t}:{d}', 'uniform', 5000, 0.0, 11) for t in ('active_peaks', 'levy', 'ackley', 'step_ridge') for d in (5, 10, 20, 40)]
     if name == 'test_long':
         return [(t, s, 40000, 0.0, 11) for t in ('eft_signal_strength', 'dilepton_spectrum', 'active_peaks:10', 'ackley:6') for s in ('uniform', 'walker')]
+    if name == 'long':         # 100 000 points
+        return [(t, s, 100000, 0.0, 11) for t in ('eft_signal_strength', 'dilepton_spectrum', 'active_peaks:10', 'ackley:6')
+                for s in ('uniform', 'walker', 'de')]
     raise ValueError(f"unknown suite '{name}'")
 
 

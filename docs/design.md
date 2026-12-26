@@ -790,8 +790,10 @@ keeps the points and no fitted GP. The measurements are in
 * **The neighbours** are the nearest points in the average of the kernels'
   metrics, each scaled to unit trace. The points lie in cells of equal number,
   made by halving along the direction of largest extent, and a search looks
-  through the 16 cells nearest to the query. The cells are made again when the
-  metric has changed enough or half of the points are new.
+  through the 16 cells nearest to the query. Points stored since the cells
+  were made are compared one by one, so the cells are made again when the
+  metric has changed enough, or when half of the points or 2500 of them are
+  new. The second limit keeps the time of a search level in long runs.
 * **Sigma.** The sigma of each kernel is scaled to cover 68% of the errors the
   kernel made at the neighbours when they arrived. That of the mixture is then
   scaled to its errors at the last 200 points, so that one sigma covers 68% of

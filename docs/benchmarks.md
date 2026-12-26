@@ -3060,6 +3060,20 @@ The same test with the 2% of audits along the stream: the share of the points
 that are not evaluated, the share of these that are wrong by more than 2
 tolerances, and the evaluations skipped in two of the scans.
 
+**Long runs.** The same test on the 12 streams of 100 000 points of section
+12.4:
+
+| | not evaluated | of these, error above 2 tolerances | above 5 tolerances | worst run, above 2 tolerances | RMS error of these, in tolerances |
+|---|---:|---:|---:|---:|---:|
+| `GPTree()` | 74.1% | 10.9% | 3.9% | 50% | 2.08 |
+| `StreamGP()` | 98.1% | 0.23% | < 0.01% | 1.2% | 0.39 |
+| `GPTree()`, 2% audited | 72.3% | 2.3% | 0.38% | 15% | 0.81 |
+| `StreamGP()`, 2% audited | 96.2% | 0.15% | < 0.01% | 1.0% | 0.25 |
+
+With the audits `StreamGP` evaluated 7000 of the 100 000 points of a stream
+on average, and the tree 30 600. In six of the runs `StreamGP` evaluated
+fewer than 2300 points, of which 2000 are the audits.
+
 ### 12.4 Noise, number of inputs and long streams
 
 With noise of 20% of the standard deviation of the target, declared to the
@@ -3106,6 +3120,24 @@ Late error in % of the range after 40 000 points (`'net'` with
 | ackley (6D), uniform | 4.960 | 4.219 | **0.471** |
 | ackley (6D), random walk | 0.820 | 0.133 | **0.060** |
 
+Late error in % of the range after 100 000 points, for `GPTree()` /
+`StreamGP()`:
+
+| target | uniform | random walk | differential evolution |
+|---|---:|---:|---:|
+| eft_signal_strength | 0.087 / **0.0002** | 0.183 / **0.0023** | 0.080 / **0.0078** |
+| dilepton_spectrum | 0.758 / **0.193** | 0.738 / **0.069** | 0.706 / **0.131** |
+| active_peaks (10D) | 1.874 / **0.026** | 2.606 / **0.0075** | 0.829 / **0.0002** |
+| ackley (6D) | 4.037 / **0.208** | 1.020 / **0.259** | 1.676 / **0.419** |
+
+The error of `StreamGP` is lower in all 12 runs, by a factor of 34 in the
+geometric mean. Of its late errors 95 to 96% are within 2 sigma (85 to 94%
+for the tree) and 0.01 to 0.15% beyond 5 sigma (0.06 to 3.8%), except for
+`active_peaks` on the uniform stream with 0.9%. The time per point along such
+a stream is in section 12.6.
+
+![Streams of 100 000 points](figures/stream_gp_long.png)
+
 ### 12.5 Several outputs
 
 Four held-out targets with the same four inputs as the outputs of one
@@ -3144,19 +3176,29 @@ Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
 
 ![Time per point](figures/stream_gp_time.png)
 
-* Over 20 000 points with 6 inputs the times were 1.03 + 0.19 ms for
-  `GPTree()` and 0.69 + 0.91 ms for `StreamGP()`. On the points of a
-  differential evolution scan (`relic_density`, 4 inputs, 20 000 points) they
-  were 1.16 + 0.19 ms and 0.64 + 0.90 ms.
+* Over 100 000 points with 6 inputs the times were 1.00 + 0.18 ms for
+  `GPTree()` and 0.63 + 0.95 ms for `StreamGP()`. On the points of a
+  differential evolution scan (`relic_density`, 4 inputs, 100 000 points) they
+  were 1.36 + 0.20 ms and 0.61 + 0.97 ms.
 * An update of `StreamGP` costs three times as much during the first 1000
-  points, which are used for training again: 1.8 to 2.0 ms, and 0.6 ms after
-  them.
-* A prediction of `StreamGP` took 0.81 ms over the first 1000 points and
-  0.93 ms over the last 5000 of 20 000.
-* Its slowest single call took 27 ms, when the cells of the neighbour search
-  are made again. That of the tree took 80 to 135 ms, for the fit of a leaf.
-* With 6 inputs `StreamGP` takes 0.32 kB per point, in memory and in a saved
-  file, against 2 kB for `GPTree()`.
+  points, which are used for training again: 1.9 ms. After them it costs
+  0.6 ms, also at 100 000 points.
+* A prediction of `StreamGP` took 0.8 ms over the first 1000 points, 0.9 ms
+  from there to 10 000 and 1.0 ms over the last 10 000 of 100 000.
+* Its slowest single call took 66 to 74 ms, when the cells of the neighbour
+  search are made again (100 ms with 10 inputs). That of the tree took 180 to
+  210 ms, for the fit of a leaf.
+* A search among 100 000 points with 6 inputs takes 0.07 ms when all points
+  are in cells, and 0.9 ms when half of them were stored after the cells were
+  made (0.19 and 2.5 ms with 20 inputs). Making the cells takes 76 ms (158
+  ms). The cells are therefore made again when 2500 points are new. In the
+  runs above the kernels kept changing, which makes the cells anew as well,
+  and a prediction took as long without this limit (0.96 against 0.99 ms
+  over the last 10 000 points). The limit is for runs in which the kernels
+  stop changing.
+* With 6 inputs `StreamGP` takes 0.32 kB per point at 5000 points and 23 MB
+  after 100 000 points, in memory and in a saved file. `GPTree()` takes 2 kB
+  per point: 215 MB after 100 000 points, and 186 MB in a saved file.
 
 **The memory limit.** Streams of 8000 points of four development targets
 (`relic_density`, `resonance_xsec`, and `gaussian_peaks` and `step_ridge`
@@ -3176,8 +3218,8 @@ learner without a limit, as the geometric mean over the targets:
 Other random numbers gave 1.33 for the random rule and 1.17 for the one in
 use. The coverage (0.78) and the time per point did not change with a limit.
 The table was measured with the tanh units that the network had at first.
-With the learner as it is now the rule in use gives 1.19, 1.06, 1.24 and 0.93
-on the four kinds of stream, 1.10 over all of them and 1.03 on the test
+With the learner as it is now the rule in use gives 1.17, 1.07, 1.21 and 0.93
+on the four kinds of stream, 1.09 over all of them and 1.04 on the test
 points.
 
 ### 12.7 Variants that were tried
