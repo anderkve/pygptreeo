@@ -3265,7 +3265,7 @@ points.
 
 ### 12.7 Variants that were tried
 
-The first three entries and those on the network were measured with SiLU
+The first six entries and those on the network were measured with SiLU
 units, the others with the tanh units that the network had at first.
 
 * **What each part adds.** Parts of the learner switched off one at a time:
@@ -3302,6 +3302,48 @@ units, the others with the tanh units that the network had at first.
   sets of runs above (from 0.20 to 0.25% on the held-out targets and from
   0.11 to 0.20% on the fresh scanner streams), and in the emulator test 0.54%
   of the unevaluated points were above 5 tolerances, against 0.04%.
+* **The learning rate of the kernels** (0.03). Late error relative to it on
+  the development runs with 3 to 6 inputs / on scanner streams / with 20 and
+  40 inputs: 1.02 / 1.15 / 1.00 with a rate of 0.01, 1.02 / 1.02 / 1.00 with
+  0.02, 1.05 / 1.04 / 1.00 with 0.05 and 1.05 / 1.06 / 1.00 with 0.08. On the
+  fresh targets, the held-out scanner streams and the fresh scanner streams
+  it is 0.98, 1.01 and 0.94 with 0.02, at an error over points 100 to 1000
+  that is 4 to 10% higher, and 1.00, 1.02 and 1.03 with 0.05. On four streams
+  of 100 000 points, rates of 0.01 and 0.1 changed the share of the late
+  predictions with a relative error below 0.1% by less than 2 points, except
+  on `ackley` under differential evolution (28% with 0.01, 19% with 0.03 and
+  18% with 0.1).
+* **Other kernels**, as the late error relative to the kernels in use, on
+  the same three sets of development runs:
+
+  | change | 3 to 6 inputs (15 runs) | scanner streams (45 runs) | 20 and 40 inputs (12 runs) |
+  |---|---:|---:|---:|
+  | Matern 1/2 in place of 3/2 | 1.14 | 1.04 | 1.00 |
+  | squared exponential in place of 5/2 on the values | 1.01 | 1.01 | 1.00 |
+  | rational quadratic in place of 5/2 on the values | 1.03 | 1.03 | 1.00 |
+  | squared exponential on the residual | 1.06 | 1.06 | 1.00 |
+  | Matern 3/2 on the residual | 1.02 | 1.07 | 1.00 |
+  | a fourth kernel, squared exponential | 1.01 | 1.00 | 0.99 |
+  | a fourth kernel, Matern 1/2 | 0.99 | 1.02 | 0.99 |
+  | both kernels on the values Matern 5/2 | 1.11 | 1.05 | 1.00 |
+  | the same, one started at half the length scales | 1.09 | 1.05 | 1.00 |
+  | the same, one started at twice the length scales | 1.03 | 1.06 | 1.00 |
+  | both Matern 3/2, one started at half the length scales | 1.02 | 1.10 | 1.00 |
+
+  A fourth kernel takes 15% more time per point. Two kernels of one kind
+  with no other difference are copies of each other. Matern 5/2, squared
+  exponential or rational quadratic as the second kernel, whichever was best
+  in each run, has 0.97, 0.93 and 1.00 of the error: this bounds what a
+  smoothness that is learned could gain.
+* **How a point is shared between the two kernels on the values in the
+  training.** As it is, the better kernel gets nearly all of a point. Full
+  weight to both gave 1.07 / 1.04 / 1.00 of the late error on the three sets
+  above, and more weight to the worse kernel 1.12 / 1.09 / 1.00. Softer
+  weights, with the factor 0.05 of the mixture, gave 0.95 / 0.97 / 1.00 there,
+  but 0.99 on the fresh targets, 1.01 and 0.98 on the fresh and the held-out
+  scanner streams and 0.96 on the held-out targets with 5 to 40 inputs.
+  Factors of 0.02, 0.1 and 0.2 gave 0.97 / 0.96, 1.01 / 0.96 and 1.00 / 1.12
+  on the first two sets.
 * **tanh units in the network.** The late error with SiLU units relative to
   that with tanh units:
 
