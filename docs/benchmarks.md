@@ -3042,16 +3042,15 @@ first quarter of each stream:
 | `StreamGP()`, 2% audited | 64.4% | 0.28% | 0.03% | 5.7% | 0.37 |
 
 "Audited" means that a random 2% of the points with a sigma below the
-tolerance are evaluated all the same. A learner that is never checked cannot
-notice that it has gone wrong: in the worst run of `StreamGP` without audits
-(`neutralino_mass` under differential evolution, where the tolerance is wide
-against the values the scan converges to) it stopped evaluating after the
-first points and was off by 2.0 tolerances from then on, as was the tree. With
-the audits 12 of its 3644 unevaluated points in that run were above 2
-tolerances. In 65 of the 130 runs without audits no unevaluated point of
-`StreamGP` was above 2 tolerances, and in 3 runs more than 5% were; for the
-tree more than 5% were in 56 runs. The worst run in the table is the worst
-of those with at least 20 unevaluated points.
+tolerance are evaluated all the same. Without audits a learner gets no
+feedback once it stops evaluating. In the worst run of `StreamGP` without
+audits (`neutralino_mass` under differential evolution) it stopped evaluating
+after the first points and was off by 2.0 tolerances from then on, as was the
+tree. With the audits, 12 of its 3644 unevaluated points in that run were
+above 2 tolerances. Without audits, no unevaluated point of `StreamGP` was
+above 2 tolerances in 65 of the 130 runs, and more than 5% were in 3 runs (56
+runs for the tree). The worst run in the table is the worst of those with at
+least 20 unevaluated points.
 
 ![Emulator use along the stream](figures/stream_gp_emulator.png)
 
@@ -3254,167 +3253,99 @@ learner without a limit, as the geometric mean over the targets:
 The coverage (0.76 to 0.77) and the time per point did not change with a
 limit.
 
-### 12.7 Variants that were tried
+### 12.7 What each part adds, and alternatives
 
-The first six entries and those on the network were measured with SiLU
-units, the others with the tanh units that the network had at first.
+Late error relative to `StreamGP()` on three sets of development runs: 15
+with 3 to 6 inputs on uniform, random-walk and sweeping streams, 45 on
+scanner streams, and 12 with 20 and 40 inputs on uniform streams. Differences
+of a few percent are within the noise of these comparisons.
 
-* **What each part adds.** Parts of the learner switched off one at a time:
-  the late error / CRPS relative to the complete learner on the development
-  runs, and the same for the error over points 100 to 1000 ("early").
+Parts of the learner switched off:
 
-  | switched off | 3 to 6 inputs (15 runs) | early | 20 and 40 inputs (12 runs) |
-  |---|---:|---:|---:|
-  | the grid of scales and noise levels at the start | 1.04 / 1.02 | 1.14 | 0.98 / 0.98 |
-  | the shared metric at 200 points | 1.06 / 1.04 | 0.99 | 1.00 / 1.00 |
-  | the training on stored points in the first 1000 | 1.02 / 0.98 | 1.12 | 1.00 / 1.00 |
-  | these three together | 1.07 / 1.04 | 1.40 | 0.99 / 0.99 |
-  | the Matern 3/2 kernel | 1.11 / 1.12 | 1.06 | 0.98 / 0.99 |
-  | both kernels of the target | 1.26 / 1.30 | 1.28 | 1.03 / 1.05 |
-  | the separate weighting of the residual kernel in the training | 1.18 / 1.24 | 1.00 | 0.99 / 0.99 |
-  | the weighting of the neighbour metric by the use of the kernels | 1.01 / 1.01 | 0.99 | 1.00 / 1.00 |
+| switched off | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
+|---|---:|---:|---:|
+| the grid of length scales and noise terms at the start | 1.04 | 0.98 | 0.98 |
+| the common matrix `L` at 200 points | 1.06 | 1.19 | 1.00 |
+| the training on stored points in the first 1000 | 1.04 | 1.02 | 1.00 |
+| these three together | 1.07 | 1.13 | 1.00 |
+| the Matern 3/2 kernel | 1.09 | 1.05 | 1.01 |
+| both kernels for the target function | 1.25 | 1.36 | 1.03 |
+| the separate treatment of the third kernel in the training | 1.16 | 1.08 | 1.00 |
+| the weighting of the neighbour metric by the use of the kernels | 0.99 | 1.04 | 1.00 |
+| the scaling of each kernel's sigma at the neighbours | 1.00 | 1.00 | 1.00 |
 
-  With many inputs the network does most of the work and no single part
-  matters much. With few inputs the three kernels and the start matter most.
-  The table was measured before the two parts of the next entry were removed.
-* **Two parts that were removed.** The weights of the kernels also counted
-  the log density that each kernel had given the nearer half of the
-  neighbours when they arrived, and the gradient of the metric had a term
-  that kept the length scales from falling far below the distance of the
-  neighbours. Without the two the late error was 0.97 of that with them on
-  the held-out targets (126 runs), 1.00 on the fresh ones (36), 1.02 with
-  noise (13), 0.95 with 5 to 40 inputs (22), and 1.01 on the scanner streams
-  of both sets (130). The CRPS was 0.99 to 1.03. In the emulator test of
-  section 12.3 without audits, 0.92% of the unevaluated points were above 2
-  tolerances, against 1.00%.
-* **The sigma of each kernel scaled at the neighbours**, the first of the two
-  scalings of sigma, was kept. Without it the CRPS changed by less than 2%,
-  but the share of the late errors beyond 5 sigma rose on five of the six
-  sets of runs above (from 0.20 to 0.25% on the held-out targets and from
-  0.11 to 0.20% on the fresh scanner streams), and in the emulator test 0.54%
-  of the unevaluated points were above 5 tolerances, against 0.04%.
-* **The learning rate of the kernels** (0.03). Late error relative to it on
-  the development runs with 3 to 6 inputs / on scanner streams / with 20 and
-  40 inputs: 1.02 / 1.15 / 1.00 with a rate of 0.01, 1.02 / 1.02 / 1.00 with
-  0.02, 1.05 / 1.04 / 1.00 with 0.05 and 1.05 / 1.06 / 1.00 with 0.08. On the
-  fresh targets, the held-out scanner streams and the fresh scanner streams
-  it is 0.98, 1.01 and 0.94 with 0.02, at an error over points 100 to 1000
-  that is 4 to 10% higher, and 1.00, 1.02 and 1.03 with 0.05. On four streams
-  of 100 000 points, rates of 0.01 and 0.1 changed the share of the late
-  predictions with a relative error below 0.1% by less than 2 points, except
-  on `ackley` under differential evolution (28% with 0.01, 19% with 0.03 and
-  18% with 0.1).
-* **Other kernels**, as the late error relative to the kernels in use, on
-  the same three sets of development runs:
+* The three parts for the start matter most early on. Without them the error
+  over points 100 to 1000 is 1.42 and 1.26 times as high on the first two
+  sets.
+* Without the scaling of each kernel's sigma, more errors are far outside
+  sigma: 0.38% against 0.29% beyond 5 sigma on the first set, and 0.41%
+  against 0.25% on the second. In the emulator test of section 12.3 without
+  audits, 0.54% of the unevaluated points are then above 5 tolerances,
+  against 0.04%.
+* With many inputs the network does most of the work, and no single part
+  matters much.
 
-  | change | 3 to 6 inputs (15 runs) | scanner streams (45 runs) | 20 and 40 inputs (12 runs) |
-  |---|---:|---:|---:|
-  | Matern 1/2 in place of 3/2 | 1.14 | 1.04 | 1.00 |
-  | squared exponential in place of 5/2 on the values | 1.01 | 1.01 | 1.00 |
-  | rational quadratic in place of 5/2 on the values | 1.03 | 1.03 | 1.00 |
-  | squared exponential on the residual | 1.06 | 1.06 | 1.00 |
-  | Matern 3/2 on the residual | 1.02 | 1.07 | 1.00 |
-  | a fourth kernel, squared exponential | 1.01 | 1.00 | 0.99 |
-  | a fourth kernel, Matern 1/2 | 0.99 | 1.02 | 0.99 |
-  | both kernels on the values Matern 5/2 | 1.11 | 1.05 | 1.00 |
-  | the same, one started at half the length scales | 1.09 | 1.05 | 1.00 |
-  | the same, one started at twice the length scales | 1.03 | 1.06 | 1.00 |
-  | both Matern 3/2, one started at half the length scales | 1.02 | 1.10 | 1.00 |
+Alternatives:
 
-  A fourth kernel takes 15% more time per point. Two kernels of one kind
-  with no other difference are copies of each other. Matern 5/2, squared
-  exponential or rational quadratic as the second kernel, whichever was best
-  in each run, has 0.97, 0.93 and 1.00 of the error: this bounds what a
-  smoothness that is learned could gain.
-* **How a point is shared between the two kernels on the values in the
-  training.** As it is, the better kernel gets nearly all of a point. Full
-  weight to both gave 1.07 / 1.04 / 1.00 of the late error on the three sets
-  above, and more weight to the worse kernel 1.12 / 1.09 / 1.00. Softer
-  weights, with the factor 0.05 of the mixture, gave 0.95 / 0.97 / 1.00 there,
-  but 0.99 on the fresh targets, 1.01 and 0.98 on the fresh and the held-out
-  scanner streams and 0.96 on the held-out targets with 5 to 40 inputs.
-  Factors of 0.02, 0.1 and 0.2 gave 0.97 / 0.96, 1.01 / 0.96 and 1.00 / 1.12
-  on the first two sets.
-* **tanh units in the network.** The late error with SiLU units relative to
-  that with tanh units:
+| alternative | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
+|---|---:|---:|---:|
+| learning rate of the kernels 0.01, in place of 0.03 | 1.02 | 1.15 | 1.00 |
+| learning rate 0.02 | 1.02 | 1.02 | 1.00 |
+| learning rate 0.05 | 1.05 | 1.04 | 1.00 |
+| learning rate 0.08 | 1.05 | 1.06 | 1.00 |
+| Matern 1/2 in place of 3/2 | 1.14 | 1.04 | 1.00 |
+| squared exponential in place of 5/2, for the target function | 1.01 | 1.01 | 1.00 |
+| rational quadratic in place of 5/2, for the target function | 1.03 | 1.03 | 1.00 |
+| squared exponential as the third kernel | 1.06 | 1.06 | 1.00 |
+| Matern 3/2 as the third kernel | 1.02 | 1.07 | 1.00 |
+| a fourth kernel, squared exponential | 1.01 | 1.00 | 0.99 |
+| a fourth kernel, Matern 1/2 | 0.99 | 1.02 | 0.99 |
+| two Matern 5/2 kernels for the target function | 1.11 | 1.05 | 1.00 |
+| the same, one started at half the length scales | 1.09 | 1.05 | 1.00 |
+| the same, one started at twice the length scales | 1.03 | 1.06 | 1.00 |
+| two Matern 3/2 kernels, one started at half the length scales | 1.02 | 1.10 | 1.00 |
+| in the training, full weight of a point to both kernels for the target function | 1.07 | 1.04 | 1.00 |
+| more weight to the worse of the two | 1.12 | 1.09 | 1.00 |
+| softer sharing of a point between the two | 0.95 | 0.97 | 1.00 |
+| sharper mixing weights (0.2 in place of 0.05) | 0.98 | 0.98 | 1.03 |
+| sigma scaled to 68% of the last errors only | 1.00 | 1.00 | 1.00 |
+| 100 neighbours in place of 64 | 1.01 | 0.94 | 1.02 |
+| tanh units in the network | 1.20 | 1.14 | 1.37 |
+| 64 units per layer in place of 48 | 1.05 | 1.00 | 0.95 |
+| 96 units per layer | 1.05 | 0.97 | 0.89 |
 
-  | targets, streams | runs | late error, geometric mean | runs with a lower error | CRPS |
-  |---|---:|---:|---:|---:|
-  | held-out, 20 and 40 inputs | 8 | 0.62 | 8 | 0.58 |
-  | three more held-out targets, 20 and 40 inputs | 6 | 0.67 | 5 | 0.67 |
-  | held-out, 5 and 10 inputs | 8 | 0.95 | 5 | 0.90 |
-  | held-out, uniform, random walk and sweeping | 42 | 0.96 | 22 | 0.94 |
-  | held-out, scanners | 70 | 1.00 | 41 | 1.01 |
-  | fresh, uniform, random walk and sweeping | 36 | 0.67 | 30 | 0.65 |
-  | fresh, scanners | 60 | 0.65 | 53 | 0.63 |
-
-  With tanh units the error of the network alone at new points was 2.5 to 3
-  times that at stored points with 20 and 40 inputs, and three times as many
-  steps lowered the second and raised the first. On the held-out targets with
-  few inputs the two kinds of unit are level on average and differ by
-  target: `eft_signal_strength` is 2 to 4 times more accurate with SiLU units
-  and `dilepton_spectrum` 1.5 to 3 times less.
-* **Other changes to the network**, on the development targets, as the late
-  error relative to tanh units with 20 and 40 inputs (12 runs) and with 3 to
-  6 inputs (15 runs). SiLU units alone give 0.76 and 0.83.
-  A weight decay of 0.001 per step with SiLU units: 0.68 and 0.92.
-  tanh and SiLU units in one network, half of each: 0.86 and 0.84.
-  Two networks, one of each kind, each with a kernel on its residual: 0.66
-  and 0.85, at 30 to 60% more time per point.
-* **A wider network of SiLU units.** With 96 units per layer in place of 48
-  the late error was 0.88 of that with 48 on both sets of development runs
-  (lower in 10 of the 12 runs with 20 and 40 inputs and in 7 of the 15 with
-  few), at 40 to 50% more time per point. With 64 units it was 0.93 and 0.89,
-  at 30 to 40% more time.
-* **Leaves with kernels of their own.** A tree divided the points into leaves
-  of at most 512, and each leaf had its own version of the two Matern 5/2
-  kernels: a copy of that of the leaf it was cut from, trained on the
-  predictions whose neighbours lay in the leaf, drawn back to the copy it
-  started from, and mixed with the shared kernels. The late error and the
-  CRPS with leaves relative to those without:
-
-  | targets, streams | runs | late error, geometric mean | median | runs with a lower error | CRPS |
-  |---|---:|---:|---:|---:|---:|
-  | development, uniform, random walk and sweeping | 15 | 0.94 | 0.95 | 12 | 0.91 |
-  | held-out, the same | 42 | 0.96 | 1.00 | 21 | 0.93 |
-  | fresh, the same | 36 | 0.99 | 1.00 | 21 | 0.98 |
-  | development, scanners | 45 | 0.93 | 0.98 | 26 | 0.92 |
-  | held-out, scanners | 70 | 0.94 | 1.00 | 35 | 0.94 |
-  | fresh, scanners | 60 | 0.95 | 0.99 | 34 | 0.95 |
-
-  The typical run did not change, at 40% more time per point (2.0 ms against
-  1.45 ms with 6 inputs). Leaves whose kernels did not learn gave about two
-  thirds of the gain on the development targets, and leaves without the
-  shared kernels were worse than no leaves. The first three rows were
-  measured before the scale of sigma covered the tail of the errors.
-* **Sharper weights of the kernels.** With the two scores at four times
-  their weight, one kernel had more than 95% of the weight in 77% of the
-  predictions (47% as it is), and the late error was 6% higher on the
-  held-out and 3% higher on the fresh targets.
-* **A sigma that covers 68% of the last errors and no more.** On six
-  development streams of scanners and six uniform ones, 2.7% of the late
-  errors were then beyond 5 sigma (0.5% as it is) and 89% within 2 sigma
-  (95%), with a coverage of 0.68 (0.78). In the worst run, a differential
-  evolution that settles at the edge of a region where `branching_ratio` is
-  constant, 21% of the late errors were beyond 5 sigma (1.8%). The CRPS as
-  it is was 1% lower.
-* **Kernels trained where the target is constant.** Before neighbours with
-  one and the same target were left out of the training, two runs of
-  `global_fit_loglike` on a random walk whose inputs differed in the last
-  digit had late errors of 4.6% and 2.6% of the range, with single errors of
-  1.5 and 0.7 ranges. Since then they have 1.5% and 1.9%, with single errors
-  of 0.3 and 0.4 ranges. The runs of this target still differ with the
-  rounding; those of the other 13 held-out targets do not.
-* **A learning rate of the kernels that falls with time** changed the late
-  error by +1% and +4% on the 15 development runs.
-* **More neighbours.** 100 in place of 64 lowered the late error on the
-  held-out targets from 0.35 to 0.32 of that of `GPTree()` (with an earlier
-  version) at 40% more time per prediction. 128 to 512 neighbours changed the
-  error on two development targets by less than 6%, at 2.5 to 50 times the
-  time.
-* **A larger or longer-trained network of tanh units.** With 20 inputs,
-  three and six times as many steps gave a late error 21 to 49% higher on two
-  development targets, also with twice the minibatch or twice the width. A
-  weight decay lowered it by 7 to 16% there and raised it by 3 to 4% with 6
-  inputs.
-
+* **Learning rate.** On the fresh targets, the held-out scanner streams and
+  the fresh scanner streams, a rate of 0.02 gives 0.98, 1.01 and 0.94, with an
+  error over points 100 to 1000 that is 4 to 10% higher, and a rate of 0.05
+  gives 1.00, 1.02 and 1.03. On four streams of 100 000 points, rates of 0.01
+  and 0.1 change the share of the late predictions with a relative error
+  below 0.1% by less than 2 points, except on `ackley` under differential
+  evolution (28% with 0.01, 19% with 0.03 and 18% with 0.1).
+* **Kernels.** A fourth kernel takes 15% more time per point. Two kernels of
+  the same kind with no other difference are copies of each other. If the
+  second kernel is chosen afterwards for each run, as the best of Matern 5/2,
+  squared exponential and rational quadratic, the error is 0.97, 0.93 and
+  1.00. This bounds what a smoothness that is learned could gain.
+* **Softer sharing** in the training gives 0.99 on the fresh targets, 1.01
+  and 0.98 on the fresh and the held-out scanner streams, and 0.96 on the
+  held-out targets with 5 to 40 inputs. Other degrees of softness give 0.97
+  to 1.01 on the first set and 0.96 to 1.12 on the second.
+* **Sigma scaled to 68% of the last errors only.** Of the late errors 92 to
+  93% are then within 2 sigma, and 0.49%, 0.93% and 0.18% beyond 5 sigma on
+  the three sets, against 0.29%, 0.25% and 0.09%.
+* **Time.** 100 neighbours take 45 to 55% more time per point, 64 units per
+  layer up to 10% more, and 96 units 20 to 30% more.
+* **A second score in the mixing weights**, for how well each kernel
+  predicted the nearer half of the neighbours when they arrived, together
+  with a term in the gradient that keeps the length scales from falling far
+  below the distance of the neighbours: 1.03 on the held-out targets (126
+  runs), 1.00 on the fresh ones, 0.98 with noise, 1.05 with 5 to 40 inputs,
+  and 0.99 on the scanner streams of both sets.
+* **Leaves with kernels of their own**, measured with an earlier version of
+  the learner. A tree divided the points into leaves of at most 512. Each
+  leaf had its own copy of the two Matern 5/2 kernels, trained on the
+  predictions whose neighbours lay in the leaf and mixed with the shared
+  kernels. On the development, held-out and fresh targets, on the streams of
+  sections 12.1 and 12.2, the late error was 0.93 to 0.99 of that without
+  leaves in the geometric mean, with a median of 0.95 to 1.00, at 40% more
+  time per point.
