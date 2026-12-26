@@ -9,6 +9,7 @@ package and the test functions in the repository's `examples/`.
     python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 3
     python figures.py                              # the figures of docs/figures/
     python curves.py                               # curves as outputs, section 8
+    python periodic.py                             # a periodic input as a point on a circle, section 7
 
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of

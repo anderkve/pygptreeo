@@ -114,6 +114,12 @@ of pygptreeo, in the same repository.
   batch is predicted in a scan that evaluates points in parallel. More than
   128 points are added in parts of 128: many steps of the kernels on
   predictions made before the batch take the length scales too far.
+* **Periodic inputs.** An input with a known period, such as an angle or a
+  phase, can be given as the two coordinates of a point on a circle whose
+  circumference is the period. Points one period apart are then neighbours,
+  and the kernels and the network are periodic in that input. This pays
+  where the target goes through several periods within the range of the
+  input (`benchmarks.md`, section 7).
 * **The memory limit.** When the learner's arrays reach the limit, a tenth of
   the points are dropped. Half of these are the points that were predicted
   most accurately when they arrived, which carry the least information. The

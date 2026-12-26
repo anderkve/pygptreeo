@@ -485,6 +485,22 @@ Alternatives:
   leaves in the geometric mean, with a median of 0.95 to 1.00, at 40% more
   time per point.
 
+**A periodic input as a point on a circle** (`research/periodic.py`). An
+input with a known period is given as it is, or as the two coordinates of a
+point on a circle with the period as its circumference. NRMSE of the last
+quarter of 5000 predictions:
+
+| target | as it is | on a circle |
+|---|---:|---:|
+| `oscillation_probability`, uniform stream (`delta_CP`, one period in its range) | 2.8e-3 | 4.2e-3 |
+| the same on a random walk | 1.0e-3 | 1.1e-3 |
+| 4 inputs, one period of the first in its range | 3.1e-6 | 2.0e-6 |
+| 4 inputs, four periods | 4.5e-5 | 2.6e-6 |
+| 6 inputs, four periods | 1.3e-2 | 7.0e-5 |
+
+It lowers the error 17 and 185 times where the target goes through four
+periods within the range of the input, and changes little with one.
+
 ## 8. Curves as outputs
 
 The streams of section 10.1 of the tree's benchmarks: 800 curves of a family
