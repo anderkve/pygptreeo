@@ -14,8 +14,26 @@ from pygptreeo.stream_network import StreamNetwork
 
 ROOT3, ROOT5 = np.sqrt(3.0), np.sqrt(5.0)
 
-# The kernels: the smoothness of the Matern kernel, and whether it models the residual of the network
-KERNELS = ((1.5, False), (2.5, False), (2.5, True))
+
+# A kernel is a function of the squared distance: it returns the correlation and its derivative by the squared distance
+def matern32(r2):
+    s = ROOT3 * np.sqrt(r2)
+    e = np.exp(-s)
+    return (1 + s) * e, -1.5 * e
+
+
+def matern52(r2):
+    s = ROOT5 * np.sqrt(r2)
+    e = np.exp(-s)
+    return (1 + s + s * s / 3) * e, (-5 / 6) * (1 + s) * e
+
+
+def rbf(r2):
+    k = np.exp(-0.5 * r2)
+    return k, -0.5 * k
+
+
+KERNELS = {'matern32': matern32, 'matern52': matern52, 'rbf': rbf}
 
 GATE = 0.05                      # how sharply the kernels are mixed by how well each describes the neighbours
 BATCH = 8                        # points per step of the kernels
@@ -44,15 +62,16 @@ class RunningStep:
 
 
 class StreamKernel:
-    """A Matern kernel of the distance ``|(x - x') L|``, with ``L`` a full matrix, for all outputs.
+    """A kernel of the distance ``|(x - x') L|``, with ``L`` a full matrix, for all outputs.
 
-    ``L``, a noise term and the scale of the declared noise are learned from the
-    predictions of new points. Each output has its own amplitude, which has a
-    closed form at every query.
+    ``kernel`` is a name in KERNELS or a function like those. ``L``, a noise term
+    and the scale of the declared noise are learned from the predictions of new
+    points. Each output has its own amplitude, which has a closed form at every
+    query.
     """
 
-    def __init__(self, d, smoothness, on_residual, rate=0.03):
-        self.root = ROOT3 if smoothness == 1.5 else ROOT5
+    def __init__(self, d, kernel, on_residual, rate=0.03):
+        self.kernel = KERNELS[kernel] if isinstance(kernel, str) else kernel
         self.on_residual, self.rate = on_residual, rate
         self.L = np.eye(d)
         self.log_noise = np.log(1e-6)
@@ -72,12 +91,8 @@ class StreamKernel:
         G = Z @ Z.T
         q = G.diagonal().copy()
         r2 = q[:, None] + q - 2 * G
-        s, sq = self.root * np.sqrt(np.maximum(r2, 0, out=r2)), self.root * np.sqrt(q)
-        e, eq = np.exp(-s), np.exp(-sq)
-        if self.root == ROOT3:
-            R, k = (1 + s) * e, (1 + sq) * eq
-        else:
-            R, k = (1 + s + s * s / 3) * e, (1 + sq + sq * sq / 3) * eq
+        R, slope = self.kernel(np.maximum(r2, 0, out=r2))
+        k, slope_q = self.kernel(q)
         own_noise = np.exp(self.log_noise)
         noise = noise * np.exp(-self.log_amplitude)
         diagonal, failed = 1 + own_noise + noise, True
@@ -104,7 +119,7 @@ class StreamKernel:
         left = np.maximum((Ci * Ci).sum(0) - one * one / sum_one, 1e-300)
         score = 0.5 * (np.log(left).sum() - m * np.log(amplitude)) - 0.5 * (A * A / left[:, None]).sum(0) / amplitude
         return dict(mean=mean + k @ A, var=amplitude * v, score=score, flat=flat,
-                    Z=Z, s=s, e=e, sq=sq, eq=eq, A=A, b=b, v=v, chi2=chi2, noise=noise)
+                    Z=Z, slope=slope, slope_q=slope_q, A=A, b=b, v=v, chi2=chi2, noise=noise)
 
     def gradient(self, f, y, weights):
         """The gradient of the sum over the outputs of ``weights`` times -log p(y), for the Student t
@@ -121,13 +136,8 @@ class StreamKernel:
         on_diagonal = W.diagonal()
         noise = 0.5 * np.exp(self.log_noise) * (on_diagonal.sum() + weights @ (1 / v - error ** 2 * w))
         amplitude = -0.5 * (on_diagonal @ f['noise'])
-        # The derivatives of the correlations by the squared distance
-        if self.root == ROOT3:
-            H, Hq = -1.5 * f['e'], -1.5 * f['eq']
-        else:
-            H, Hq = (-5 / 6) * (1 + f['s']) * f['e'], (-5 / 6) * (1 + f['sq']) * f['eq']
-        W = W * H
-        metric = 2 * ((Z * (W.sum(1) + Wq * Hq)[:, None]).T @ Z - Z.T @ (W @ Z))
+        W = W * f['slope']
+        metric = 2 * ((Z * (W.sum(1) + Wq * f['slope_q'])[:, None]).T @ Z - Z.T @ (W @ Z))
         return metric, noise, amplitude
 
     def collect(self, weight, gradient):
@@ -164,6 +174,15 @@ class StreamGP:
     network : bool
         Whether a small network learns the large-scale shape of each output.
         Without it an update and a prediction take about half the time.
+    kernels : sequence of str or callable
+        The kernels that model the outputs: 'matern32', 'matern52', 'rbf', or a
+        function ``f(r2)`` that returns the correlation at the squared distance
+        ``r2`` (an array) and its derivative by ``r2``. The distance is measured
+        in a metric that the learner finds, so a kernel has no length scale of
+        its own. Kernels of one kind stay equal, so give each a different kind.
+        `save` needs a function of the user to be defined at the top of a module.
+    residual_kernel : str or callable
+        The kernel that models what the network leaves of the outputs.
     noise_is_real : bool
         Whether the targets have the noise that is declared for them. If so, it is
         taken out of the errors that the sigma of the mixture is scaled to, and
@@ -175,10 +194,11 @@ class StreamGP:
     random_state : int or None
     """
 
-    def __init__(self, n_outputs=1, n_neighbours=64, network=True, noise_is_real=False, max_memory_mb=None,
-                 random_state=None):
+    def __init__(self, n_outputs=1, n_neighbours=64, network=True, kernels=('matern32', 'matern52'),
+                 residual_kernel='matern52', noise_is_real=False, max_memory_mb=None, random_state=None):
         self.n_outputs, self.n_neighbours, self.noise_is_real = n_outputs, n_neighbours, noise_is_real
         self.use_network, self.max_memory_mb = network, max_memory_mb
+        self.kernel_choice = [(k, False) for k in kernels] + [(residual_kernel, True)] * network
         self.rng = np.random.RandomState(random_state)
         self.n, self.n_features = 0, None          # the number of points, and of inputs: that of the first point
         self.clock = 0                             # the number of updates so far
@@ -193,7 +213,7 @@ class StreamGP:
     def _start(self, d):
         p = self.n_outputs
         self.n_features = d
-        self.kernels = [StreamKernel(d, *k) for k in KERNELS if self.use_network or not k[1]]
+        self.kernels = [StreamKernel(d, *k) for k in self.kernel_choice]
         self.on_residual = np.array([k.on_residual for k in self.kernels])
         self.networks = [StreamNetwork(d, self.rng) for _ in range(p)] if self.use_network else []
         K = len(self.kernels)

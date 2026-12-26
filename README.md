@@ -267,6 +267,17 @@ for x, y, sigma in data_stream:
 - `n_outputs=p` gives a learner for `p` outputs, which share the kernels.
 - `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points, half of them those that it predicted most accurately when they arrived and half at random.
 - `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
+- `kernels=('matern32', 'matern52')` sets the kernels for the target function, and `residual_kernel='matern52'` the kernel for what the neural network leaves over. The choices are `'matern32'`, `'matern52'`, `'rbf'`, or a function of your own that takes the squared distance and returns the correlation and its derivative by the squared distance:
+
+  ```python
+  def cauchy(r2):
+      k = 1 / (1 + r2)
+      return k, -k**2
+
+  sgp = StreamGP(kernels=('matern52', cauchy))
+  ```
+
+  The length scales are found by the learner, so a kernel has none of its own. Give each kernel a different kind: two of the same kind stay copies of each other.
 - `noise_is_real=True` is for targets that really have the noise given by `sigma`. The predicted uncertainty is then that of the noise-free function.
 
 In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar time per data point. A prediction takes about five times as long as with the default tree (1 ms against 0.2 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate on most of the test functions. See [`docs/benchmarks.md`](docs/benchmarks.md) (section 12) for the benchmark results and [`docs/design.md`](docs/design.md) for the details.

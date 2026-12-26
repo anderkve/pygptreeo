@@ -779,6 +779,13 @@ keeps the points and no fitted GP. The measurements are in
   has been trained on the neighbours and makes their residuals look too
   small. What each part of the method adds is measured in
   `docs/benchmarks.md`, section 12.7.
+* **A kernel is a function of the squared distance** that returns the
+  correlation and its derivative by the squared distance (`kernels`,
+  `residual_kernel`: a name or such a function). The metric, the noise and
+  the amplitude belong to the learner, so this is all that a kernel has to
+  say, and the derivative is all that the training of the metric needs from
+  it. Kernels of one kind start equal and get the same gradients, so they
+  stay copies of each other: the kinds have to differ.
 * **The network** has three layers of 48 SiLU units. For every six points it
   takes one damped Gauss-Newton step on 192 stored points, with momentum: a
   linear system of the size of the minibatch. The damping is the mean squared

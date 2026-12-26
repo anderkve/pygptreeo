@@ -6,12 +6,18 @@ import numpy as np
 
 from pygptreeo import StreamGP
 from pygptreeo.nearest_points import NearestPoints
-from pygptreeo.stream_gp import StreamKernel
+from pygptreeo.stream_gp import KERNELS, StreamKernel
 from pygptreeo.stream_network import StreamNetwork, silu
 
 
 def target(X):
     return np.sin(5 * X[:, 0]) + X[:, 1] * X[:, 2]
+
+
+def cauchy(r2):
+    """A kernel of the user: the correlation at the squared distance r2, and its derivative by r2."""
+    k = 1 / (1 + r2)
+    return k, -k ** 2
 
 
 def run(X, y, sigma=1e-6, **kwargs):
@@ -33,16 +39,16 @@ class TestStreamKernel(unittest.TestCase):
         self.Y = np.column_stack((np.sin(3 * self.X[:, 0]) + self.X[:, 1] * self.X[:, 2], np.cos(2 * self.X[:, 1])))
         self.noise = np.full(20, 1e-3)
 
-    def kernel(self, smoothness):
-        k = StreamKernel(3, smoothness, False)
+    def kernel(self, kind):
+        k = StreamKernel(3, kind, False)
         k.L = 1.5 * np.eye(3) + 0.2 * self.rng.randn(3, 3)
         k.log_noise = np.log(1e-2)
         return k
 
     def test_gradient(self):
         y, weights, m, h = np.array([0.05, 0.9]), np.array([0.7, 0.2]), 20, 1e-5
-        for smoothness in (1.5, 2.5):
-            k = self.kernel(smoothness)
+        for kind in KERNELS:
+            k = self.kernel(kind)
 
             def loss():
                 f = k.condition(self.X, self.Y, self.noise, np.zeros(2))
@@ -66,8 +72,14 @@ class TestStreamKernel(unittest.TestCase):
                 setattr(k, name, p)
                 self.assertAlmostEqual((up - down) / (2 * h), value, places=6)
 
+    def test_slopes_of_the_kernels(self):
+        r2, h = np.linspace(0.01, 9.0, 50), 1e-6
+        for kernel in KERNELS.values():
+            np.testing.assert_allclose(kernel(r2)[1], (kernel(r2 + h)[0] - kernel(r2 - h)[0]) / (2 * h), rtol=1e-6)
+            self.assertEqual(kernel(np.zeros(1))[0][0], 1.0)
+
     def test_left_out_score(self):
-        k = self.kernel(1.5)
+        k = self.kernel('matern32')
         f = k.condition(self.X, self.Y, self.noise, np.zeros(2))
         amplitude, total = f['chi2'] / 19, np.zeros(2)
         for i in range(20):
@@ -78,7 +90,7 @@ class TestStreamKernel(unittest.TestCase):
         np.testing.assert_allclose(total, f['score'], atol=1e-6)
 
     def test_outputs_do_not_mix(self):
-        k = self.kernel(2.5)
+        k = self.kernel('matern52')
         both = k.condition(self.X, self.Y, self.noise, np.zeros(2))
         for j in range(2):
             one = k.condition(self.X, self.Y[:, j:j + 1], self.noise, np.zeros(1))
@@ -260,6 +272,24 @@ class TestStreamGP(unittest.TestCase):
         for g in (learner, loaded):
             g.batch_update(self.X[400:450], self.y[400:450], 1e-6)
         np.testing.assert_array_equal(loaded.predict(self.X[500:520]), learner.predict(self.X[500:520]))
+
+    def test_chosen_kernels(self):
+        """Kernels by name and a function of the user, also after saving; the default is the first of these."""
+        plain, mean, _ = run(self.X, self.y)
+        named, same, _ = run(self.X, self.y, kernels=('matern32', 'matern52'), residual_kernel='matern52')
+        np.testing.assert_array_equal(same, mean)
+        self.assertEqual(len(plain.kernels), 3)
+        for kwargs in (dict(kernels=('matern52', cauchy)), dict(kernels=('rbf',), residual_kernel=cauchy),
+                       dict(kernels=(cauchy,), network=False)):
+            learner, mean, sigma = run(self.X, self.y, **kwargs)
+            self.assertEqual(len(learner.kernels), len(kwargs['kernels']) + kwargs.get('network', True))
+            error = np.abs(mean - self.y)[600:]
+            self.assertLess(np.sqrt(np.mean(error ** 2)), 0.05 * np.ptp(self.y))
+            self.assertGreater(np.mean(error <= 2 * sigma[600:]), 0.85)
+            with tempfile.TemporaryDirectory() as folder:
+                learner.save(os.path.join(folder, 'learner.pkl'))
+                loaded = StreamGP.load(os.path.join(folder, 'learner.pkl'))
+            np.testing.assert_array_equal(loaded.predict(self.X[:5]), learner.predict(self.X[:5]))
 
     def test_before_any_point(self):
         mean, std = StreamGP(n_outputs=2).predict(np.zeros((3, 4)))
