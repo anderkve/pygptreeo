@@ -15,9 +15,14 @@ import numpy as np
 
 
 def emulate(run, method, tolerance, audit=0.0, relative=False):
-    """For every point of the stream whether it was left unevaluated, and the error of its prediction in
-    tolerances. The tolerance is a share of the range of the target, or with ``relative`` of the value at
-    the point: of the predicted value where the learner decides, and of the true value for the error."""
+    """Runs the emulator test on one stream.
+
+    A point is evaluated, and learned, only if the predicted sigma is above the tolerance: a share
+    of the range of the target, or with ``relative`` a share of the predicted value. A random
+    share ``audit`` of the other points is evaluated as well. Returns, per point, whether it was
+    skipped, and the error of its prediction in tolerances (with ``relative``, the tolerance of
+    the true value).
+    """
     X, y, y_obs, sigma, _, _ = bench.make_data(*run)
     scale = np.ptp(y)
     np.random.seed(run[4])
@@ -39,9 +44,9 @@ def path_of(run, method, tolerance, audit, relative=False):
 
 
 def one(a):
-    """One run, which is stored beside the runs of bench.py. Returns the share of the points after the first
-    quarter that were not evaluated, how many of them were wrong by more than 2 and 5 tolerances, their number
-    and their RMS error."""
+    """One run, stored beside the runs of bench.py. Returns, for the points after the first quarter:
+    the share that was skipped, how many of these were wrong by more than 2 and by more than 5
+    tolerances, their number, and their RMS error."""
     import os
     import warnings
     warnings.simplefilter('ignore')

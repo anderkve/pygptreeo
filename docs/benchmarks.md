@@ -2881,30 +2881,29 @@ twelfth time against a median of 0.1 s, and none above 0.35 s with `release`.
 
 ## 12. StreamGP
 
-`StreamGP()` at its defaults against the tree. The scripts are in
-`research/stream_gp/` (`bench.py` runs a learner over a stream and stores
-every prediction, `report.py` makes the tables, `emulate.py` is the test of
-section 12.3).
+`StreamGP()` with its default settings against the tree. The scripts are in
+`research/stream_gp/`.
 
 * Every point is predicted before the learner gets it. A stream has 5000
-  points and one seed unless stated. **Late** is the last quarter of a stream.
-* Errors and the **CRPS** (a score of a prediction and its sigma together) are
-  relative to `GPTree()` at its defaults, as geometric means over the runs.
-  Lower is better.
-* Coverage is the fraction of the late errors within one sigma, and **within
-  2 sigma** that within two (0.68 and 0.95 for a normal distribution).
-* Three sets of targets. The settings of `StreamGP` were chosen on nine
-  **development** targets: `gaussian_peaks`, `rotated_rosenbrock`,
+  points and one seed unless stated. **Late** means the last quarter of a
+  stream.
+* Errors and the **CRPS** (a score for a prediction together with its sigma)
+  are relative to `GPTree()` with its default settings, as geometric means
+  over the runs. Lower is better.
+* **Coverage** is the fraction of the late errors within one sigma, and
+  **within 2 sigma** the fraction within two (0.68 and 0.95 for normally
+  distributed errors).
+* There are three sets of targets. The settings of `StreamGP` were chosen on
+  nine **development** targets: `gaussian_peaks`, `rotated_rosenbrock`,
   `step_ridge` (6D), `chirp` (4D), `eggholder` (3D), `relic_density`,
   `resonance_xsec`, `branching_ratio` and `oscillation_probability`. The
   tables are for 14 **held-out** targets (`ackley`, `griewank`, `levy` (6D),
   `michalewicz` (5D), `rastrigin`, `himmelblau` (4D), `active_peaks` (10D)
-  and the other seven of `examples/target_functions_physics.py`) and 12
-  **fresh** ones, standard test functions that were set aside before the last
-  changes to the method (`research/stream_gp/fresh_targets.py`: borehole,
-  piston, OTL circuit, wing weight, robot arm, Hartmann, Friedman, Shekel,
-  Schwefel, Styblinski-Tang, Gramacy-Lee and Dette-Pepelyshev, with 2 to 10
-  inputs).
+  and the other seven of `examples/target_functions_physics.py`) and for 12
+  **fresh** targets, a second held-out set of standard test functions
+  (`research/stream_gp/fresh_targets.py`: borehole, piston, OTL circuit, wing
+  weight, robot arm, Hartmann, Friedman, Shekel, Schwefel, Styblinski-Tang,
+  Gramacy-Lee and Dette-Pepelyshev, with 2 to 10 inputs).
 * "Neighbours" is `predict_from='neighbours'`, "oblique leaves"
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
@@ -3232,11 +3231,7 @@ Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
 * A search among 100 000 points with 6 inputs takes 0.07 ms when all points
   are in cells, and 0.9 ms when half of them were stored after the cells were
   made (0.19 and 2.5 ms with 20 inputs). Making the cells takes 76 ms (158
-  ms). The cells are therefore made again when 2500 points are new. In the
-  runs above the kernels kept changing, which makes the cells anew as well,
-  and a prediction took as long without this limit (0.96 against 0.99 ms
-  over the last 10 000 points). The limit is for runs in which the kernels
-  stop changing.
+  ms). This is why the cells are made again when 2500 points are new.
 * With 6 inputs `StreamGP` takes 0.32 kB per point at 5000 points and 23 MB
   after 100 000 points, in memory and in a saved file. `GPTree()` takes 2 kB
   per point: 215 MB after 100 000 points, and 186 MB in a saved file.
@@ -3247,21 +3242,17 @@ with 6 inputs) with room for 2000 points, for several rules to choose the
 tenth of the points that is dropped at the limit. Late error relative to the
 learner without a limit, as the geometric mean over the targets:
 
-| the points that go | de | nested, measured | random walk | uniform | all | error on uniform test points |
+| the points that are dropped | de | nested, measured | random walk | uniform | all | error on uniform test points |
 |---|---:|---:|---:|---:|---:|---:|
-| longest unused as a neighbour | 1.66 | 1.31 | 1.63 | 1.44 | 1.51 | 2.12 |
-| the oldest | 1.65 | 1.18 | 1.48 | 1.26 | 1.38 | 1.84 |
-| random | 1.41 | 1.18 | 1.23 | 1.21 | 1.25 | 1.40 |
-| predicted most accurately on arrival | 4.26 | 0.91 | 1.01 | 0.99 | 1.40 | 0.80 |
-| the same, of all but the newest quarter | 2.48 | 0.91 | 1.11 | 0.91 | 1.23 | 0.82 |
-| half most accurate, half random (in use) | 1.15 | 1.06 | 1.12 | 0.99 | **1.08** | 1.04 |
+| longest unused as a neighbour | 2.34 | 1.26 | 1.88 | 1.36 | 1.66 | 2.17 |
+| the oldest | 1.45 | 1.24 | 1.59 | 1.26 | 1.38 | 2.11 |
+| random | 1.71 | 1.22 | 1.37 | 1.16 | 1.35 | 1.40 |
+| predicted most accurately on arrival | 3.16 | 0.87 | 1.10 | 0.97 | 1.31 | 0.80 |
+| the same, of all but the newest quarter | 2.34 | 0.90 | 1.13 | 0.89 | 1.21 | 0.91 |
+| half most accurate, half random (in use) | 1.17 | 1.07 | 1.21 | 0.93 | **1.09** | 1.04 |
 
-Other random numbers gave 1.33 for the random rule and 1.17 for the one in
-use. The coverage (0.78) and the time per point did not change with a limit.
-The table was measured with the tanh units that the network had at first.
-With the learner as it is now the rule in use gives 1.17, 1.07, 1.21 and 0.93
-on the four kinds of stream, 1.09 over all of them and 1.04 on the test
-points.
+The coverage (0.76 to 0.77) and the time per point did not change with a
+limit.
 
 ### 12.7 Variants that were tried
 

@@ -1,26 +1,28 @@
-"""Search for the stored points nearest to a query, in a metric that changes slowly."""
+"""Finds the stored points nearest to an input point, for StreamGP."""
 import numpy as np
 
 CELL = 64           # points per cell, up to twice as many
 CELLS_SEARCHED = 16
-BRUTE_FORCE = 1500  # below this many points every point is compared
-MOST_NEW = 2500     # the cells are made again before more points than this are in none of them
+BRUTE_FORCE = 1500  # with fewer points there are no cells, and every point is compared
+MOST_NEW = 2500     # the cells are made again when more points than this are in no cell
 
 
 class NearestPoints:
-    """The points in the metric of the last rebuild, in cells of equal size, and those stored since then.
+    """The points sorted into cells, for a fast search of the nearest ones.
 
-    The cells come from halving the points again and again along the direction in
-    which they spread most. A search compares the points of the cells nearest to
-    the query, so its result is approximate.
+    The cells are made by halving the points again and again, each time along the
+    direction in which they spread most. A search compares the points of the
+    cells nearest to the input point and the points added since the cells were
+    made, so its result is approximate. Distances are ``|(x - x') A|``, where
+    ``A`` comes from the metric given to `rebuild`.
     """
 
     def __init__(self, d):
         self.d = d
-        self.A = None                          # the metric of the search: distances are |(x - x') A|
-        self.X = np.empty((64, d))             # all points times A
+        self.A = None
+        self.X = np.empty((64, d))             # all points, times A
         self.n = 0
-        self.n_cells, self.n_in_cells = 0, 0
+        self.n_cells, self.n_in_cells = 0, 0   # number of cells, and of points in them
 
     def add(self, x):
         if self.n == len(self.X):
@@ -29,7 +31,8 @@ class NearestPoints:
         self.n += 1
 
     def is_outdated(self, M):
-        """Whether the metric ``M`` of unit trace differs enough from the one in use, or too many points are in no cell."""
+        """Whether the cells should be made again: the metric ``M`` (of unit trace) differs
+        enough from the one in use, or too many points are in no cell."""
         new = self.n - self.n_in_cells
         if self.A is None or new > max(BRUTE_FORCE, min(0.5 * self.n, MOST_NEW)):
             return True
@@ -38,7 +41,7 @@ class NearestPoints:
         return np.abs(M - self.M).sum() > 0.1
 
     def rebuild(self, M, X):
-        """Sets the metric ``M`` for the points ``X``, which take the place of those there were."""
+        """Makes the cells for the points ``X`` in the metric ``M``. ``X`` replaces the points held so far."""
         w, V = np.linalg.eigh(M)
         self.M, self.A = M, V * np.sqrt(np.maximum(w, 1e-12))
         self.n = len(X)
@@ -62,12 +65,16 @@ class NearestPoints:
         self.n_cells, self.n_in_cells = len(i), i.size
 
     def search(self, x, m, skip=None):
-        """Indices of about the ``m`` nearest points, the furthest first."""
+        """The indices of the ``m`` points nearest to ``x``, the furthest first. ``skip`` is an
+        index that is left out."""
         q = x @ self.A
         if self.n_cells:
-            gap = np.maximum(np.maximum(self.low - q, q - self.high), 0)
+            gap = np.maximum(np.maximum(self.low - q, q - self.high), 0)      # from the box of each cell
             c = np.einsum('ij,ij->i', gap, gap)
-            c = np.argpartition(c, CELLS_SEARCHED)[:CELLS_SEARCHED] if self.n_cells > CELLS_SEARCHED else np.arange(self.n_cells)
+            if self.n_cells > CELLS_SEARCHED:
+                c = np.argpartition(c, CELLS_SEARCHED)[:CELLS_SEARCHED]
+            else:
+                c = np.arange(self.n_cells)
             D = np.concatenate((self.cells[c].reshape(-1, self.d), self.X[self.n_in_cells:self.n])) - q
             index = np.concatenate((self.members[c].ravel(), np.arange(self.n_in_cells, self.n)))
         else:
@@ -81,7 +88,8 @@ class NearestPoints:
         return i if index is None else index[i]
 
     def distance_from_centre(self, x, i):
-        """The distance of ``x`` from the mean of the points ``i``, over the root mean square of theirs."""
+        """The distance of ``x`` from the mean of the points ``i``, in units of the root mean
+        square distance of these points from their mean."""
         P = self.X[i]
         centre = P.mean(0)
         P = P - centre

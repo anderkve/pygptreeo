@@ -741,108 +741,89 @@ curves, and `benchmarks.md`, section 10, what was measured on them.
 ## StreamGP: a learner without leaves
 
 `StreamGP` (`pygptreeo/stream_gp.py`) is a second learner beside `GPTree`. It
-keeps the points and no fitted GP. The measurements are in
-`docs/benchmarks.md`, section 12.
+stores the data points, but builds no tree and keeps no fitted GP. The
+measurements are in `docs/benchmarks.md`, section 12.
 
 ![What StreamGP does with each point of the stream](figures/stream_gp_algorithm.png)
 
-* **Why.** A leaf of the tree fits its kernel to its own `Nbar` points and
-  stores the factorisation of its GP. So a kernel is learned from few points,
-  and a change of a kernel or of the global model means fitting leaves again.
-  With predictions from the neighbours of a query, the leaf GPs are no longer
-  what predicts, and a kernel that all points share needs no partition.
-* **A prediction** takes the 64 stored points nearest to the query and solves
-  one GP of them with an unknown constant mean. Its amplitude has a closed
-  form, which makes the predictive density a Student t.
-* **The kernels learn from the predictions of new points.** A new point is
-  predicted before it is stored, and the gradient of the log density of that
-  prediction trains the kernels. This is the quantity the learner is judged
-  on, and the gradient reuses the matrices of the prediction. A kernel is a
-  Matern kernel of the distance `|(x - x') L|` with a full matrix `L`, a noise
-  term and a scale for the declared noise. A step is `L <- L (1 + S)` with `S`
-  in the coordinates of the kernel, so it does not depend on the units or on
-  a rotation of the inputs. The steps follow the mean of the gradient over 8
-  points, divided by the root of its running mean square.
-* **The start.** In the first 1000 points the kernels also train on stored
-  points, each predicted without itself: three per new point up to 200 points,
-  then one. At 15, 40, 100 and 190 points a grid of overall scales and noise
-  levels is tried on 128 points, since the gradient is slow to cross orders of
-  magnitude. At 200 points all kernels take the metric of the one used most,
-  and specialise from there.
-* **Three kernels, mixed at every query.** Two model the target (Matern 3/2
-  and 5/2) and one the residual of the network (Matern 5/2). The weight of a
-  kernel grows with the log density it gives the neighbours when each is left
-  out in turn. This enters with a small factor (0.05), so the weights are
-  soft: with sharper weights one kernel took nearly all the weight in most
-  predictions, and the errors were larger. In the training the kernels of the
-  target and the kernel of the residual are weighted apart, since the network
-  has been trained on the neighbours and makes their residuals look too
-  small. What each part of the method adds is measured in
-  `docs/benchmarks.md`, section 12.7.
-* **A kernel is a function of the squared distance** that returns the
-  correlation and its derivative by the squared distance (`kernels`,
-  `residual_kernel`: a name or such a function). The metric, the noise and
-  the amplitude belong to the learner, so this is all that a kernel has to
-  say, and the derivative is all that the training of the metric needs from
-  it. Kernels of one kind start equal and get the same gradients, so they
-  stay copies of each other: the kinds have to differ.
-* **The network** has three layers of 48 SiLU units. For every six points it
-  takes one damped Gauss-Newton step on 192 stored points, with momentum: a
-  linear system of the size of the minibatch. The damping is the mean squared
-  error of the newest points before they are trained on, so it falls as the
-  network improves and stays at the noise level for noisy targets. Predictions
-  use a running average of the weights. Since no factorisation is stored, the
-  network can change with every step. The units were tanh at first. With 20
-  and 40 inputs such a network was far behind that of the hybrid, which has
-  SiLU units, and training it more made it worse at new points
-  (`docs/benchmarks.md`, section 12.7).
+* **Why.** In the tree each leaf fits a kernel to its own `Nbar` points and
+  stores the fitted GP. A kernel is then learned from few points, and a
+  change of a kernel or of the global model means fitting leaves again.
+  `StreamGP` shares a few kernels between all points and fits a small GP
+  afresh for every prediction, so nothing has to be refitted when a kernel
+  changes.
+* **A prediction** uses the 64 stored points nearest to the input point. Each
+  kernel gives a GP prediction from them, with a constant mean and an
+  amplitude fitted to these 64 points, and the predictions are mixed.
+* **The kernels.** By default two kernels model the target function (Matern
+  3/2 and 5/2) and a third (Matern 5/2) models what the network leaves over.
+  Each has a matrix `L` that sets the distance `|(x - x') L|`, a noise term
+  and a scale for the noise given by the user. A kernel is given as a
+  function of the squared distance that returns the correlation and its
+  derivative. The learner finds the length scales, so this is all a kernel
+  has to provide. Two kernels of the same kind would stay copies of each
+  other, since they start equal and get the same updates.
+* **Mixing.** The weight of a kernel in a prediction grows with how well it
+  predicts each of the 64 neighbours from the other 63. The weights are kept
+  soft, so that usually more than one kernel contributes.
+* **Training the kernels.** Each new point is predicted before it is stored.
+  The training signal is the log density that a kernel's prediction gave to
+  the true value. Its gradient by `L`, the noise term and the noise scale is
+  averaged over 8 points and followed by an Adam-like step. The matrix is
+  updated as `L <- L (1 + S)`, so that a step does not depend on the units or
+  on a rotation of the inputs. Of the two kernels for the target function,
+  the one that describes a point and its neighbours better gets most of that
+  point's gradient, which lets the two specialise. The third kernel always
+  gets the full gradient: the network has been trained on the neighbours, so
+  this kernel looks better on them than it is on new points.
+* **The first points.** Up to 1000 points the kernels also train on stored
+  points, each predicted without itself: three per new point up to 200
+  points, then one. At 15, 40, 100 and 190 points a few overall length scales
+  and noise levels are tried on 128 points, because gradient steps are slow
+  to change them by orders of magnitude. At 200 points all kernels take the
+  matrix `L` of the most used one, and develop separately from there.
+* **The network** has three layers of 48 SiLU units and learns the
+  large-scale shape of the target function. For every six new points it
+  takes one damped Gauss-Newton step with momentum, on these points and about
+  186 stored ones. The damping follows the network's recent error on new
+  points. Predictions use a running average of the weights.
 * **The neighbours** are the nearest points in the average of the kernels'
-  metrics, each scaled to unit trace. The points lie in cells of equal number,
-  made by halving along the direction of largest extent, and a search looks
-  through the 16 cells nearest to the query. Points stored since the cells
-  were made are compared one by one, so the cells are made again when the
-  metric has changed enough, or when half of the points or 2500 of them are
-  new. The second limit keeps the time of a search level in long runs.
-* **Sigma.** The sigma of each kernel is scaled to cover 68% of the errors the
-  kernel made at the neighbours when they arrived. That of the mixture is then
-  scaled to its errors at the last 200 points, so that one sigma covers 68% of
-  them and two sigma 95%. The errors have heavier tails than a normal
-  distribution, so the second condition usually decides and one sigma covers
-  more than 68%. With the first condition alone, a stream that sat at the edge
-  of a flat region had 20% of its errors beyond 5 sigma: the many points that
-  are predicted exactly set the scale for the few that are not. Beyond the
-  neighbours sigma grows with the distance from their centre, by a slope
-  learned from the last predictions made there. With `noise_is_real=True` the
-  declared noise is taken out of the last errors and their mean, plus its
-  standard error, sets the scale: a quantile of such differences is dominated
-  by the noise.
-* **A prediction leaves the range of the targets seen** by at most the width
-  of that range. A kernel with long length scales otherwise continues a trend
-  without limit.
-* **Several outputs** share the kernels, so one factorisation per kernel
-  serves all of them. Each output has its own amplitude, weights of the
-  kernels, network and scaling of sigma. The noise in the kernel matrix is the
-  mean over the outputs of the declared variance relative to the output's
-  variance.
-* **The memory limit** counts the learner's arrays. At the limit a tenth of
-  the points are dropped. Half of them are those that were predicted most
-  accurately when they arrived: they add least to what the others say. The
-  other half are random, which thins all regions alike. Dropping only the
-  accurately predicted points empties the region a converging scan is in,
-  where every new point is predicted well. Dropping the oldest points, or
-  those longest unused as neighbours, gives up whole regions, and cost more
-  accuracy on every kind of stream that was tried (`docs/benchmarks.md`,
-  section 12).
-* **Use as an emulator.** A caller that skips the evaluation of points with
-  a small sigma gives the learner no errors to check itself against, where
-  it is used most. A random share of these points should be evaluated all the
-  same: with 2% of them, no run of the tests had more than 6% of the skipped
-  points wrong by more than two tolerances, against 56% in one run without
-  (`docs/benchmarks.md`, section 12.3).
-* **What it lacks** against the tree: predictions cost about five times as
-  much as a leaf's own GP, they step where the set of neighbours changes, and
-  with 20 or more inputs the hybrid is the more accurate one on most targets,
-  by less than 45% on most of these.
+  metrics. The points are sorted into cells of 64 to 128 points, and a search
+  looks through the 16 cells nearest to the input point and through the
+  points added since the cells were made. The cells are made again when the
+  metric has changed enough, or when half of the points, or 2500 of them, are
+  new. This keeps the search time level in long runs.
+* **The uncertainty.** The sigma of a kernel is first scaled to cover 68% of
+  the errors this kernel made at the 64 neighbours when they arrived. The
+  sigma of the mixture is then scaled to the last 200 errors, so that one
+  sigma covers at least 68% of them and two sigma at least 95%. The errors
+  have heavier tails than a normal distribution, so the second condition
+  usually decides, and one sigma covers more than 68%. For an input point
+  outside its neighbours, sigma grows with the distance from them, at a rate
+  learned from the recent predictions at such points. With
+  `noise_is_real=True` the given noise is subtracted from the recent errors
+  before sigma is scaled to them.
+* **Extrapolation.** A prediction is kept within the range of the target
+  values seen so far, extended by its width on either side.
+* **Several outputs** share the kernels, so one matrix factorisation per
+  kernel serves all outputs. Each output has its own amplitude, mixing
+  weights, network and scaling of sigma.
+* **The memory limit.** When the learner's arrays reach the limit, a tenth of
+  the points are dropped. Half of these are the points that were predicted
+  most accurately when they arrived, which carry the least information. The
+  other half are random. Without the random half, a scan that has converged
+  would only lose points in the region it is in, where every new point is
+  predicted well.
+* **Use as an emulator.** If the evaluation of points with a small sigma is
+  skipped, the learner gets no feedback where it is used most. A small random
+  share of these points should still be evaluated (2% in our tests,
+  `docs/benchmarks.md`, section 12.3).
+* **Limitations.** A prediction takes about five times as long as with the
+  default tree. Predictions can change abruptly, by a small amount, where the
+  set of neighbours changes. With 20 or more inputs a tree with the `'net'`
+  global model is more accurate on most of our test functions.
+* **Alternatives** to the parts described here are compared in
+  `docs/benchmarks.md`, section 12.7.
 
 ## Tried and dropped
 

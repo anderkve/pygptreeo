@@ -15,13 +15,13 @@ def target(X):
 
 
 def cauchy(r2):
-    """A kernel of the user: the correlation at the squared distance r2, and its derivative by r2."""
+    """A user-defined kernel: the correlation at the squared distance r2, and its derivative by r2."""
     k = 1 / (1 + r2)
     return k, -k ** 2
 
 
 def run(X, y, sigma=1e-6, **kwargs):
-    """The learner after the stream, and its predictions of every point before it got it."""
+    """Runs a stream: each point is predicted, then learned. Returns the learner and the predictions."""
     learner = StreamGP(random_state=0, **kwargs)
     y = np.reshape(y, (len(X), -1))
     mean, std = np.empty(y.shape), np.empty(y.shape)
@@ -156,7 +156,6 @@ class TestNearestPoints(unittest.TestCase):
             self.assertNotIn(7, points.search(X[7], 20, skip=7))
             self.assertEqual(len(np.unique(points.search(X[7], 64, skip=7))), min(64, n - 1))
 
-
     def test_cells_are_made_again_with_many_new_points(self):
         X = np.random.RandomState(0).rand(23000, 3)
         M = np.eye(3) / 3
@@ -206,7 +205,7 @@ class TestStreamGP(unittest.TestCase):
         self.assertLess(cover[True], cover[False] - 0.05)
 
     def test_sigma_grows_away_from_the_points(self):
-        """A stream that moves along the first input, and queries further ahead of it."""
+        """The stream moves along the first input. Sigma grows for input points further ahead of it."""
         rng = np.random.RandomState(0)
         X = rng.rand(1500, 3); X[:, 0] = np.linspace(0, 0.6, 1500) + 0.02 * rng.randn(1500)
         learner, *_ = run(X, np.sin(15 * X[:, 0]) + X[:, 1] * X[:, 2])
@@ -225,7 +224,7 @@ class TestStreamGP(unittest.TestCase):
         self.assertLess(learner.predict([5.0, 0.05, 0.05])[0][0, 0], 3.001)
 
     def test_odd_streams(self):
-        """A constant target, a constant input, the same point again and again, and one input."""
+        """A constant target, a constant input, one point repeated, and a single input."""
         rng = np.random.RandomState(0)
         same = np.tile(self.X[:1], (250, 1))
         flat = self.X[:250].copy(); flat[:, 1] = 0.5
@@ -237,7 +236,7 @@ class TestStreamGP(unittest.TestCase):
             self.assertLess(np.abs(mean[100:] - y[100:]).max(), 0.6)
 
     def test_a_flat_region_trains_no_kernel(self):
-        """Neighbours with one and the same target leave the kernels of the target as they are."""
+        """Points in a region where the target is constant do not change the kernels."""
         X = np.random.RandomState(0).rand(1300, 3)
         y = target(X)
         X[1000:] += 5
@@ -251,7 +250,7 @@ class TestStreamGP(unittest.TestCase):
         np.testing.assert_allclose(learner.predict(X[-5:])[0], 2.0, atol=1e-9)
 
     def test_batches(self):
-        """`batch_update` and `update` alone leave the learner as `predict` and `update` in turn do."""
+        """`batch_update` gives the same learner as `predict` and `update` point by point."""
         a, *_ = run(self.X[:300], self.y[:300])
         b, c = StreamGP(random_state=0), StreamGP(random_state=0)
         b.batch_update(self.X[:300], self.y[:300], 1e-6)
@@ -274,7 +273,7 @@ class TestStreamGP(unittest.TestCase):
         np.testing.assert_array_equal(loaded.predict(self.X[500:520]), learner.predict(self.X[500:520]))
 
     def test_chosen_kernels(self):
-        """Kernels by name and a function of the user, also after saving; the default is the first of these."""
+        """Kernels chosen by name and a user-defined kernel work, also after saving and loading."""
         plain, mean, _ = run(self.X, self.y)
         named, same, _ = run(self.X, self.y, kernels=('matern32', 'matern52'), residual_kernel='matern52')
         np.testing.assert_array_equal(same, mean)
@@ -298,7 +297,7 @@ class TestStreamGP(unittest.TestCase):
 
 class TestMemoryLimit(unittest.TestCase):
     def test_stays_within_the_limit(self):
-        """A stream that moves along the first input."""
+        """A stream that moves along the first input, with a memory limit."""
         rng = np.random.RandomState(0)
         X = rng.rand(3000, 3); X[:, 0] = np.linspace(0, 1, 3000) + 0.03 * rng.randn(3000)
         y = np.sin(8 * X[:, 0]) + X[:, 1] * X[:, 2]
@@ -335,7 +334,7 @@ class TestOutputs(unittest.TestCase):
         self.y = target(self.X)
 
     def test_outputs_that_agree(self):
-        """An output that is another in other units is predicted as the other, and as one output alone."""
+        """An output that is another output in other units gets the same predictions in those units."""
         Y = np.column_stack((self.y, 3 * self.y + 1))
         _, one, one_sigma = run(self.X, self.y, network=False)
         _, two, two_sigma = run(self.X, Y, sigma=(1e-6, 3e-6), n_outputs=2, network=False)

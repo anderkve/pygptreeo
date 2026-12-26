@@ -1,4 +1,4 @@
-"""Standard test functions on the unit cube, set aside for the last check of a change to the method.
+"""Standard test functions on the unit cube: a second set of held-out targets for bench.py.
 
 Each takes the points as columns, like the targets of ``examples/target_functions.py``.
 """

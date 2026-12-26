@@ -1,9 +1,10 @@
-"""StreamGP against the plain tree on the points of a parameter scan.
+"""StreamGP and the default tree on the points of a parameter scan.
 
 The stream is every point that a differential evolution scan evaluates while it
 minimises a 4D Rosenbrock function. Both learners predict each point before
-they get it. Prints the prequential error and the coverage of sigma over the
-last quarter of the stream, and the time per point.
+they learn it. Prints the error of these predictions and the share of them
+within one and two sigma, over the last quarter of the stream, and the time per
+point.
 
     OMP_NUM_THREADS=1 python examples/example_stream_gp.py
 """
