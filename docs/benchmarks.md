@@ -3136,6 +3136,12 @@ for the tree) and 0.01 to 0.15% beyond 5 sigma (0.06 to 3.8%), except for
 `active_peaks` on the uniform stream with 0.9%. The time per point along such
 a stream is in section 12.6.
 
+A nested sampling of `eft_signal_strength` that is not stopped converges to a
+point: over the second half of its 100 000 points the inputs spread over
+2e-6 of the box and the target over 1e-9 of its range. Both learners stayed
+finite. The RMS error there was 3e-14 for `StreamGP`, with 97% of the errors
+within 2 sigma, and 3e-9 for the tree.
+
 ![Streams of 100 000 points](figures/stream_gp_long.png)
 
 ### 12.5 Several outputs
