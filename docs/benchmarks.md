@@ -3209,6 +3209,11 @@ the network had at first.
   tanh and SiLU units in one network, half of each: 0.86 and 0.84.
   Two networks, one of each kind, each with a kernel on its residual: 0.66
   and 0.85, at 30 to 60% more time per point.
+* **A wider network of SiLU units.** With 96 units per layer in place of 48
+  the late error was 0.88 of that with 48 on both sets of development runs
+  (lower in 10 of the 12 runs with 20 and 40 inputs and in 7 of the 15 with
+  few), at 40 to 50% more time per point. With 64 units it was 0.93 and 0.89,
+  at 30 to 40% more time.
 * **Leaves with kernels of their own.** A tree divided the points into leaves
   of at most 512, and each leaf had its own version of the two Matern 5/2
   kernels: a copy of that of the leaf it was cut from, trained on the
@@ -3255,8 +3260,9 @@ the network had at first.
   version) at 40% more time per prediction. 128 to 512 neighbours changed the
   error on two development targets by less than 6%, at 2.5 to 50 times the
   time.
-* **A larger or longer-trained network of tanh units.** With 20 inputs, three and six times
-  as many steps gave a late error 21 to 49% higher on two development
-  targets, also with twice the minibatch or twice the width. A weight decay
-  lowered it by 7 to 16% there and raised it by 3 to 4% with 6 inputs.
+* **A larger or longer-trained network of tanh units.** With 20 inputs,
+  three and six times as many steps gave a late error 21 to 49% higher on two
+  development targets, also with twice the minibatch or twice the width. A
+  weight decay lowered it by 7 to 16% there and raised it by 3 to 4% with 6
+  inputs.
 
