@@ -2,6 +2,8 @@
 
     python curves.py [LEARNER,LEARNER...] [--families a,b] [--n 800] [--seeds 0,1,2] [--jobs 4]
 
+The learners are listed in `make`.
+
 A learner gets the curves of a family one by one and predicts each from its
 parameters before it learns it. The table has the NRMSE of the second half of
 the predictions (the RMSE over all grid points, divided by the range of the
@@ -62,9 +64,41 @@ STANDARD = ['matter_power', 'eft_distribution', 'jet_spectrum', 'dust_sed', 'z_l
             'ringdown', 'peak_counts_mc']
 
 
+class GridInput:
+    """A single-output StreamGP with the grid coordinate of a curve as one more
+    input. The points of the first 10 curves are added in random order.
+    ``together``: the argument of that name of ``batch_update`` for a curve."""
+
+    def __init__(self, p, together):
+        from pygptreeo import StreamGP
+        self.gp, self.together = StreamGP(random_state=0), together
+        self.grid, self.first, self.rng = np.linspace(0, 1, p), [], np.random.RandomState(0)
+
+    def points(self, x):
+        return np.column_stack((np.tile(x, (len(self.grid), 1)), self.grid))
+
+    def predict(self, x):
+        return [a[:, 0] for a in self.gp.predict(self.points(x))]
+
+    def update(self, x, y, s):
+        if self.first is None:
+            self.gp.batch_update(self.points(x), y, s, together=self.together)
+            return
+        self.first.append((self.points(x), y, s))
+        if len(self.first) == 10:
+            X, Y, S = (np.concatenate(a) for a in zip(*self.first))
+            order = self.rng.permutation(len(Y))
+            self.gp.batch_update(X[order], Y[order], S[order])
+            self.first = None
+
+
 def make(learner, p):
     """The functions that predict at one point and add one point, for a learner by name."""
     from pygptreeo import GPTree, Default_GPR, StreamGP
+    if learner.startswith('grid'):
+        # grid: the grid coordinate as an input; grid_together: a curve's points are added together
+        gp = GridInput(p, learner == 'grid_together')
+        return gp.predict, gp.update
     if learner.startswith('tree'):
         # tree_shared, tree_aligned: Matern 5/2 leaves; _default: the default leaves; _gp, _net: a global model
         parts = learner.split('_')

@@ -830,9 +830,28 @@ measurements are in `docs/benchmarks.md`, section 12.
     10 and 20 inputs the networks lowered the error 11 to 25 times; with 3 or
     4 inputs they make no difference.
   * A feature that moves along the grid with the inputs is not followed.
-    Where a narrow peak or a sharp edge moves across much of the grid, the
-    tree with `output_model='aligned'` is more accurate (see "Tried and
-    dropped").
+* **The grid coordinate as an input** is the alternative for a curve with
+  such a feature. A learner with one output gets the parameters and the grid
+  coordinate as inputs, and each grid point of a curve as a data point. A
+  grid point is then predicted from points of nearby curves at nearby grid
+  positions, wherever the feature lies on them, and one network learns the
+  whole function. On `zprime_spectrum` the error was 10 times lower than with
+  the curve as the outputs and 3 times lower than with the tree's alignment.
+  On the oscillating families it was 6 to 100 times higher. A curve takes
+  about 50 times as long, and every grid point is stored as a point
+  (`docs/benchmarks.md`, section 12.8). Two things are needed:
+  * The points of a curve are added with `batch_update(..., together=True)`.
+    Otherwise a point is predicted with its neighbours on the same curve
+    already stored. Sigma is then too small for a new curve, and the kernels
+    learn little about the parameters.
+  * The first curves are added with their points in random order (ten curves
+    in our tests). After a single curve, the second one makes the length
+    scales of the parameters so short that no curve helps to predict
+    another, and the learner does not recover.
+* **Points that arrive together.** With `together=True`, `batch_update`
+  predicts every point of the batch from the points stored before it, and
+  the kernels and sigma learn from these predictions. This is also how a
+  batch is predicted in a scan that evaluates points in parallel.
 * **The memory limit.** When the learner's arrays reach the limit, a tenth of
   the points are dropped. Half of these are the points that were predicted
   most accurately when they arrived, which carry the least information. The
@@ -846,8 +865,9 @@ measurements are in `docs/benchmarks.md`, section 12.
 * **Limitations.** A prediction takes about five times as long as with the
   default tree. Predictions can change abruptly, by a small amount, where the
   set of neighbours changes. With 20 or more inputs a tree with the `'net'`
-  global model is more accurate on most of our test functions. Curves are not
-  aligned.
+  global model is more accurate on most of our test functions. A stream
+  that starts with a single value of some inputs can leave the kernels with
+  length scales from which they do not recover.
 * **Alternatives** to the parts described here are compared in
   `docs/benchmarks.md`, section 12.7.
 
@@ -1090,7 +1110,8 @@ measurements are in `docs/benchmarks.md`, section 12.
   it was 1.4 times lower and still 2.3 times that of the tree, whose leaves
   fit their warps again as they fill. An update took at least as long as
   with the tree. The warps would add what the leaves already provide, at the
-  same cost.
+  same cost, and the grid coordinate as an input does better on
+  `zprime_spectrum`.
 
 ## Known limitations
 

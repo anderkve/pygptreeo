@@ -273,6 +273,22 @@ class TestStreamGP(unittest.TestCase):
         for other in (b, c):
             np.testing.assert_array_equal(other.predict(self.X[500:520]), (mean, std))
 
+    def test_points_that_arrive_together(self):
+        """With ``together`` each point of a batch is predicted without the others."""
+        rng = np.random.RandomState(0)
+        X = rng.rand(320, 3)
+        X[300:] = X[300] + 1e-3 * rng.randn(20, 3)      # a cluster of points near each other
+        y = target(X)
+        surprise = {}
+        for together in (True, False):
+            learner = StreamGP(random_state=0)
+            learner.batch_update(X[:300], y[:300], 1e-6)
+            before = learner.predict(X[300:])[0][:, 0]
+            learner.batch_update(X[300:], y[300:], 1e-6, together=together)
+            surprise[together] = learner.surprise[300:320]
+        np.testing.assert_allclose(surprise[True], (y[300:] - before) ** 2 / learner.spread[0], rtol=1e-9)
+        self.assertLess(np.median(surprise[False][5:]), 0.1 * np.median(surprise[True][5:]))
+
     def test_save_and_load(self):
         learner, *_ = run(self.X[:400], self.y[:400])
         with tempfile.TemporaryDirectory() as folder:

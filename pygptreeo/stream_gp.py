@@ -390,7 +390,7 @@ class StreamGP:
         for j, network in enumerate(self.networks):
             network.observe(self.X[:self.n], targets[:self.n, j], noise[:self.n, j], NETWORK_EVERY)
 
-    def batch_update(self, X, y, sigma):
+    def batch_update(self, X, y, sigma, together=False):
         """Adds several data points, one after the other.
 
         Args:
@@ -398,13 +398,21 @@ class StreamGP:
             y: The target values, shape (N, n_outputs), or (N,) for one output.
             sigma: The standard deviations of the noise: one number, or an
                 array of shape (N,) or (N, n_outputs).
+            together (bool): Whether the points arrive together, e.g. from
+                evaluations in parallel. Each point is then predicted from
+                the points stored before this call, and the kernels and
+                sigma learn from these predictions. The predictions take
+                about 0.1 MB per point while the points are added.
         """
         X = np.atleast_2d(np.asarray(X, float))
         N = len(X)
         y = np.asarray(y, float).reshape(N, -1)
         sigma = np.asarray(sigma, float)
         sigma = np.broadcast_to(sigma[:, None] if sigma.ndim == 1 else sigma, y.shape)
+        predictions = [self._predict(x) for x in X] if together and self.n >= 3 else []
         for i in range(N):
+            if predictions:
+                self.last = self.clock, X[i], predictions[i]
             self.update(X[i], y[i], sigma[i])
 
     def _calibrate(self, f, squared_error):
