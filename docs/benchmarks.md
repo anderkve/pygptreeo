@@ -2918,9 +2918,9 @@ behind the tables: the 223 streams of 5000 points of sections 12.1, 12.2 and
 From the left: the late error of every run, the error of `StreamGP` relative
 to that of `GPTree()` along the stream, and the share of the runs with an
 error below 1% and below 0.1% of the range of the target. The median error of
-`StreamGP` is level with that of the tree at 100 points, 0.76 of it at 350
-points, 0.39 at 1500 and 0.29 at the end. After 1400 points the error is below
-0.1% of the range in 37% of the runs with `StreamGP` and in 15% with the tree.
+`StreamGP` is level with that of the tree at 100 points, 0.79 of it at 350
+points, 0.40 at 1500 and 0.29 at the end. After 1400 points the error is below
+0.1% of the range in 36% of the runs with `StreamGP` and in 15% with the tree.
 Before 100 points the tree with its default settings has no fit yet.
 
 ![Learning curves](figures/stream_gp_learning_curves.png)
@@ -2942,26 +2942,25 @@ The 14 held-out targets on the three kinds of stream (42 runs):
 | oblique leaves, neighbours | 0.72 | 0.65 | 0.80 | 0.87 | 0.71 | 0.90 | 1.5% |
 | `'net'`, `steps_per_update=1`, neighbours | 0.66 | 0.63 | 1.12 | 1.02 | 0.70 | 0.88 | 2.4% |
 | `'net'`, neighbours | 0.56 | 0.60 | 1.05 | 0.84 | 0.71 | 0.89 | 2.6% |
-| `StreamGP()` | **0.31** | **0.20** | **0.67** | **0.58** | 0.77 | 0.96 | **0.2%** |
-| `StreamGP(network=False)` | 0.48 | 0.33 | 0.69 | 0.81 | 0.77 | 0.96 | 0.1% |
+| `StreamGP()` | **0.30** | **0.20** | **0.68** | **0.58** | 0.78 | 0.96 | 0.2% |
+| `StreamGP(network=False)` | 0.48 | 0.33 | 0.70 | 0.80 | 0.77 | 0.96 | **0.1%** |
 
 The means contain a few very large gains: the median late error of `StreamGP`
-is 0.49 of that of `GPTree()`, with a lower error in 41 of the 42 runs.
+is 0.50 of that of `GPTree()`, with a lower error in 41 of the 42 runs.
 Against the best of the four tree configurations of each run the median is
-0.82, with a lower error in 34 runs, and at 100 to 1000 points 0.98 (24
-runs). Its largest losses to the best tree configuration are factors of 2.1
-(`jet_spectrum`, uniform, where a handful of points decide the error), 1.5
+0.82, with a lower error in 32 runs, and at 100 to 1000 points 0.98 (23
+runs). Its largest losses to the best tree configuration are factors of 1.9
 (`loop_decay_width`, sweeping) and 1.2. Over three seeds (126 runs) the late
-error is 0.30 and the CRPS 0.20, with a lower late error than `GPTree()` in
-122 runs.
+error is 0.29 and the CRPS 0.20, with a lower late error than `GPTree()` in
+119 runs.
 
 By kind of stream, `StreamGP` relative to `GPTree()`:
 
 | stream | late error | CRPS | error on uniform test points | coverage | coverage on the test points |
 |---|---:|---:|---:|---:|---:|
-| uniform | 0.38 | 0.27 | 0.34 | 0.78 | 0.76 |
-| random walk | 0.24 | 0.14 | 1.14 | 0.77 | 0.62 |
-| sweeping | 0.32 | 0.20 | 0.50 | 0.77 | 0.69 |
+| uniform | 0.35 | 0.26 | 0.33 | 0.77 | 0.76 |
+| random walk | 0.26 | 0.15 | 1.20 | 0.77 | 0.54 |
+| sweeping | 0.30 | 0.19 | 0.48 | 0.78 | 0.68 |
 
 After a random walk the learner is no better than the tree away from the
 stream, and its sigma is too small there.
@@ -2973,11 +2972,11 @@ The 12 fresh targets on the same streams (36 runs):
 | `GPTree()` | 1.00 | 1.00 | 1.00 | 1.00 | 0.68 | 0.89 | 2.3% |
 | oblique leaves, neighbours | 0.66 | 0.72 | 0.92 | 0.82 | 0.68 | 0.90 | 1.7% |
 | `'net'`, neighbours | 0.51 | 0.88 | 1.00 | 0.66 | 0.68 | 0.87 | 4.2% |
-| `StreamGP()` | **0.10** | **0.08** | **0.65** | **0.26** | 0.74 | 0.95 | **0.1%** |
+| `StreamGP()` | **0.10** | **0.08** | **0.66** | **0.25** | 0.73 | 0.95 | **0.1%** |
 
-Its late error is below that of `GPTree()` in all 36 runs and below that of
-the best of the three tree configurations in 32, with a median of 0.23 of it.
-The largest loss is a factor of 1.3 (`shekel`, random walk).
+Its late error is below that of `GPTree()` in 35 of the 36 runs and below
+that of the best of the three tree configurations in 32, with a median of
+0.23 of it. The largest loss is a factor of 1.3 (`shekel`, random walk).
 
 ### 12.2 Streams of a scanner
 
@@ -2996,22 +2995,22 @@ a few hundred over the 5000 points.
 
 | targets | stream | runs | late error | CRPS | coverage | within 2 sigma | beyond 5 sigma | tree: coverage | tree: within 2 sigma | tree: beyond 5 sigma |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| held-out | de | 14 | 0.13 | 0.10 | 0.78 | 0.96 | 0.1% | 0.71 | 0.91 | 1.0% |
-| | nested | 14 | 0.02 | 0.02 | 0.78 | 0.96 | 0.1% | 0.70 | 0.91 | 1.4% |
-| | de, measured | 14 | 0.25 | 0.17 | 0.77 | 0.96 | 0.1% | 0.70 | 0.89 | 1.9% |
-| | nested, measured | 14 | 0.25 | 0.18 | 0.77 | 0.96 | 0.1% | 0.69 | 0.89 | 1.9% |
-| | random walk, measured | 14 | 0.33 | 0.26 | 0.78 | 0.96 | 0.2% | 0.72 | 0.91 | 1.9% |
-| | all | 70 | 0.14 | 0.11 | 0.78 | 0.96 | 0.1% | 0.70 | 0.90 | 1.6% |
+| held-out | de | 14 | 0.12 | 0.09 | 0.77 | 0.96 | 0.2% | 0.71 | 0.91 | 1.0% |
+| | nested | 14 | 0.02 | 0.02 | 0.77 | 0.96 | 0.2% | 0.70 | 0.91 | 1.4% |
+| | de, measured | 14 | 0.24 | 0.17 | 0.77 | 0.95 | 0.1% | 0.70 | 0.89 | 1.9% |
+| | nested, measured | 14 | 0.24 | 0.17 | 0.77 | 0.96 | 0.2% | 0.69 | 0.89 | 1.9% |
+| | random walk, measured | 14 | 0.33 | 0.26 | 0.79 | 0.95 | 0.1% | 0.72 | 0.91 | 1.9% |
+| | all | 70 | 0.14 | 0.11 | 0.77 | 0.96 | 0.2% | 0.70 | 0.90 | 1.6% |
 | fresh | de | 12 | 0.03 | 0.02 | 0.74 | 0.95 | 0.1% | 0.67 | 0.90 | 1.6% |
-| | nested | 12 | 0.03 | 0.01 | 0.73 | 0.95 | 0.0% | 0.66 | 0.88 | 3.5% |
-| | de, measured | 12 | 0.04 | 0.03 | 0.75 | 0.95 | 0.1% | 0.67 | 0.89 | 1.3% |
+| | nested | 12 | 0.03 | 0.01 | 0.72 | 0.95 | 0.1% | 0.66 | 0.88 | 3.5% |
+| | de, measured | 12 | 0.04 | 0.03 | 0.74 | 0.95 | 0.1% | 0.67 | 0.89 | 1.3% |
 | | nested, measured | 12 | 0.06 | 0.04 | 0.74 | 0.95 | 0.1% | 0.66 | 0.88 | 1.7% |
-| | random walk, measured | 12 | 0.22 | 0.16 | 0.74 | 0.95 | 0.2% | 0.67 | 0.89 | 2.7% |
+| | random walk, measured | 12 | 0.23 | 0.18 | 0.73 | 0.95 | 0.2% | 0.67 | 0.89 | 2.7% |
 | | all | 60 | 0.06 | 0.03 | 0.74 | 0.95 | 0.1% | 0.67 | 0.89 | 2.2% |
 
 The late error of `StreamGP` is below that of `GPTree()` in 68 of the 70
-held-out runs and in all 60 fresh ones. On uniform test points after the
-stream its error is 0.45 and 0.17 of that of the tree.
+held-out runs and in 59 of the 60 fresh ones. On uniform test points after
+the stream its error is 0.43 and 0.17 of that of the tree.
 
 Against the stronger configurations of the tree, on the held-out targets
 with three of the five streams (de, nested measured and random walk
@@ -3022,11 +3021,11 @@ measured, 42 runs):
 | `GPTree()` | 1.00 | 1.00 | 1.00 | 1.00 | 0.71 | 0.90 | 1.6% |
 | oblique leaves, neighbours | 0.75 | 0.72 | 0.87 | 0.91 | 0.71 | 0.90 | 1.8% |
 | `'net'`, neighbours | 0.60 | 0.64 | 1.01 | 0.66 | 0.70 | 0.89 | 2.0% |
-| `StreamGP()` | **0.22** | **0.16** | **0.70** | **0.49** | 0.78 | 0.96 | **0.1%** |
+| `StreamGP()` | **0.21** | **0.16** | **0.71** | **0.47** | 0.78 | 0.96 | **0.2%** |
 
 The late error of `StreamGP` is below that of the best of the three tree
-configurations in 32 of these runs, with a median of 0.84 of it and largest
-losses of factors of 1.4 (`loop_decay_width` on the random walk) and 1.2.
+configurations in 33 of these runs, with a median of 0.80 of it and largest
+losses of factors of 1.5 (`loop_decay_width` on the random walk) and 1.1.
 
 ### 12.3 Emulator use
 
@@ -3039,20 +3038,21 @@ first quarter of each stream:
 | | not evaluated | of these, error above 2 tolerances | above 5 tolerances | worst run, above 2 tolerances | RMS error of these, in tolerances |
 |---|---:|---:|---:|---:|---:|
 | `GPTree()` | 59.0% | 12.1% | 5.8% | 100% | 8.3 |
-| `StreamGP()` | 65.5% | 1.0% | 0.04% | 60% | 0.52 |
-| `GPTree()`, 2% audited | 57.0% | 3.1% | 0.80% | 100% | 1.41 |
-| `StreamGP()`, 2% audited | 64.6% | 0.29% | 0.02% | 6.9% | 0.41 |
+| `StreamGP()` | 65.4% | 0.9% | 0.04% | 56% | 0.49 |
+| `GPTree()`, 2% audited | 57.0% | 3.1% | 0.80% | 55% | 1.41 |
+| `StreamGP()`, 2% audited | 64.4% | 0.28% | 0.03% | 5.7% | 0.37 |
 
 "Audited" means that a random 2% of the points with a sigma below the
 tolerance are evaluated all the same. A learner that is never checked cannot
 notice that it has gone wrong: in the worst run of `StreamGP` without audits
 (`neutralino_mass` under differential evolution, where the tolerance is wide
 against the values the scan converges to) it stopped evaluating after the
-first points and was off by 2.2 tolerances from then on, as was the tree. With
-the audits two of its 3645 unevaluated points in that run were above 2
-tolerances. In 66 of the 130 runs without audits no unevaluated point of
-`StreamGP` was above 2 tolerances, and in 2 runs more than 5% were; for the
-tree more than 5% were in 56 runs.
+first points and was off by 2.0 tolerances from then on, as was the tree. With
+the audits 12 of its 3644 unevaluated points in that run were above 2
+tolerances. In 65 of the 130 runs without audits no unevaluated point of
+`StreamGP` was above 2 tolerances, and in 3 runs more than 5% were; for the
+tree more than 5% were in 56 runs. The worst run in the table is the worst
+of those with at least 20 unevaluated points.
 
 ![Emulator use along the stream](figures/stream_gp_emulator.png)
 
@@ -3071,8 +3071,8 @@ noise-free target, and so are the coverages:
 | `GPTree()` | 1.00 | 1.00 | 0.83 | 0.96 | 0.4% |
 | oblique leaves, neighbours | 0.92 | 0.98 | 0.84 | 0.96 | 0.3% |
 | `'net'`, neighbours | 0.71 | 0.85 | 0.86 | 0.97 | 0.4% |
-| `StreamGP()` | **0.68** | 0.81 | 0.90 | 0.99 | 0.0% |
-| `StreamGP(noise_is_real=True)` | **0.68** | **0.63** | 0.82 | 0.96 | 0.7% |
+| `StreamGP()` | **0.70** | 0.81 | 0.90 | 0.99 | 0.0% |
+| `StreamGP(noise_is_real=True)` | **0.70** | **0.64** | 0.83 | 0.97 | 0.5% |
 
 Late error in % of the range of the target against the number of inputs, for
 `GPTree()` / `'net'` with neighbours / `StreamGP()`, on uniform streams
@@ -3080,17 +3080,17 @@ Late error in % of the range of the target against the number of inputs, for
 
 | target | 5 inputs | 10 inputs | 20 inputs | 40 inputs |
 |---|---:|---:|---:|---:|
-| active_peaks | 1.14 / 0.03 / **0.01** | 4.51 / 0.24 / **0.09** | 12.95 / 0.84 / **0.06** | 12.97 / 1.17 / **0.31** |
-| levy | 9.80 / 6.93 / **6.72** | 13.09 / **9.73** / 10.99 | 15.34 / **11.32** / 11.92 | 15.37 / **11.55** / 13.12 |
-| ackley | 6.31 / **5.40** / 5.70 | 8.92 / **6.18** / 6.63 | 13.86 / **6.69** / 7.95 | 15.76 / **8.09** / 11.18 |
-| step_ridge | 3.72 / **1.38** / 1.40 | 7.00 / 1.73 / **1.13** | 11.91 / **1.93** / 1.94 | 15.20 / **4.58** / 7.54 |
-| michalewicz | | | 17.13 / 19.24 / **15.83** | 14.31 / 16.13 / **12.97** |
-| griewank | | | 11.41 / **0.56** / 0.80 | 14.71 / **1.55** / 5.40 |
-| rastrigin | | | 15.08 / **11.77** / 12.21 | 15.08 / **12.32** / 12.89 |
+| active_peaks | 1.14 / 0.03 / **< 0.01** | 4.51 / 0.24 / **0.09** | 12.95 / 0.84 / **0.11** | 12.97 / 1.17 / **0.31** |
+| levy | 9.80 / **6.93** / **6.93** | 13.09 / **9.73** / 10.95 | 15.34 / **11.32** / 11.77 | 15.37 / **11.55** / 13.03 |
+| ackley | 6.31 / **5.40** / 5.61 | 8.92 / **6.18** / 6.61 | 13.86 / **6.69** / 7.77 | 15.76 / **8.09** / 9.70 |
+| step_ridge | 3.72 / **1.38** / 1.44 | 7.00 / 1.73 / **1.10** | 11.91 / **1.93** / **1.93** | 15.20 / **4.58** / 6.64 |
+| michalewicz | | | 17.13 / 19.24 / **17.09** | **14.31** / 16.13 / 15.30 |
+| griewank | | | 11.41 / **0.56** / 0.79 | 14.71 / **1.55** / 4.93 |
+| rastrigin | | | 15.08 / **11.77** / 12.11 | 15.08 / **12.32** / 13.14 |
 
-With 20 and 40 inputs `StreamGP` is ahead of `GPTree()` in all 14 runs and
-behind the hybrid in ten, by less than 45% in eight of them and by factors of 1.6
-(`step_ridge`, 40 inputs) and 3.5 (`griewank`, 40 inputs).
+With 20 and 40 inputs `StreamGP` is ahead of `GPTree()` in 13 of the 14 runs
+and behind the hybrid in nine, by 3 to 45% in eight of them and by a factor
+of 3.2 (`griewank`, 40 inputs).
 
 Late error in % of the range after 40 000 points (`'net'` with
 `steps_per_update=1` and neighbours):
@@ -3098,12 +3098,12 @@ Late error in % of the range after 40 000 points (`'net'` with
 | target, stream | `GPTree()` | `'net'` | `StreamGP()` |
 |---|---:|---:|---:|
 | eft_signal_strength, uniform | 0.129 | 0.015 | **0.001** |
-| eft_signal_strength, random walk | 0.201 | 0.027 | **0.002** |
-| dilepton_spectrum, uniform | 1.071 | 0.637 | **0.311** |
-| dilepton_spectrum, random walk | 1.627 | 0.801 | **0.145** |
-| active_peaks (10D), uniform | 2.230 | 0.239 | **0.054** |
+| eft_signal_strength, random walk | 0.201 | 0.027 | **0.003** |
+| dilepton_spectrum, uniform | 1.071 | 0.637 | **0.324** |
+| dilepton_spectrum, random walk | 1.627 | 0.801 | **0.133** |
+| active_peaks (10D), uniform | 2.230 | 0.239 | **0.047** |
 | active_peaks (10D), random walk | 2.781 | 0.028 | **0.005** |
-| ackley (6D), uniform | 4.960 | 4.219 | **0.465** |
+| ackley (6D), uniform | 4.960 | 4.219 | **0.471** |
 | ackley (6D), random walk | 0.820 | 0.133 | **0.060** |
 
 ### 12.5 Several outputs
@@ -3117,11 +3117,11 @@ and the time per point for an update and a prediction:
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
-| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.84 to 0.97 | 6.0 to 6.8 |
-| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 2.61 | 1.72 | 0.81 to 0.95 | 1.5 to 2.9 |
-| four `StreamGP()` | 0.31 | < 0.01 | 0.02 | 0.94 to 0.95 | 8.0 to 10.0 |
-| `StreamGP(n_outputs=4)` | **0.25** | < 0.01 | 0.02 | 0.95 | 3.7 to 4.0 |
-| `StreamGP(n_outputs=4, network=False)` | 0.96 | 0.02 | 0.18 | 0.95 to 0.96 | 1.0 to 1.6 |
+| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.84 to 0.97 | 4.3 to 5.2 |
+| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 2.61 | 1.72 | 0.81 to 0.95 | 1.4 to 1.7 |
+| four `StreamGP()` | 0.30 | < 0.01 | 0.02 | 0.94 to 0.96 | 6.4 to 6.5 |
+| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.02 | 0.94 to 0.96 | 2.7 to 2.8 |
+| `StreamGP(n_outputs=4, network=False)` | 0.95 | 0.02 | 0.18 | 0.94 to 0.96 | 0.8 to 0.9 |
 
 The times are for four runs at a time on four cores. The outputs of one
 `StreamGP` share the kernels. This is as accurate here as a learner per
@@ -3135,27 +3135,28 @@ machine, on uniform streams of 3000 points of `ackley`:
 
 | inputs | `GPTree()` | `'net'`, `steps_per_update=1`, neighbours | `StreamGP()` | `StreamGP(network=False)` |
 |---:|---:|---:|---:|---:|
-| 6 | 0.92 + 0.18 | 8.2 + 1.1 | 1.13 + 0.92 | 0.56 + 0.54 |
-| 10 | 1.76 + 0.18 | 9.0 + 1.2 | 1.04 + 0.88 | 0.46 + 0.52 |
-| 20 | 3.82 + 0.18 | 10.7 + 1.3 | 1.08 + 0.94 | 0.52 + 0.60 |
-| 40 | 9.22 + 0.20 | 19.9 + 1.5 | 1.24 + 1.15 | 0.61 + 0.79 |
+| 6 | 0.89 + 0.17 | 7.8 + 1.1 | 1.04 + 0.83 | 0.49 + 0.47 |
+| 10 | 1.76 + 0.18 | 8.4 + 1.2 | 1.01 + 0.86 | 0.43 + 0.50 |
+| 20 | 3.84 + 0.19 | 10.4 + 1.3 | 1.08 + 0.92 | 0.51 + 0.57 |
+| 40 | 11.9 + 0.19 | 18.2 + 1.4 | 1.26 + 1.29 | 0.61 + 0.75 |
+
+Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
 
 ![Time per point](figures/stream_gp_time.png)
 
-* Over 20 000 points with 6 inputs the times were 1.06 + 0.20 ms for
-  `GPTree()` and 0.75 + 0.98 ms for `StreamGP()`. On the points of a
+* Over 20 000 points with 6 inputs the times were 1.03 + 0.19 ms for
+  `GPTree()` and 0.69 + 0.91 ms for `StreamGP()`. On the points of a
   differential evolution scan (`relic_density`, 4 inputs, 20 000 points) they
-  were 1.47 + 0.26 ms and 0.68 + 0.94 ms.
+  were 1.16 + 0.19 ms and 0.64 + 0.90 ms.
 * An update of `StreamGP` costs three times as much during the first 1000
-  points, which are used for training again: 2.0 ms, and 0.6 to 0.7 ms after
+  points, which are used for training again: 1.8 to 2.0 ms, and 0.6 ms after
   them.
-* A prediction of `StreamGP` took 0.83 ms over the first 1000 points and
-  1.05 ms over the last 5000 of 20 000.
-* Its slowest single call took 27 to 34 ms, when the cells of the neighbour
-  search are made again. That of the tree took 80 to 200 ms, for the fit of a
-  leaf.
-* With 6 inputs `StreamGP` takes 0.36 kB per point (0.40 kB in a saved file),
-  against 2 kB for `GPTree()`.
+* A prediction of `StreamGP` took 0.81 ms over the first 1000 points and
+  0.93 ms over the last 5000 of 20 000.
+* Its slowest single call took 27 ms, when the cells of the neighbour search
+  are made again. That of the tree took 80 to 135 ms, for the fit of a leaf.
+* With 6 inputs `StreamGP` takes 0.32 kB per point, in memory and in a saved
+  file, against 2 kB for `GPTree()`.
 
 **The memory limit.** Streams of 8000 points of four development targets
 (`relic_density`, `resonance_xsec`, and `gaussian_peaks` and `step_ridge`
@@ -3175,14 +3176,49 @@ learner without a limit, as the geometric mean over the targets:
 Other random numbers gave 1.33 for the random rule and 1.17 for the one in
 use. The coverage (0.78) and the time per point did not change with a limit.
 The table was measured with the tanh units that the network had at first.
-With the SiLU units the rule in use gives 1.37, 0.99, 1.24 and 0.99 on the
-four kinds of stream, 1.14 over all of them and 1.05 on the test points.
+With the learner as it is now the rule in use gives 1.19, 1.06, 1.24 and 0.93
+on the four kinds of stream, 1.10 over all of them and 1.03 on the test
+points.
 
 ### 12.7 Variants that were tried
 
-Unless a network is the subject, these were measured with the tanh units that
-the network had at first.
+The first three entries and those on the network were measured with SiLU
+units, the others with the tanh units that the network had at first.
 
+* **What each part adds.** Parts of the learner switched off one at a time:
+  the late error / CRPS relative to the complete learner on the development
+  runs, and the same for the error over points 100 to 1000 ("early").
+
+  | switched off | 3 to 6 inputs (15 runs) | early | 20 and 40 inputs (12 runs) |
+  |---|---:|---:|---:|
+  | the grid of scales and noise levels at the start | 1.04 / 1.02 | 1.14 | 0.98 / 0.98 |
+  | the shared metric at 200 points | 1.06 / 1.04 | 0.99 | 1.00 / 1.00 |
+  | the training on stored points in the first 1000 | 1.02 / 0.98 | 1.12 | 1.00 / 1.00 |
+  | these three together | 1.07 / 1.04 | 1.40 | 0.99 / 0.99 |
+  | the Matern 3/2 kernel | 1.11 / 1.12 | 1.06 | 0.98 / 0.99 |
+  | both kernels of the target | 1.26 / 1.30 | 1.28 | 1.03 / 1.05 |
+  | the separate weighting of the residual kernel in the training | 1.18 / 1.24 | 1.00 | 0.99 / 0.99 |
+  | the weighting of the neighbour metric by the use of the kernels | 1.01 / 1.01 | 0.99 | 1.00 / 1.00 |
+
+  With many inputs the network does most of the work and no single part
+  matters much. With few inputs the three kernels and the start matter most.
+  The table was measured before the two parts of the next entry were removed.
+* **Two parts that were removed.** The weights of the kernels also counted
+  the log density that each kernel had given the nearer half of the
+  neighbours when they arrived, and the gradient of the metric had a term
+  that kept the length scales from falling far below the distance of the
+  neighbours. Without the two the late error was 0.97 of that with them on
+  the held-out targets (126 runs), 1.00 on the fresh ones (36), 1.02 with
+  noise (13), 0.95 with 5 to 40 inputs (22), and 1.01 on the scanner streams
+  of both sets (130). The CRPS was 0.99 to 1.03. In the emulator test of
+  section 12.3 without audits, 0.92% of the unevaluated points were above 2
+  tolerances, against 1.00%.
+* **The sigma of each kernel scaled at the neighbours**, the first of the two
+  scalings of sigma, was kept. Without it the CRPS changed by less than 2%,
+  but the share of the late errors beyond 5 sigma rose on five of the six
+  sets of runs above (from 0.20 to 0.25% on the held-out targets and from
+  0.11 to 0.20% on the fresh scanner streams), and in the emulator test 0.54%
+  of the unevaluated points were above 5 tolerances, against 0.04%.
 * **tanh units in the network.** The late error with SiLU units relative to
   that with tanh units:
 

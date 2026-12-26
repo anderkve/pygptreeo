@@ -770,12 +770,13 @@ keeps the points and no fitted GP. The measurements are in
 * **Three kernels, mixed at every query.** Two model the target (Matern 3/2
   and 5/2) and one the residual of the network (Matern 5/2). The weight of a
   kernel grows with the log density it gives the neighbours when each is left
-  out in turn, and with the log density it gave the nearer half of them when
-  they arrived. The second part protects against the network, which has been
-  trained on the neighbours and makes their residuals look too small. Both
-  enter with small factors (0.05 and 0.075), so the weights are soft: with
-  factors four times larger one kernel took nearly all the weight in most
-  predictions, and the errors were larger.
+  out in turn. This enters with a small factor (0.05), so the weights are
+  soft: with sharper weights one kernel took nearly all the weight in most
+  predictions, and the errors were larger. In the training the kernels of the
+  target and the kernel of the residual are weighted apart, since the network
+  has been trained on the neighbours and makes their residuals look too
+  small. What each part of the method adds is measured in
+  `docs/benchmarks.md`, section 12.7.
 * **The network** has three layers of 48 SiLU units. For every six points it
   takes one damped Gauss-Newton step on 192 stored points, with momentum: a
   linear system of the size of the minibatch. The damping is the mean squared
@@ -824,8 +825,8 @@ keeps the points and no fitted GP. The measurements are in
 * **Use as an emulator.** A caller that skips the evaluation of points with
   a small sigma gives the learner no errors to check itself against, where
   it is used most. A random share of these points should be evaluated all the
-  same: with 2% of them, no run of the tests had more than 7% of the skipped
-  points wrong by more than two tolerances, against 60% in one run without
+  same: with 2% of them, no run of the tests had more than 6% of the skipped
+  points wrong by more than two tolerances, against 56% in one run without
   (`docs/benchmarks.md`, section 12.3).
 * **What it lacks** against the tree: predictions cost about five times as
   much as a leaf's own GP, they step where the set of neighbours changes, and

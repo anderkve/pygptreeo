@@ -6,7 +6,7 @@ import numpy as np
 
 from pygptreeo import StreamGP
 from pygptreeo.nearest_points import NearestPoints
-from pygptreeo.stream_gp import PRIOR, StreamKernel
+from pygptreeo.stream_gp import StreamKernel
 from pygptreeo.stream_network import StreamNetwork, silu
 
 
@@ -48,7 +48,7 @@ class TestStreamKernel(unittest.TestCase):
                 f = k.condition(self.X, self.Y, self.noise, np.zeros(2))
                 chi2 = f['chi2'] + (y - f['mean']) ** 2 / f['v']
                 each = 0.5 * np.log(f['v']) + (m + 1) / 2 * np.log(chi2) - m / 2 * np.log(f['chi2'])
-                return weights @ each + weights.sum() * 0.5 * PRIOR * np.sum(f['Z'] ** 2) / m
+                return weights @ each
 
             metric, noise, amplitude = k.gradient(k.condition(self.X, self.Y, self.noise, np.zeros(2)), y, weights)
             L = k.L
