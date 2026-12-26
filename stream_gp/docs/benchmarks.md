@@ -693,7 +693,12 @@ description of the target as a user would give it
 ranges, and a few expectations) and was told not to read the code of the
 target. For `from_code` it also had the source code of the target, and was
 told to treat the computation as expensive: to use combinations of inputs,
-thresholds, prefactors and powers, and not to rebuild the result.
+thresholds, prefactors and powers, and not to rebuild the result. The
+descriptions were written with the code of the targets at hand, so they may
+name more of what matters than a user would. The guide has since been
+revised with what the test showed: the rules on the limits of the input
+range, on coordinates that saturate, on inputs that are left out and on
+looking at the default learner first.
 
 | target | `StreamGP()`, late error in % of the range | described | from the code | to evaluate: default / described / from the code |
 |---|---:|---:|---:|---:|
@@ -790,5 +795,12 @@ evaluate and 12.9% of those of the held-out targets.
   than two tolerances, with and without a prior. The exception is the
   priors from the code on the targets with the added part: 0.55%, and 14%
   in the worst run.
+* **Longer streams.** The described priors on a uniform stream and a
+  differential evolution of 40 000 points for each target (22 runs, suite
+  `physics_long`). Over the last quarter of these streams the error is 0.07
+  of that of `StreamGP()`, against 0.17 after their first 5000 points, so
+  the gain grows with the stream. It is lower in 18 of the 22 runs and more
+  than 10% higher in three, all on `jet_spectrum` and `eft_signal_strength`
+  (by up to 1.6). The share of points to evaluate is 0.5%, against 5.6%.
 * **Time.** The priors add 10 to 20% to the time per point, for the calls
   of the two functions and the larger number of coordinates.
