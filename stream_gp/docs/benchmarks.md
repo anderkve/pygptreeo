@@ -292,18 +292,19 @@ The same shares along the first 12 streams, in batches of 1000 points:
 Four held-out targets with the same four inputs as the outputs of one
 learner (`dilepton_spectrum`, `jet_spectrum`, `loop_decay_width` and
 `neutralino_mass`), on a uniform stream and on two scans whose energy is the
-sum of the "measured" energies of the four (section 2). Late error
+sum of the "measured" energies of the four (section 2), with the measured
+values of all four taken at one true point. Late error
 relative to `GPTree(n_outputs=4)`, as the geometric mean over the outputs,
 and the time per point for an update and a prediction, with one run at a
 time:
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
-| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.82 to 0.98 | 4.2 to 5.1 |
-| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 1.85 | 2.40 | 0.81 to 0.93 | 1.5 to 1.7 |
-| four `StreamGP()` | 0.25 | < 0.01 | 0.02 | 0.94 to 0.96 | 7.4 to 7.8 |
-| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.04 | 0.94 to 0.96 | 3.0 |
-| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.03 | 0.56 | 0.94 to 0.96 | 1.0 |
+| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.84 to 0.97 | 4.4 to 5.4 |
+| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 2.61 | 1.72 | 0.81 to 0.95 | 1.4 to 1.7 |
+| four `StreamGP()` | 0.32 | < 0.01 | 0.01 | 0.94 to 0.96 | 7.2 to 7.3 |
+| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.02 | 0.94 to 0.96 | 2.9 |
+| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.02 | 0.21 | 0.95 | 1.0 |
 
 The outputs of one `StreamGP` share the kernels. This is as accurate here as
 a learner per output, at less than half its time. Up to 32 outputs have a
@@ -363,7 +364,8 @@ learner without a limit, as the geometric mean over the targets:
 | half most accurate, half random (in use) | 1.67 | 0.96 | 1.03 | 0.93 | **1.12** | 0.96 |
 
 The coverage (0.76 to 0.77) and the time per point did not change with a
-limit.
+limit. The `de` column depends on the seed of the learner: for the rule in
+use it is 1.0 to 1.7 over three seeds, and the nested column 0.96 to 1.02.
 
 ## 7. What each part adds, and alternatives
 
