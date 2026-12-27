@@ -293,10 +293,9 @@ Four held-out targets with the same four inputs as the outputs of one
 learner (`dilepton_spectrum`, `jet_spectrum`, `loop_decay_width` and
 `neutralino_mass`), on a uniform stream and on two scans whose energy is the
 sum of the "measured" energies of the four (section 2), with the measured
-values of all four taken at one true point. Late error
-relative to `GPTree(n_outputs=4)`, as the geometric mean over the outputs,
-and the time per point for an update and a prediction, with one run at a
-time:
+values of all four taken at one true point. Late error relative to
+`GPTree(n_outputs=4)`, as the geometric mean over the outputs, and the time
+per point for an update and a prediction, with one run at a time:
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
