@@ -30,6 +30,7 @@ for x, y, sigma in data_stream:
 `sigma` is the standard deviation of the noise of `y`. `predict` takes an array of shape `(N, n_features)` and returns two arrays of shape `(N, n_outputs)`. The other options:
 
 - `batch_update(X, y, sigma)` adds many data points at once. With `together=True` the points are predicted before any of them is added, as for points that were evaluated in parallel.
+- `update(x, y, sigma, train=False)` stores a data point without training the kernels and the neural network on it, for a point that was already predicted well enough. Predictions far from the point then stay as they are.
 - `save(path)` writes the learner to a file, and `StreamGP.load(path)` reads it.
 - `n_outputs=p` gives a learner for `p` outputs, which share the kernels. For a curve on a grid as the outputs, add a smoother kernel: `kernels=('matern32', 'matern52', 'rbf')`. A peak or an edge that moves along the grid is not followed; [`docs/design.md`](docs/design.md) describes an alternative.
 - `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points: half of them those it predicted most accurately when they arrived, and half at random.

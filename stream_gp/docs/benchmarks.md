@@ -330,32 +330,34 @@ machine, on uniform streams of 3000 points of `ackley`:
 
 | inputs | `GPTree()` | `'net'`, `steps_per_update=1`, neighbours | `StreamGP()` | `StreamGP(network=False)` |
 |---:|---:|---:|---:|---:|
-| 6 | 0.89 + 0.17 | 7.8 + 1.1 | 1.04 + 0.83 | 0.49 + 0.47 |
-| 10 | 1.76 + 0.18 | 8.4 + 1.2 | 1.01 + 0.86 | 0.43 + 0.50 |
-| 20 | 3.84 + 0.19 | 10.4 + 1.3 | 1.08 + 0.92 | 0.51 + 0.57 |
-| 40 | 11.9 + 0.19 | 18.2 + 1.4 | 1.26 + 1.29 | 0.61 + 0.75 |
+| 6 | 0.89 + 0.17 | 7.8 + 1.1 | 1.14 + 0.81 | 0.56 + 0.46 |
+| 10 | 1.76 + 0.18 | 8.4 + 1.2 | 1.16 + 0.84 | 0.57 + 0.48 |
+| 20 | 3.84 + 0.19 | 10.4 + 1.3 | 1.23 + 0.93 | 0.65 + 0.56 |
+| 40 | 11.9 + 0.19 | 18.2 + 1.4 | 1.39 + 1.19 | 0.74 + 0.68 |
 
 Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
 
 ![Time per point](figures/stream_gp_time.png)
 
 * Over 100 000 points with 6 inputs the times were 1.00 + 0.18 ms for
-  `GPTree()` and 0.63 + 0.95 ms for `StreamGP()`. On the points of a
+  `GPTree()` and 0.79 + 0.91 ms for `StreamGP()`. On the points of a
   differential evolution scan (`relic_density`, 4 inputs, 100 000 points) they
-  were 1.36 + 0.20 ms and 0.61 + 0.97 ms.
-* An update of `StreamGP` costs three times as much during the first 1000
-  points, which are used for training again: 1.9 ms. After them it costs
-  0.6 ms, also at 100 000 points.
+  were 1.36 + 0.20 ms and 0.78 + 0.88 ms.
+* An update of `StreamGP` costs more during the first 1000 points, which are
+  used for training again: 2.0 ms. After them it costs 0.8 ms, also at
+  100 000 points. Of this, about 0.15 ms is the stored point that is
+  predicted again for every 8 updates, for the growth of sigma with the age
+  of the neighbours.
 * A prediction of `StreamGP` took 0.8 ms over the first 1000 points, 0.9 ms
   from there to 10 000 and 1.0 ms over the last 10 000 of 100 000.
-* Its slowest single call took 66 to 74 ms, when the cells of the neighbour
+* Its slowest single call took 66 to 81 ms, when the cells of the neighbour
   search are made again (100 ms with 10 inputs). That of the tree took 180 to
   210 ms, for the fit of a leaf.
 * A search among 100 000 points with 6 inputs takes 0.07 ms when all points
   are in cells, and 0.9 ms when half of them were stored after the cells were
   made (0.19 and 2.5 ms with 20 inputs). Making the cells takes 76 ms (158
   ms). This is why the cells are made again when 2500 points are new.
-* With 6 inputs `StreamGP` takes 0.32 kB per point at 5000 points and 23 MB
+* With 6 inputs `StreamGP` takes 0.32 kB per point at 5000 points and 24 MB
   after 100 000 points, in memory and in a saved file. `GPTree()` takes 2 kB
   per point: 215 MB after 100 000 points, and 186 MB in a saved file.
 

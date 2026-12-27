@@ -217,6 +217,36 @@ class TestStreamGP(unittest.TestCase):
             sigma.append(learner.predict(queries)[1].mean())
         self.assertTrue(sigma[0] < sigma[1] < sigma[2])
 
+    def test_sigma_grows_with_the_age_of_the_neighbours(self):
+        """The stream moves to a small region. If sigma then becomes too small for the stored points
+        elsewhere, it grows where the neighbours are old."""
+        rng = np.random.RandomState(0)
+        X = np.vstack((rng.rand(300, 3), 0.9 + 0.02 * rng.randn(300, 3)))
+        learner = StreamGP(random_state=0)
+        learner.batch_update(X, target(X), 1e-6)
+        old, new = np.full(3, 0.2), np.full(3, 0.9)
+        self.assertGreater(learner._predict(old)['age'], 0.45)
+        self.assertLess(learner._predict(new)['age'], 0.1)
+        learner.sigma_scale = learner.sigma_scale / 10
+        before = [learner.predict(x)[1][0, 0] for x in (old, new)]
+        for _ in range(100):
+            learner._check_old_point()
+        growth = [learner.predict(x)[1][0, 0] / b for x, b in zip((old, new), before)]
+        self.assertGreater(growth[0], 3)
+        self.assertLess(growth[1], 1.5)
+
+    def test_a_point_that_is_only_stored(self):
+        """With ``train=False`` a point is stored, and the kernels and the network stay as they are."""
+        learner, *_ = run(self.X[:400], self.y[:400])
+        before = [k.L.copy() for k in learner.kernels] + [W.copy() for W in learner.networks[0].W]
+        error = np.abs(learner.predict(self.X[400:440])[0][:, 0] - self.y[400:440]).max()
+        for x, y in zip(self.X[400:440], self.y[400:440]):
+            learner.update(x, y, 1e-6, train=False)
+        for a, b in zip([k.L for k in learner.kernels] + learner.networks[0].W, before):
+            np.testing.assert_array_equal(a, b)
+        self.assertEqual(learner.n, 440)
+        self.assertLess(np.abs(learner.predict(self.X[400:440])[0][:, 0] - self.y[400:440]).max(), 0.01 * error)
+
     def test_extrapolation_is_limited(self):
         X = 0.1 * self.X[:300]
         learner, *_ = run(X, 1 + 10 * X[:, 0])

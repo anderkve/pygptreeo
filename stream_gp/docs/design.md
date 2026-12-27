@@ -66,6 +66,16 @@ of pygptreeo, in the same repository.
   learned from the recent predictions at such points. With
   `noise_is_real=True` the given noise is subtracted from the recent errors
   before sigma is scaled to them.
+* **Old neighbours.** Sigma also grows with the age of the neighbours: the
+  share of all updates that came after the fourth newest of them. Since
+  these points arrived, the kernels and the network have changed, and sigma
+  is scaled to the last errors, which may come from another region. The rate
+  is learned from stored points. For every 8 updates one of them is
+  predicted from the others, picked evenly over the range of the inputs, and
+  its error counts if its neighbours are older than 0.2. In a test where the
+  stream came back to a region it had left, this lowered the share of
+  accepted predictions that were wrong by more than the tolerance from 0.7%
+  to 0.3%.
 * **Extrapolation.** A prediction is kept within the range of the target
   values seen so far, extended by its width on either side.
 * **Several outputs** share the kernels, so one matrix factorisation per
@@ -129,13 +139,22 @@ of pygptreeo, in the same repository.
 * **Use as an emulator.** If the evaluation of points with a small sigma is
   skipped, the learner gets no feedback where it is used most. A small random
   share of these points should still be evaluated (2% in our tests,
-  `benchmarks.md`, section 3).
+  `benchmarks.md`, section 3). If the prediction of such a point was within
+  the tolerance, the point can be added with `update(..., train=False)`: it
+  is stored, but the kernels and the network do not learn from it. While a
+  scan stays in a region that the learner predicts well, they then stay as
+  they are, and so do the predictions elsewhere.
 * **Limitations.** A prediction takes about five times as long as with the
   default tree. Predictions can change abruptly, by a small amount, where the
   set of neighbours changes. With 20 or more inputs a tree with the `'net'`
   global model is more accurate on most of our test functions. A stream
   that starts with a single value of some inputs can leave the kernels with
-  length scales from which they do not recover.
+  length scales from which they do not recover. Predictions in a region that
+  the stream has left keep changing while the kernels and the network learn
+  from new points elsewhere. In a test with a stream that moved into a small
+  region, the error at places that had been accurate rose from 0.2% to about
+  0.5% and stayed there, mostly at the edge of the stored points, and about
+  as many inaccurate places became accurate.
 * **Alternatives** to the parts described here are compared in
   `benchmarks.md`, section 7.
 
@@ -150,3 +169,10 @@ of pygptreeo, in the same repository.
   1.4 times lower and still 2.3 times that of the tree. An update took at
   least as long as with the tree, and the grid coordinate as an input does
   better on `zprime_spectrum`.
+* **Keeping predictions fixed in regions the stream has left**, while every
+  point trains the kernels and the network. Tried: training again on stored
+  points, also on points spread evenly over the inputs; kernel parameters
+  stored per point, or in versions by time; undoing or steering a step that
+  makes stored points elsewhere worse; limits on the length scales; and
+  training on a point only as far as its error exceeds its noise. None kept
+  the predictions fixed without a higher error at new points.
