@@ -298,11 +298,11 @@ and the time per point for an update and a prediction:
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
-| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.84 to 0.97 | 4.3 to 5.2 |
-| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 2.61 | 1.72 | 0.81 to 0.95 | 1.4 to 1.7 |
-| four `StreamGP()` | 0.30 | < 0.01 | 0.02 | 0.94 to 0.96 | 6.4 to 6.5 |
-| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.02 | 0.94 to 0.96 | 2.7 to 2.8 |
-| `StreamGP(n_outputs=4, network=False)` | 0.95 | 0.02 | 0.18 | 0.94 to 0.96 | 0.8 to 0.9 |
+| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.82 to 0.98 | 4.3 to 5.2 |
+| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 1.85 | 2.40 | 0.81 to 0.93 | 1.4 to 1.7 |
+| four `StreamGP()` | 0.25 | < 0.01 | 0.02 | 0.94 to 0.96 | 6.4 to 6.5 |
+| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.04 | 0.94 to 0.96 | 2.7 to 2.8 |
+| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.03 | 0.56 | 0.94 to 0.96 | 0.8 to 0.9 |
 
 The times are for four runs at a time on four cores. The outputs of one
 `StreamGP` share the kernels. This is as accurate here as a learner per
@@ -355,12 +355,11 @@ learner without a limit, as the geometric mean over the targets:
 
 | the points that are dropped | de | nested, measured | random walk | uniform | all | error on uniform test points |
 |---|---:|---:|---:|---:|---:|---:|
-| longest unused as a neighbour | 2.34 | 1.26 | 1.88 | 1.36 | 1.66 | 2.17 |
-| the oldest | 1.45 | 1.24 | 1.59 | 1.26 | 1.38 | 2.11 |
-| random | 1.71 | 1.22 | 1.37 | 1.16 | 1.35 | 1.40 |
-| predicted most accurately on arrival | 3.16 | 0.87 | 1.10 | 0.97 | 1.31 | 0.80 |
-| the same, of all but the newest quarter | 2.34 | 0.90 | 1.13 | 0.89 | 1.21 | 0.91 |
-| half most accurate, half random (in use) | 1.17 | 1.07 | 1.21 | 0.93 | **1.09** | 1.04 |
+| the oldest | 1.90 | 1.07 | 1.48 | 1.14 | 1.36 | 1.92 |
+| random | 2.04 | 1.07 | 1.15 | 1.11 | 1.29 | 1.28 |
+| predicted most accurately on arrival | 2.96 | 0.81 | 1.05 | 0.85 | 1.21 | 0.76 |
+| the same, of all but the newest quarter | 2.45 | 0.84 | 0.96 | 0.84 | 1.13 | 0.79 |
+| half most accurate, half random (in use) | 1.67 | 0.96 | 1.03 | 0.93 | **1.12** | 0.96 |
 
 The coverage (0.76 to 0.77) and the time per point did not change with a
 limit.
@@ -480,13 +479,13 @@ quarter of 5000 predictions:
 
 | target | as it is | on a circle |
 |---|---:|---:|
-| `oscillation_probability`, uniform stream (`delta_CP`, one period in its range) | 2.8e-3 | 4.2e-3 |
-| the same on a random walk | 1.0e-3 | 1.1e-3 |
-| 4 inputs, one period of the first in its range | 3.1e-6 | 2.0e-6 |
-| 4 inputs, four periods | 4.5e-5 | 2.6e-6 |
-| 6 inputs, four periods | 1.3e-2 | 7.0e-5 |
+| `oscillation_probability`, uniform stream (`delta_CP`, one period in its range) | 3.0e-3 | 4.5e-3 |
+| the same on a random walk | 1.1e-3 | 8.9e-4 |
+| 4 inputs, one period of the first in its range | 3.5e-6 | 2.0e-6 |
+| 4 inputs, four periods | 4.0e-5 | 2.6e-6 |
+| 6 inputs, four periods | 4.6e-2 | 7.4e-5 |
 
-It lowers the error 17 and 185 times where the target goes through four
+It lowers the error 15 and 620 times where the target goes through four
 periods within the range of the input, and changes little with one.
 
 ## 8. Curves as outputs
