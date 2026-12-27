@@ -549,37 +549,33 @@ one by one or with `batch_update(..., together=True)`:
 
 | family | the curve as outputs | grid as an input, points one by one | added together | tree, `'aligned'` |
 |---|---:|---:|---:|---:|
-| `matter_power` | 4.6e-6 | **2.8e-6** | 3.9e-6 | 1.4e-5 |
-| `eft_distribution` | 2.6e-6 | **5.9e-7** | 6.3e-7 | 2.8e-6 |
-| `jet_spectrum` | 4.6e-5 | 7.6e-5 | 1.8e-5 | **1.3e-5** |
-| `dust_sed` | 1.2e-6 | **3.7e-7** | 4.8e-7 | 3.0e-6 |
-| `z_lineshape` | 4.5e-6 | **5.0e-8** | 8.8e-8 | 2.1e-5 |
-| `zprime_spectrum` | 6.7e-3 | 7.6e-3 | **7.0e-4** | 2.2e-3 |
-| `kinematic_edge` | 1.5e-3 | 1.2e-4 | **9.2e-5** | 8.2e-4 |
-| `kinematic_edge`, 128 points | 1.6e-3 | 3.2e-4 | 2.7e-4 | **4.8e-5** |
-| `oscillation_probability` | **1.0e-4** | 7.1e-4 | 1.5e-3 | 5.2e-4 |
-| `cmb_peaks` | **1.2e-5** | 3.0e-5 | 7.0e-5 | 2.3e-5 |
-| `form_factor` | **3.5e-3** | 5.1e-3 | 5.3e-3 | 4.4e-3 |
-| `ringdown` | **1.1e-4** | 1.6e-2 | 1.2e-2 | 3.7e-4 |
-| `peak_counts_mc` | 8.0e-3 | 2.0e-3 | **1.9e-3** | 3.7e-3 |
+| `matter_power` | 4.7e-6 | **2.1e-6** | 2.9e-6 | 1.4e-5 |
+| `eft_distribution` | 2.8e-6 | **4.1e-7** | 5.9e-7 | 2.8e-6 |
+| `jet_spectrum` | 3.7e-5 | 6.1e-5 | 1.7e-5 | **1.3e-5** |
+| `dust_sed` | 1.3e-6 | **3.0e-7** | 3.5e-7 | 3.0e-6 |
+| `z_lineshape` | 4.5e-6 | **4.5e-8** | 9.7e-8 | 2.1e-5 |
+| `zprime_spectrum` | 7.0e-3 | 8.1e-3 | **6.8e-4** | 2.2e-3 |
+| `kinematic_edge` | 1.3e-3 | 9.9e-5 | **9.3e-5** | 8.2e-4 |
+| `kinematic_edge`, 128 points | 1.4e-3 | 3.7e-4 | 9.0e-5 | **4.8e-5** |
+| `oscillation_probability` | **1.0e-4** | 1.0e-3 | 1.5e-3 | 5.2e-4 |
+| `cmb_peaks` | **1.1e-5** | 8.8e-5 | 8.0e-5 | 2.3e-5 |
+| `form_factor` | **3.5e-3** | 4.6e-3 | 4.2e-3 | 4.4e-3 |
+| `ringdown` | **1.0e-4** | 6.7e-2 | 2.0e-3 | 3.7e-4 |
+| `peak_counts_mc` | 3.7e-3 | **1.9e-3** | **1.9e-3** | 3.7e-3 |
 
 * **Added together, the error is lower than with the curve as outputs on
-  nine families**: 51 times on `z_lineshape`, 16 and 6 times on
-  `kinematic_edge`, 10 times on `zprime_spectrum` and 1.2 to 4.2 times on
-  five others. It is higher where the curve oscillates along the grid: 6
-  times on `cmb_peaks`, 15 on `oscillation_probability` and 110 on
+  nine families**: 47 times on `z_lineshape`, 14 and 16 times on
+  `kinematic_edge`, 10 times on `zprime_spectrum` and 1.6 to 4.7 times on
+  five others. It is higher where the curve oscillates along the grid: 7
+  times on `cmb_peaks`, 15 on `oscillation_probability` and 20 on
   `ringdown`.
-* **Against `'aligned'`** it is 3.2 times lower on `zprime_spectrum` and 5.6
-  times higher on `kinematic_edge` with 128 points. There it is 9e-5 on two
-  seeds and 2.4e-3 on the third, where one curve is off by 3.6% of the
-  range, with a sigma of that size.
+* **Against `'aligned'`** it is 3.2 times lower on `zprime_spectrum` and 1.9
+  times higher on `kinematic_edge` with 128 points.
 * **One by one**, the error on `zprime_spectrum` is no lower than with the
-  curve as outputs, and coverage is 0.46 to 0.66 on eight of the twelve
-  exact families. Added together it is 0.72 to 0.79.
-* **Without the ten mixed curves at the start**, the error stays at half the
-  range of the family or more (`z_lineshape` and `zprime_spectrum`).
+  curve as outputs, and coverage is 0.46 to 0.65 on seven of the twelve
+  exact families. Added together it is 0.71 to 0.84.
 * **With 10 inputs** (`eft_width_10d`, 3000 curves, two seeds) the error is
-  4.5e-4 added together and 5.1e-3 one by one, against 2.8e-4 for the curve
+  4.6e-4 added together and 6.4e-3 one by one, against 2.8e-4 for the curve
   as outputs with networks.
 * **Time**, with one run at a time over 200 curves: a curve of 64 grid
   points takes 40 ms to predict and 85 ms to add, and one of 128 points 87 ms
