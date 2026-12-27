@@ -141,9 +141,10 @@ of pygptreeo, in the same repository.
   share of these points should still be evaluated (2% in our tests,
   `benchmarks.md`, section 3). If the prediction of such a point was within
   the tolerance, the point can be added with `update(..., train=False)`: it
-  is stored, but the kernels and the network do not learn from it. While a
-  scan stays in a region that the learner predicts well, they then stay as
-  they are, and so do the predictions elsewhere.
+  is stored and sigma is scaled to its error, but the kernels and the
+  network do not learn from it. While a scan stays in a region that the
+  learner predicts well, they then stay as they are, and the predicted
+  values elsewhere hardly change.
 * **Limitations.** A prediction takes about five times as long as with the
   default tree. Predictions can change abruptly, by a small amount, where the
   set of neighbours changes. With 20 or more inputs a tree with the `'net'`

@@ -360,8 +360,8 @@ class StreamGP:
             x: The input point.
             y: The target value, or one per output.
             sigma: The standard deviation of the noise of ``y``: one number, or one per output.
-            train (bool): Whether the kernels and the networks learn from the point. Without it
-                the point is only stored, and predictions far from it stay as they are.
+            train (bool): Whether the kernels and the networks learn from the point. If not, the
+                point is stored, and sigma is still scaled to its error.
         """
         p = self.n_outputs
         x = np.asarray(x, float).ravel()
