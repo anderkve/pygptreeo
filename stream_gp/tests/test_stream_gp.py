@@ -247,6 +247,16 @@ class TestStreamGP(unittest.TestCase):
         self.assertEqual(learner.n, 440)
         self.assertLess(np.abs(learner.predict(self.X[400:440])[0][:, 0] - self.y[400:440]).max(), 0.01 * error)
 
+    def test_stored_points_enter_the_cells_of_the_search(self):
+        """Also points that are only stored are sorted into the cells of the neighbour search."""
+        X = np.random.RandomState(0).rand(5000, 3)
+        y = target(X)
+        learner = StreamGP(random_state=0)
+        learner.batch_update(X[:1600], y[:1600], 1e-6)
+        for x, v in zip(X[1600:], y[1600:]):
+            learner.update(x, v, 1e-6, train=False)
+        self.assertLessEqual(learner.nearest.n - learner.nearest.n_in_cells, 2500)
+
     def test_extrapolation_is_limited(self):
         X = 0.1 * self.X[:300]
         learner, *_ = run(X, 1 + 10 * X[:, 0])

@@ -385,6 +385,7 @@ class StreamGP:
             if train and t >= FIRST_POINTS:
                 self._train_kernels(f, y, log_density)
         self._store(x, y, sigma, errors, surprise)
+        self.metric_changed |= not train            # the search then still sorts new points into its cells
         if t < FIRST_POINTS:
             self._set_first_length_scales()
         elif train and t < REPLAY_UNTIL:
