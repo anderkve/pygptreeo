@@ -60,7 +60,7 @@ The 14 held-out targets on the three kinds of stream (42 runs):
 | `'net'`, `steps_per_update=1`, neighbours | 0.66 | 0.63 | 1.12 | 1.02 | 0.70 | 0.88 | 2.4% |
 | `'net'`, neighbours | 0.56 | 0.60 | 1.05 | 0.84 | 0.71 | 0.89 | 2.6% |
 | `StreamGP()` | **0.29** | **0.20** | **0.69** | **0.55** | 0.78 | 0.96 | 0.2% |
-| `StreamGP(network=False)` | 0.48 | 0.33 | 0.72 | 0.85 | 0.76 | 0.96 | **0.1%** |
+| `StreamGP(network=False)` | 0.47 | 0.33 | 0.72 | 0.85 | 0.77 | 0.96 | **0.1%** |
 
 The means contain a few very large gains: the median late error of `StreamGP`
 is 0.48 of that of `GPTree()`, with a lower error in 40 of the 42 runs.
@@ -68,16 +68,16 @@ Against the best of the four tree configurations of each run the median is
 0.83, with a lower error in 32 runs, and at 100 to 1000 points 1.00 (22
 runs). Its largest losses to the best tree configuration are factors of 1.5
 (`loop_decay_width`, sweeping) and 1.2. Over three seeds (126 runs) the late
-error is 0.28 and the CRPS 0.19, with a lower late error than `GPTree()` in
+error is 0.28 and the CRPS 0.20, with a lower late error than `GPTree()` in
 121 runs.
 
 By kind of stream, `StreamGP` relative to `GPTree()`:
 
 | stream | late error | CRPS | error on uniform test points | coverage | coverage on the test points |
 |---|---:|---:|---:|---:|---:|
-| uniform | 0.35 | 0.25 | 0.33 | 0.78 | 0.77 |
-| random walk | 0.25 | 0.17 | 1.15 | 0.78 | 0.78 |
-| sweeping | 0.28 | 0.18 | 0.43 | 0.79 | 0.69 |
+| uniform | 0.35 | 0.25 | 0.33 | 0.77 | 0.77 |
+| random walk | 0.25 | 0.18 | 1.14 | 0.78 | 0.78 |
+| sweeping | 0.29 | 0.18 | 0.43 | 0.78 | 0.71 |
 
 After a random walk the learner is no better than the tree away from the
 stream.
@@ -112,12 +112,12 @@ a few hundred over the 5000 points.
 
 | targets | stream | runs | late error | CRPS | coverage | within 2 sigma | beyond 5 sigma | tree: coverage | tree: within 2 sigma | tree: beyond 5 sigma |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| held-out | de | 14 | 0.13 | 0.10 | 0.77 | 0.95 | 0.3% | 0.71 | 0.91 | 1.0% |
+| held-out | de | 14 | 0.12 | 0.10 | 0.77 | 0.96 | 0.3% | 0.71 | 0.91 | 1.0% |
 | | nested | 14 | 0.02 | 0.02 | 0.78 | 0.96 | 0.1% | 0.70 | 0.91 | 1.4% |
 | | de, measured | 14 | 0.22 | 0.16 | 0.76 | 0.95 | 0.1% | 0.70 | 0.89 | 1.9% |
 | | nested, measured | 14 | 0.24 | 0.17 | 0.77 | 0.95 | 0.1% | 0.69 | 0.89 | 1.9% |
 | | random walk, measured | 14 | 0.33 | 0.26 | 0.78 | 0.95 | 0.2% | 0.72 | 0.91 | 1.9% |
-| | all | 70 | 0.14 | 0.11 | 0.77 | 0.96 | 0.1% | 0.70 | 0.90 | 1.6% |
+| | all | 70 | 0.14 | 0.10 | 0.77 | 0.96 | 0.1% | 0.70 | 0.90 | 1.6% |
 | fresh | de | 12 | 0.03 | 0.02 | 0.74 | 0.95 | 0.1% | 0.67 | 0.90 | 1.6% |
 | | nested | 12 | 0.03 | 0.01 | 0.74 | 0.95 | 0.1% | 0.66 | 0.88 | 3.5% |
 | | de, measured | 12 | 0.03 | 0.03 | 0.75 | 0.95 | 0.1% | 0.67 | 0.89 | 1.3% |
@@ -155,20 +155,18 @@ first quarter of each stream:
 | | not evaluated | of these, error above 2 tolerances | above 5 tolerances | worst run, above 2 tolerances | RMS error of these, in tolerances |
 |---|---:|---:|---:|---:|---:|
 | `GPTree()` | 59.0% | 12.1% | 5.8% | 100% | 8.3 |
-| `StreamGP()` | 65.4% | 0.9% | 0.04% | 56% | 0.49 |
+| `StreamGP()` | 65.7% | 0.95% | 0.02% | 60% | 0.48 |
 | `GPTree()`, 2% audited | 57.0% | 3.1% | 0.80% | 55% | 1.41 |
-| `StreamGP()`, 2% audited | 64.4% | 0.28% | 0.03% | 5.7% | 0.37 |
+| `StreamGP()`, 2% audited | 64.7% | 0.24% | 0.02% | 4.2% | 0.38 |
 
 "Audited" means that a random 2% of the points with a sigma below the
 tolerance are evaluated all the same. Without audits a learner gets no
-feedback once it stops evaluating. In the worst run of `StreamGP` without
-audits (`neutralino_mass` under differential evolution) it stopped evaluating
-after the first points and was off by 2.0 tolerances from then on, as was the
-tree. With the audits, 12 of its 3644 unevaluated points in that run were
-above 2 tolerances. Without audits, no unevaluated point of `StreamGP` was
-above 2 tolerances in 65 of the 130 runs, and more than 5% were in 3 runs (56
-runs for the tree). The worst run in the table is the worst of those with at
-least 20 unevaluated points.
+feedback once it stops evaluating: in the worst run of `StreamGP`
+(`neutralino_mass` under differential evolution) 2229 of its 3703
+unevaluated points were above 2 tolerances. Without audits, no unevaluated
+point of `StreamGP` was above 2 tolerances in 65 of the 130 runs, and more
+than 5% were in one run (56 runs for the tree). The worst run in the table
+is the worst of those with at least 20 unevaluated points.
 
 ![Emulator use along the stream](figures/stream_gp_emulator.png)
 
@@ -184,14 +182,13 @@ is its relative error. Counted after the first quarter of each stream:
 | | not evaluated | of these, relative error above 2% | above 5% | worst run, above 2% | RMS relative error of these, in % |
 |---|---:|---:|---:|---:|---:|
 | `GPTree()` | 54.2% | 2.6% | 0.56% | 31% | 1.70 |
-| `StreamGP()` | 96.2% | 0.24% | < 0.01% | 1.5% | 0.41 |
+| `StreamGP()` | 95.3% | 0.17% | < 0.01% | 1.2% | 0.39 |
 | `GPTree()`, 2% audited | 53.1% | 2.3% | 0.45% | 30% | 1.52 |
-| `StreamGP()`, 2% audited | 94.0% | 0.22% | < 0.01% | 1.5% | 0.32 |
+| `StreamGP()`, 2% audited | 93.7% | 0.17% | 0.01% | 1.2% | 0.31 |
 
-With the audits `StreamGP` evaluated 10 000 of the 100 000 points of a stream
-on average, and the tree 50 200. In six of the runs `StreamGP` evaluated about
-2500 points, of which 2000 are the audits. The tree evaluated nearly every
-point of `active_peaks`, and of `ackley` on the uniform stream.
+With the audits `StreamGP` evaluated 9900 of the 100 000 points of a stream
+on average, and the tree 50 200. In six of the runs `StreamGP` evaluated
+fewer than 3000 points, of which 2000 are the audits.
 
 ![Emulator use along streams of 100 000 points](figures/stream_gp_long_emulator.png)
 
@@ -207,7 +204,7 @@ noise-free target, and so are the coverages:
 | oblique leaves, neighbours | 0.92 | 0.98 | 0.84 | 0.96 | 0.3% |
 | `'net'`, neighbours | 0.71 | 0.85 | 0.86 | 0.97 | 0.4% |
 | `StreamGP()` | **0.70** | 0.81 | 0.90 | 0.98 | 0.0% |
-| `StreamGP(noise_is_real=True)` | **0.70** | **0.64** | 0.82 | 0.96 | 0.6% |
+| `StreamGP(noise_is_real=True)` | **0.70** | **0.64** | 0.82 | 0.96 | 0.7% |
 
 Late error in % of the range of the target against the number of inputs, for
 `GPTree()` / `'net'` with neighbours / `StreamGP()`, on uniform streams
@@ -215,16 +212,16 @@ Late error in % of the range of the target against the number of inputs, for
 
 | target | 5 inputs | 10 inputs | 20 inputs | 40 inputs |
 |---|---:|---:|---:|---:|
-| active_peaks | 1.14 / 0.03 / **< 0.01** | 4.51 / 0.24 / **0.09** | 12.95 / 0.84 / **0.06** | 12.97 / 1.17 / **0.40** |
-| levy | 9.80 / 6.93 / **2.57** | 13.09 / **9.73** / 10.76 | 15.34 / **11.32** / 11.46 | 15.37 / **11.55** / 13.31 |
-| ackley | 6.31 / 5.40 / **5.25** | 8.92 / **6.18** / 6.60 | 13.86 / **6.69** / 7.50 | 15.76 / **8.09** / 10.16 |
-| step_ridge | 3.72 / **1.38** / 1.51 | 7.00 / 1.73 / **1.07** | 11.91 / 1.93 / **1.82** | 15.20 / **4.58** / 6.38 |
-| michalewicz | | | 17.13 / 19.24 / **17.13** | **14.31** / 16.13 / 15.43 |
-| griewank | | | 11.41 / **0.56** / 0.78 | 14.71 / **1.55** / 4.51 |
-| rastrigin | | | 15.08 / **11.77** / 11.83 | 15.08 / **12.32** / 13.00 |
+| active_peaks | 1.14 / 0.03 / **< 0.01** | 4.51 / 0.24 / **0.09** | 12.95 / 0.84 / **0.05** | 12.97 / 1.17 / **0.40** |
+| levy | 9.80 / 6.93 / **2.57** | 13.09 / **9.73** / 10.74 | 15.34 / **11.32** / 11.45 | 15.37 / **11.55** / 13.39 |
+| ackley | 6.31 / 5.40 / **5.25** | 8.92 / **6.18** / 6.61 | 13.86 / **6.69** / 7.61 | 15.76 / **8.09** / 10.17 |
+| step_ridge | 3.72 / **1.38** / 1.51 | 7.00 / 1.73 / **1.06** | 11.91 / 1.93 / **1.82** | 15.20 / **4.58** / 6.36 |
+| michalewicz | | | 17.13 / 19.24 / **17.12** | **14.31** / 16.13 / 15.41 |
+| griewank | | | 11.41 / **0.56** / 0.77 | 14.71 / **1.55** / 4.52 |
+| rastrigin | | | 15.08 / **11.77** / 11.80 | 15.08 / **12.32** / 12.95 |
 
 With 20 and 40 inputs `StreamGP` is ahead of `GPTree()` in 13 of the 14 runs
-and behind the hybrid in nine, by 1 to 40% in eight of them and by a factor
+and behind the hybrid in nine, by up to 39% in eight of them and by a factor
 of 2.9 (`griewank`, 40 inputs).
 
 **Long streams.** The errors of the long runs are given as relative errors,
@@ -236,58 +233,53 @@ After 40 000 points, over the last quarter of the stream, for `GPTree()` /
 
 | target, stream | relative error below 1% | below 0.1% |
 |---|---:|---:|
-| eft_signal_strength, uniform | 96.6% / **100%** / **100%** | 39.7% / 94.4% / **100%** |
-| eft_signal_strength, random walk | 94.6% / **100%** / **100%** | 34.8% / 85.8% / **99.9%** |
-| dilepton_spectrum, uniform | 77.4% / 76.4% / **91.1%** | 58.4% / 49.4% / **76.5%** |
-| dilepton_spectrum, random walk | 85.7% / 88.6% / **98.6%** | 67.9% / 56.5% / **92.8%** |
+| eft_signal_strength, uniform | 96.6% / 100% / **100%** | 39.7% / 94.4% / **100%** |
+| eft_signal_strength, random walk | 94.6% / 100% / **100%** | 34.8% / 85.8% / **100%** |
+| dilepton_spectrum, uniform | 77.4% / 76.4% / **91.5%** | 58.4% / 49.4% / **77.4%** |
+| dilepton_spectrum, random walk | 85.7% / 88.6% / **98.0%** | 67.9% / 56.5% / **90.3%** |
 | active_peaks (10D), uniform | 9.8% / 87.7% / **99.9%** | 1.0% / 28.8% / **99.8%** |
-| active_peaks (10D), random walk | 7.4% / **100%** / **100%** | 0.6% / 83.1% / **100%** |
-| ackley (6D), uniform | 16.7% / 19.1% / **95.0%** | 1.6% / 1.7% / **21.8%** |
-| ackley (6D), random walk | 68.6% / 99.0% / **99.7%** | 9.7% / 69.6% / **94.5%** |
+| active_peaks (10D), random walk | 7.4% / 100% / **100%** | 0.6% / 83.1% / **100%** |
+| ackley (6D), uniform | 16.7% / 19.1% / **93.1%** | 1.6% / 1.7% / **19.6%** |
+| ackley (6D), random walk | 68.6% / 99.0% / **99.9%** | 9.7% / 69.6% / **97.6%** |
 
 After 100 000 points, over the last quarter of the stream, with the median
 relative error, for `GPTree()` / `StreamGP()`:
 
 | target, stream | relative error below 1% | below 0.1% | median relative error |
 |---|---:|---:|---:|
-| eft_signal_strength, uniform | 98.6% / **100%** | 52.4% / **100%** | 9.3e-4 / **1.2e-6** |
+| eft_signal_strength, uniform | 98.6% / **100%** | 52.4% / **100%** | 9.3e-4 / **1.3e-6** |
 | eft_signal_strength, random walk | 97.1% / **100%** | 43.9% / **100%** | 1.2e-3 / **2.1e-6** |
-| eft_signal_strength, differential evolution | 92.4% / **100%** | 44.9% / **99.6%** | 1.4e-3 / **5.7e-10** |
-| dilepton_spectrum, uniform | 84.6% / **94.8%** | 67.5% / **83.6%** | 2.0e-4 / **1.3e-5** |
-| dilepton_spectrum, random walk | 94.8% / **99.8%** | 85.3% / **98.4%** | 1.1e-5 / **2.8e-7** |
-| dilepton_spectrum, differential evolution | 93.6% / **98.7%** | 78.4% / **95.9%** | 3.8e-5 / **1.4e-7** |
-| active_peaks (10D), uniform | 12.7% / **100%** | 1.3% / **99.9%** | 4.8e-2 / **2.8e-8** |
-| active_peaks (10D), random walk | 8.3% / **100%** | 0.8% / **100%** | 7.0e-2 / **2.0e-6** |
-| active_peaks (10D), differential evolution | 8.1% / **100%** | 0.7% / **100%** | 7.0e-2 / **4.9e-8** |
-| ackley (6D), uniform | 19.5% / **99.5%** | 1.9% / **47.7%** | 2.7e-2 / **1.1e-3** |
-| ackley (6D), random walk | 78.4% / **99.1%** | 13.9% / **96.8%** | 4.3e-3 / **2.9e-5** |
-| ackley (6D), differential evolution | 66.3% / **92.4%** | 13.7% / **19.1%** | 5.1e-3 / **2.8e-3** |
-| step_ridge (20D), uniform | 5.5% / **91.6%** | 0.6% / **14.5%** | 9.9e-2 / **3.7e-3** |
-| step_ridge (20D), differential evolution | 3.1% / **68.3%** | 0.3% / **8.5%** | 1.9e-1 / **6.5e-3** |
+| eft_signal_strength, differential evolution | 92.4% / **100%** | 44.9% / **99.6%** | 1.4e-3 / **6.0e-10** |
+| dilepton_spectrum, uniform | 84.6% / **95.1%** | 67.5% / **84.8%** | 2.0e-4 / **1.2e-5** |
+| dilepton_spectrum, random walk | 94.8% / **99.7%** | 85.3% / **97.3%** | 1.1e-5 / **3.4e-7** |
+| dilepton_spectrum, differential evolution | 93.6% / **98.2%** | 78.4% / **94.6%** | 3.8e-5 / **1.8e-7** |
+| active_peaks (10D), uniform | 12.7% / **100%** | 1.3% / **99.9%** | 4.8e-2 / **3.0e-8** |
+| active_peaks (10D), random walk | 8.3% / **100%** | 0.8% / **100%** | 7.0e-2 / **1.6e-6** |
+| active_peaks (10D), differential evolution | 8.1% / **100%** | 0.7% / **100%** | 7.0e-2 / **6.2e-8** |
+| ackley (6D), uniform | 19.5% / **99.2%** | 1.9% / **41.4%** | 2.7e-2 / **1.3e-3** |
+| ackley (6D), random walk | 78.4% / **99.4%** | 13.9% / **97.6%** | 4.3e-3 / **1.4e-5** |
+| ackley (6D), differential evolution | 66.3% / **94.9%** | 13.7% / **33.4%** | 5.1e-3 / **1.6e-3** |
+| step_ridge (20D), uniform | 5.5% / **92.5%** | 0.6% / **15.3%** | 9.9e-2 / **3.6e-3** |
+| step_ridge (20D), differential evolution | 3.1% / **68.4%** | 0.3% / **8.5%** | 1.9e-1 / **6.4e-3** |
 
-* Over the whole of the first 12 streams, the start included, 95.0% of the
-  predictions of `StreamGP` have a relative error below 1% and 82.4% one below
+* Over the whole of the first 12 streams, the start included, 95.5% of the
+  predictions of `StreamGP` have a relative error below 1% and 82.9% one below
   0.1%, as means over the streams. For the tree these are 58.2% and 28.6%.
-* `dilepton_spectrum` passes through zero, where a relative error is large
-  for any prediction: 3.5% of the uniform points have a value closer to zero
-  than 1% of the range of the target. The differential evolution on `ackley`
-  settles at its minimum, where the value falls to 0.004, against up to 7.5
-  elsewhere: a relative error of 0.1% is an absolute error of 4e-6 there.
+* `dilepton_spectrum` passes through zero, and the differential evolution on
+  `ackley` settles at its minimum, where the value falls to 0.004: a relative
+  error is large there for any prediction.
 * Of the late errors of `StreamGP` on the first 12 streams 95 to 96% are
-  within 2 sigma (85 to 94% for the tree) and 0.01 to 0.15% beyond 5 sigma
+  within 2 sigma (85 to 94% for the tree) and at most 0.15% beyond 5 sigma
   (0.06 to 3.8%), except for `active_peaks` on the uniform stream with 0.9%.
-* With 20 inputs the tree took 6.1 and 4.8 ms per point with a slowest call
-  of about 1 s, and `StreamGP` 2.1 ms with a slowest call of 0.2 to 0.4 s and
-  62 MB of memory (four runs at a time on four cores). Of the late errors of
-  `StreamGP` 95% were within 2 sigma, but 1.0 and 1.6% beyond 5 sigma, against
-  0.03 and 0.4% for the tree: this target has a jump across a plane, and the
-  sigma of `StreamGP` is too small for the errors at the jump.
+* With 20 inputs 95% of the late errors of `StreamGP` are within 2 sigma,
+  but 0.9 and 1.5% beyond 5 sigma, against 0.03 and 0.4% for the tree: this
+  target has a jump across a plane, and the sigma of `StreamGP` is too small
+  for the errors at the jump.
 * A nested sampling of `eft_signal_strength` that is not stopped converges
   to a point: over the second half of its 100 000 points the inputs spread
   over 2e-6 of the box. Both learners stayed finite, with all relative errors
   there below 0.1%. Their median was 7e-13 for `StreamGP`, with 97% of the
   errors within 2 sigma, and 2e-8 for the tree, with 93%.
-* The time per point along such streams is in section 6.
 
 The same shares along the first 12 streams, in batches of 1000 points:
 
