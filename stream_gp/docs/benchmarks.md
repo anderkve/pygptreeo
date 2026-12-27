@@ -375,102 +375,66 @@ Parts of the learner switched off:
 
 | switched off | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
 |---|---:|---:|---:|
-| the grid of length scales and noise terms at the start | 1.04 | 0.98 | 0.98 |
-| the common matrix `L` at 200 points | 1.06 | 1.19 | 1.00 |
-| the training on stored points in the first 1000 | 1.04 | 1.02 | 1.00 |
-| these three together | 1.07 | 1.13 | 1.00 |
-| the Matern 3/2 kernel | 1.09 | 1.05 | 1.01 |
-| both kernels for the target function | 1.25 | 1.36 | 1.03 |
-| the separate treatment of the third kernel in the training | 1.16 | 1.08 | 1.00 |
-| the weighting of the neighbour metric by the use of the kernels | 0.99 | 1.04 | 1.00 |
+| the factors on the length scales at the start | 1.01 | 1.05 | 1.01 |
+| the common matrix `L` at 200 points | 1.03 | 1.01 | 1.00 |
+| the training on stored points in the first 1000 | 1.06 | 1.02 | 0.97 |
+| these three together | 1.05 | 1.03 | 1.00 |
+| the limit on a step of the kernels | 1.00 | 1.00 | 1.00 |
+| the Matern 3/2 kernel | 1.13 | 1.07 | 1.01 |
+| the separate treatment of the third kernel in the training | 0.99 | 1.02 | 1.00 |
+| the least share of a point for each kernel in the training | 0.99 | 1.03 | 1.00 |
 | the scaling of each kernel's sigma at the neighbours | 1.00 | 1.00 | 1.00 |
-| the least share of a point for each kernel in the training | 1.01 | 1.03 | 1.00 |
+| the growth of sigma outside the neighbours | 1.00 | 1.00 | 1.00 |
+| the growth of sigma with the age of the neighbours | 1.00 | 1.00 | 1.00 |
 
-* The three parts for the start matter most early on. Without them the error
-  over points 100 to 1000 is 1.42 and 1.26 times as high on the first two
-  sets.
-* Without the scaling of each kernel's sigma, more errors are far outside
-  sigma: 0.38% against 0.29% beyond 5 sigma on the first set, and 0.41%
-  against 0.25% on the second. In the emulator test of section 3 without
-  audits, 0.54% of the unevaluated points are then above 5 tolerances,
-  against 0.04%.
-* With many inputs the network does most of the work, and no single part
-  matters much.
-* The least share of a point matters for a kernel of another kind than the
-  two default ones, which otherwise stops learning (below, and section 8).
-  It is the last row: the other rows, and the table of alternatives, were
-  measured without it.
+* The three parts for the start matter early on. Without them the error over
+  points 100 to 1000 is 1.48 and 1.28 times as high on the first two sets.
+* The limit on a step makes no difference on these streams of 5000 points.
+  Without it the matrices of the kernels diverged on streams of 100 000
+  points with 20 inputs (`step_ridge`).
+* The last three rows change sigma only. Without the scaling of each
+  kernel's sigma, 0.36% of the late errors on the first two sets are beyond
+  5 sigma, against 0.26%. Of the errors at uniform test points, 91.9% are
+  within 2 sigma, and 91.1%, 90.3% and 89.2% without each of the three.
+  Section 9 has the test for the growth with age.
+* With many inputs the network does most of the work, and no single part of
+  the kernels matters much.
 
 Alternatives:
 
 | alternative | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
 |---|---:|---:|---:|
-| learning rate of the kernels 0.01, in place of 0.03 | 1.02 | 1.15 | 1.00 |
-| learning rate 0.02 | 1.02 | 1.02 | 1.00 |
-| learning rate 0.05 | 1.05 | 1.04 | 1.00 |
-| learning rate 0.08 | 1.05 | 1.06 | 1.00 |
-| Matern 1/2 in place of 3/2 | 1.14 | 1.04 | 1.00 |
-| squared exponential in place of 5/2, for the target function | 1.01 | 1.01 | 1.00 |
-| rational quadratic in place of 5/2, for the target function | 1.03 | 1.03 | 1.00 |
-| squared exponential as the third kernel | 1.06 | 1.06 | 1.00 |
-| Matern 3/2 as the third kernel | 1.02 | 1.07 | 1.00 |
-| a fourth kernel, squared exponential | 1.01 | 1.00 | 0.99 |
-| the same, with the least share of a point for each kernel | 0.94 | 0.96 | 0.99 |
-| a fourth kernel, Matern 1/2 | 0.99 | 1.02 | 0.99 |
-| two Matern 5/2 kernels for the target function | 1.11 | 1.05 | 1.00 |
-| the same, one started at half the length scales | 1.09 | 1.05 | 1.00 |
-| the same, one started at twice the length scales | 1.03 | 1.06 | 1.00 |
-| two Matern 3/2 kernels, one started at half the length scales | 1.02 | 1.10 | 1.00 |
-| in the training, full weight of a point to both kernels for the target function | 1.07 | 1.04 | 1.00 |
-| more weight to the worse of the two | 1.12 | 1.09 | 1.00 |
-| softer sharing of a point between the two | 0.95 | 0.97 | 1.00 |
-| sharper mixing weights (0.2 in place of 0.05) | 0.98 | 0.98 | 1.03 |
-| sigma scaled to 68% of the last errors only | 1.00 | 1.00 | 1.00 |
-| 100 neighbours in place of 64 | 1.01 | 0.94 | 1.02 |
-| tanh units in the network | 1.20 | 1.14 | 1.37 |
-| 64 units per layer in place of 48 | 1.05 | 1.00 | 0.95 |
-| 96 units per layer | 1.05 | 0.97 | 0.89 |
+| learning rate of the kernels 0.01, in place of 0.03 | 1.03 | 1.11 | 1.00 |
+| learning rate 0.02 | 1.00 | 1.03 | 1.00 |
+| learning rate 0.05 | 1.06 | 1.03 | 1.00 |
+| learning rate 0.08 | 1.21 | 1.21 | 1.00 |
+| Matern 1/2 in place of 3/2 | 1.05 | 0.99 | 1.00 |
+| squared exponential in place of 5/2, for the target function | 1.03 | 1.00 | 1.00 |
+| squared exponential as the third kernel | 1.00 | 1.07 | 1.00 |
+| Matern 3/2 as the third kernel | 1.01 | 1.05 | 1.00 |
+| a third kernel for the target function, squared exponential | 0.98 | 1.00 | 0.99 |
+| a third kernel for the target function, Matern 1/2 | 1.02 | 1.01 | 0.99 |
+| two Matern 5/2 kernels for the target function | 1.13 | 1.10 | 1.00 |
+| in the training, the full weight of a point to both kernels for the target function | 1.10 | 1.10 | 1.00 |
+| sharper mixing weights (0.2 in place of 0.05) | 0.99 | 0.99 | 1.03 |
+| 100 neighbours in place of 64 | 0.95 | 0.95 | 1.02 |
+| three steps of the network per six points in the first 300 points | 1.01 | 1.11 | 1.03 |
+| tanh units in the network | 1.18 | 1.23 | 1.41 |
+| 64 units per layer in place of 48 | 1.07 | 1.03 | 0.96 |
+| 96 units per layer | 1.10 | 1.06 | 0.92 |
 
-* **Learning rate.** On the fresh targets, the held-out scanner streams and
-  the fresh scanner streams, a rate of 0.02 gives 0.98, 1.01 and 0.94, with an
-  error over points 100 to 1000 that is 4 to 10% higher, and a rate of 0.05
-  gives 1.00, 1.02 and 1.03. On four streams of 100 000 points, rates of 0.01
-  and 0.1 change the share of the late predictions with a relative error
-  below 0.1% by less than 2 points, except on `ackley` under differential
-  evolution (28% with 0.01, 19% with 0.03 and 18% with 0.1).
-* **Kernels.** A fourth kernel takes 15% more time per point. Without the
-  least share, a squared exponential kernel is given the length scales of a
-  Matern kernel at 200 points. These are too long for it, so it is hardly
-  used and no longer trained. With the least share it lowers the error by 4
-  to 6% on the first two sets (`kernels=('matern32', 'matern52', 'rbf')`).
-  Two kernels of
-  the same kind with no other difference are copies of each other. If the
-  second kernel is chosen afterwards for each run, as the best of Matern 5/2,
-  squared exponential and rational quadratic, the error is 0.97, 0.93 and
-  1.00. This bounds what a smoothness that is learned could gain.
-* **Softer sharing** in the training gives 0.99 on the fresh targets, 1.01
-  and 0.98 on the fresh and the held-out scanner streams, and 0.96 on the
-  held-out targets with 5 to 40 inputs. Other degrees of softness give 0.97
-  to 1.01 on the first set and 0.96 to 1.12 on the second.
-* **Sigma scaled to 68% of the last errors only.** Of the late errors 92 to
-  93% are then within 2 sigma, and 0.49%, 0.93% and 0.18% beyond 5 sigma on
-  the three sets, against 0.29%, 0.25% and 0.09%.
-* **Time.** 100 neighbours take 45 to 55% more time per point, 64 units per
-  layer up to 10% more, and 96 units 20 to 30% more.
-* **A second score in the mixing weights**, for how well each kernel
-  predicted the nearer half of the neighbours when they arrived, together
-  with a term in the gradient that keeps the length scales from falling far
-  below the distance of the neighbours: 1.03 on the held-out targets (126
-  runs), 1.00 on the fresh ones, 0.98 with noise, 1.05 with 5 to 40 inputs,
-  and 0.99 on the scanner streams of both sets.
-* **Leaves with kernels of their own**, measured with an earlier version of
-  the learner. A tree divided the points into leaves of at most 512. Each
-  leaf had its own copy of the two Matern 5/2 kernels, trained on the
-  predictions whose neighbours lay in the leaf and mixed with the shared
-  kernels. On the development, held-out and fresh targets, on the streams of
-  sections 1 and 2, the late error was 0.93 to 0.99 of that without
-  leaves in the geometric mean, with a median of 0.95 to 1.00, at 40% more
-  time per point.
+* **Learning rate.** With a rate of 0.01 the error over points 100 to 1000
+  is 1.18 times as high on the first two sets, and with 0.02 it is 1.02 and
+  1.07 times.
+* **Kernels.** Two kernels of the same kind learn the same, so two Matern
+  5/2 kernels do as one. A squared exponential kernel next to the two
+  default ones changes little here and halves the error on curves
+  (section 8).
+* **Tried with an earlier version of the learner and dropped**: a second
+  score in the mixing weights, for how well each kernel predicted the nearer
+  half of the neighbours (0.98 to 1.05 on five sets of runs), and leaves of
+  a tree with kernels of their own (0.93 to 0.99, at 40% more time per
+  point).
 
 **A periodic input as a point on a circle** (`research/periodic.py`). An
 input with a known period is given as it is, or as the two coordinates of a
