@@ -401,6 +401,10 @@ Parts of the learner switched off:
   Section 9 has the test for the growth with age.
 * With many inputs the network does most of the work, and no single part of
   the kernels matters much.
+* The separate treatment of the third kernel makes no difference on these
+  development runs. On the 327 held-out and fresh runs of sections 1, 2 and
+  4 the error without it is 2% higher, and 4 to 5% higher on the fresh
+  targets.
 * The least share of a point matters on one of the curve families of
   section 8, where a squared exponential kernel is added to the default
   ones. Without it the error is 1.7 times as high on `jet_spectrum`, and
