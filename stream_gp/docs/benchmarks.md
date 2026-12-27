@@ -316,29 +316,29 @@ machine, on uniform streams of 3000 points of `ackley`:
 
 | inputs | `GPTree()` | `'net'`, `steps_per_update=1`, neighbours | `StreamGP()` | `StreamGP(network=False)` |
 |---:|---:|---:|---:|---:|
-| 6 | 0.89 + 0.17 | 7.8 + 1.1 | 1.14 + 0.81 | 0.56 + 0.46 |
-| 10 | 1.76 + 0.18 | 8.4 + 1.2 | 1.16 + 0.84 | 0.57 + 0.48 |
-| 20 | 3.84 + 0.19 | 10.4 + 1.3 | 1.23 + 0.93 | 0.65 + 0.56 |
-| 40 | 11.9 + 0.19 | 18.2 + 1.4 | 1.39 + 1.19 | 0.74 + 0.68 |
+| 6 | 0.89 + 0.17 | 7.8 + 1.1 | 1.12 + 0.82 | 0.60 + 0.49 |
+| 10 | 1.76 + 0.18 | 8.4 + 1.2 | 1.16 + 0.87 | 0.59 + 0.50 |
+| 20 | 3.84 + 0.19 | 10.4 + 1.3 | 1.20 + 0.92 | 0.68 + 0.59 |
+| 40 | 11.9 + 0.19 | 18.2 + 1.4 | 1.36 + 1.17 | 0.81 + 0.83 |
 
 Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
 
 ![Time per point](figures/stream_gp_time.png)
 
 * Over 100 000 points with 6 inputs the times were 1.00 + 0.18 ms for
-  `GPTree()` and 0.79 + 0.91 ms for `StreamGP()`. On the points of a
+  `GPTree()` and 0.79 + 0.93 ms for `StreamGP()`. On the points of a
   differential evolution scan (`relic_density`, 4 inputs, 100 000 points) they
-  were 1.36 + 0.20 ms and 0.78 + 0.88 ms.
+  were 1.36 + 0.20 ms and 0.77 + 0.89 ms.
 * An update of `StreamGP` costs more during the first 1000 points, which are
-  used for training again: 2.0 ms. After them it costs 0.8 ms, also at
+  used for training again: 1.9 ms. After them it costs 0.8 ms, also at
   100 000 points. Of this, about 0.15 ms is the stored point that is
   predicted again for every 8 updates, for the growth of sigma with the age
   of the neighbours.
 * A prediction of `StreamGP` took 0.8 ms over the first 1000 points, 0.9 ms
-  from there to 10 000 and 1.0 ms over the last 10 000 of 100 000.
-* Its slowest single call took 66 to 81 ms, when the cells of the neighbour
-  search are made again (100 ms with 10 inputs). That of the tree took 180 to
-  210 ms, for the fit of a leaf.
+  from there to 10 000 and 0.9 to 1.0 ms over the last 10 000 of 100 000.
+* Its slowest single call took 67 to 83 ms, when the cells of the neighbour
+  search are made again. That of the tree took 180 to 210 ms, for the fit of
+  a leaf.
 * A search among 100 000 points with 6 inputs takes 0.07 ms when all points
   are in cells, and 0.9 ms when half of them were stored after the cells were
   made (0.19 and 2.5 ms with 20 inputs). Making the cells takes 76 ms (158
@@ -501,8 +501,8 @@ Matern 5/2 leaves (section 10.8 there):
   geometric mean, and 0.95 to 1.21 by family.
 * **Coverage** of the exact curves is 0.68 to 0.83, against 0.64 to 0.67 for
   the tree, and 0.99 for the noisy ones.
-* **Time**, with one run at a time: an update takes 1.7 to 3.5 ms and a
-  prediction 0.7 to 1.5 ms. With networks they take 4.8 to 7.7 ms and 1.6 to
+* **Time**, with one run at a time: an update takes 2.0 to 3.3 ms and a
+  prediction 0.9 to 1.4 ms. With networks they take 5.2 to 6.9 ms and 1.9 to
   2.7 ms. The tree takes 3.4 to 9.1 ms and 0.2 to 0.3 ms with `'shared'`, and
   6.2 to 22 ms and 0.2 to 3.2 ms with `'aligned'`.
 
@@ -531,8 +531,8 @@ depends on the coefficients. NRMSE of the last 1500 predictions:
   distribution is not a polynomial, `StreamGP` with networks has an error
   1.7 to 6.4 times lower than the tree with the additive GP, and 1.2 to 2.5
   times lower than with `'net'`.
-* **Time** on `eft_10d`, with one run at a time: an update takes 0.9 ms and a
-  prediction 1.0 ms, and 3.7 ms and 2.1 ms with networks. The tree takes 5.9
+* **Time** on `eft_10d`, with one run at a time: an update takes 1.1 ms and a
+  prediction 1.0 ms, and 3.6 ms and 2.1 ms with networks. The tree takes 5.9
   ms and 0.2 ms, 56 ms and 1.6 ms with the additive GP, and 14 ms and 2.4 ms
   with `'net'`.
 * **The components are computed again as the curves come in.** On a stream
