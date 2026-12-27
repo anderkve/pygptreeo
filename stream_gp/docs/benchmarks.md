@@ -344,9 +344,9 @@ Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
   are in cells, and 0.9 ms when half of them were stored after the cells were
   made (0.19 and 2.5 ms with 20 inputs). Making the cells takes 76 ms (158
   ms). This is why the cells are made again when 2500 points are new.
-* With 6 inputs `StreamGP` takes 0.32 kB per point at 5000 points and 24 MB
-  after 100 000 points, in memory and in a saved file. `GPTree()` takes 2 kB
-  per point: 215 MB after 100 000 points, and 186 MB in a saved file.
+* With 6 inputs `StreamGP` takes 0.31 kB per point at 5000 points and 24 MB
+  after 100 000 points, and 26 MB in a saved file. `GPTree()` takes 2 kB per
+  point: 215 MB after 100 000 points, and 186 MB in a saved file.
 
 **The memory limit.** Streams of 8000 points of four development targets
 (`relic_density`, `resonance_xsec`, and `gaussian_peaks` and `step_ridge`
@@ -400,6 +400,10 @@ Parts of the learner switched off:
   Section 9 has the test for the growth with age.
 * With many inputs the network does most of the work, and no single part of
   the kernels matters much.
+* The least share of a point matters on one of the curve families of
+  section 8, where a squared exponential kernel is added to the default
+  ones. Without it the error is 1.7 times as high on `jet_spectrum`, and
+  0.84 to 1.18 times on the others.
 
 Alternatives:
 
@@ -431,6 +435,8 @@ Alternatives:
   5/2 kernels do as one. A squared exponential kernel next to the two
   default ones changes little here and halves the error on curves
   (section 8).
+* **Time.** 100 neighbours take 45% more time per point, a third kernel for
+  the target function 15% more, and 64 or 96 units per layer 20 to 25% more.
 * **Tried with an earlier version of the learner and dropped**: a second
   score in the mixing weights, for how well each kernel predicted the nearer
   half of the neighbours (0.98 to 1.05 on five sets of runs), and leaves of
@@ -490,14 +496,13 @@ Matern 5/2 leaves (section 10.8 there):
   needs an alignment, which `StreamGP` does not have. It is also 2.9 times
   higher on `jet_spectrum`.
 * **An alignment was tried and is not in the learner.** With a warp fitted
-  to the 64 neighbours of every 16th point, as in the leaves of the tree,
-  the error on `kinematic_edge` with 128 grid points was 30 times lower,
-  which is the error of the tree. On `zprime_spectrum` it was 1.4 times
-  lower and still 2.3 times that of the tree. An update took at least as
-  long as with the tree. One warp for all points changed nothing.
+  to the neighbours, as in the leaves of the tree, the error on
+  `kinematic_edge` with 128 grid points was that of the tree, and an update
+  took at least as long as with the tree.
 * **Against `'shared'`** the error is 1.8 times lower in the geometric mean,
-  lower on eight families and the same on two. With the tree's default Matern 3/2 leaves the
-  factors are 5.3 for `'shared'` and 3.0 for `'aligned'`.
+  lower on eight families and the same on two. With the tree's default
+  Matern 3/2 leaves the factors are 5.3 for `'shared'` and 3.0 for
+  `'aligned'`.
 * **Networks make no difference with three or four inputs**: 1.04 in the
   geometric mean, and 0.95 to 1.21 by family.
 * **Coverage** of the exact curves is 0.68 to 0.83, against 0.64 to 0.67 for
@@ -578,14 +583,16 @@ one by one or with `batch_update(..., together=True)`:
 * **With 10 inputs** (`eft_width_10d`, 3000 curves, two seeds) the error is
   4.6e-4 added together and 6.4e-3 one by one, against 2.8e-4 for the curve
   as outputs with networks.
+* **Without the ten mixed curves at the start**, the error stays at half
+  the range of the family (`z_lineshape` and `zprime_spectrum`, one seed).
 * **Time**, with one run at a time over 200 curves: a curve of 64 grid
-  points takes 40 ms to predict and 85 ms to add, and one of 128 points 87 ms
-  and 170 ms. With the curve as outputs these are 0.8 to 1.5 ms and 1.7 to
-  3.5 ms.
+  points takes 45 ms to predict and 100 ms to add, and one of 128 points 115
+  ms and 220 ms. With the curve as outputs these are 0.9 to 1.4 ms and 2.0
+  to 3.3 ms.
 * **Parts of 128.** With 2000 points added together as one part, the kernels
   take 250 steps on predictions made before the batch, and the error on new
-  points was 8e-4 against 8e-7 with the points added one by one. In parts of
-  128 it is 8e-7.
+  points is 5e-5. In parts of 128 it is 9e-7, and 8e-7 with the points added
+  one by one.
 
 ## 9. Regions the stream has left
 

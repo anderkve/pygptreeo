@@ -38,10 +38,10 @@ of pygptreeo, in the same repository.
   does not depend on the units or on a rotation of the inputs. No row of `L`
   changes by more than 30% in a step: without this limit the matrices
   diverged on long streams with 20 inputs. The noise term stays between
-  1e-10 and 0.5. Of the kernels for the target function,
-  the one that describes a point and its neighbours better gets most of that
-  point's gradient, which lets them specialise. Each gets at least 5% of it:
-  a kernel that got nothing would stop learning, and could not come back.
+  1e-10 and 0.5. Of the kernels for the target function, the one that
+  describes a point and its neighbours better gets most of that point's
+  gradient, which lets them specialise. Each gets at least 5% of it: a
+  kernel that got nothing would stop learning, and could not come back.
   The last kernel always gets the full gradient: the network has been
   trained on the neighbours, so this kernel looks better on them than it is
   on new points.
