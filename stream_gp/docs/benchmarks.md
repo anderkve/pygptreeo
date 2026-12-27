@@ -294,20 +294,21 @@ learner (`dilepton_spectrum`, `jet_spectrum`, `loop_decay_width` and
 `neutralino_mass`), on a uniform stream and on two scans whose energy is the
 sum of the "measured" energies of the four (section 2). Late error
 relative to `GPTree(n_outputs=4)`, as the geometric mean over the outputs,
-and the time per point for an update and a prediction:
+and the time per point for an update and a prediction, with one run at a
+time:
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
-| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.82 to 0.98 | 4.3 to 5.2 |
-| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 1.85 | 2.40 | 0.81 to 0.93 | 1.4 to 1.7 |
-| four `StreamGP()` | 0.25 | < 0.01 | 0.02 | 0.94 to 0.96 | 6.4 to 6.5 |
-| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.04 | 0.94 to 0.96 | 2.7 to 2.8 |
-| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.03 | 0.56 | 0.94 to 0.96 | 0.8 to 0.9 |
+| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.82 to 0.98 | 4.2 to 5.1 |
+| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 1.85 | 2.40 | 0.81 to 0.93 | 1.5 to 1.7 |
+| four `StreamGP()` | 0.25 | < 0.01 | 0.02 | 0.94 to 0.96 | 7.4 to 7.8 |
+| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.04 | 0.94 to 0.96 | 3.0 |
+| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.03 | 0.56 | 0.94 to 0.96 | 1.0 |
 
-The times are for four runs at a time on four cores. The outputs of one
-`StreamGP` share the kernels. This is as accurate here as a learner per
-output, at less than half its time. Up to 32 outputs have a network each;
-with more outputs, 8 networks learn components of the outputs (section 8).
+The outputs of one `StreamGP` share the kernels. This is as accurate here as
+a learner per output, at less than half its time. Up to 32 outputs have a
+network each; with more outputs, 8 networks learn components of the outputs
+(section 8).
 
 ## 6. Cost, memory and the memory limit
 
