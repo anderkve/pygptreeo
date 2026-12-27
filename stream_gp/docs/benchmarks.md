@@ -499,40 +499,44 @@ Matern 5/2 leaves (section 10.8 there):
 
 | family | points in x | `StreamGP` | with its default kernels | with networks | tree, `'shared'` | tree, `'aligned'` |
 |---|---:|---:|---:|---:|---:|---:|
-| `matter_power` | 64 | 4.6e-6 | 4.5e-6 | **4.4e-6** | 1.4e-5 | 1.4e-5 |
-| `eft_distribution` | 48 | **2.6e-6** | 7.8e-6 | 2.8e-6 | 2.8e-6 | 2.8e-6 |
-| `jet_spectrum` | 64 | 4.6e-5 | 8.5e-5 | 5.1e-5 | **1.3e-5** | **1.3e-5** |
-| `dust_sed` | 64 | 1.2e-6 | 2.4e-6 | **1.1e-6** | 3.0e-6 | 3.0e-6 |
-| `z_lineshape` | 64 | **4.5e-6** | 2.3e-5 | **4.5e-6** | 3.6e-5 | 2.1e-5 |
-| `zprime_spectrum` | 128 | 6.7e-3 | 6.7e-3 | 6.8e-3 | 8.8e-3 | **2.2e-3** |
-| `kinematic_edge` | 64 | 1.5e-3 | 2.0e-3 | 1.7e-3 | **8.2e-4** | **8.2e-4** |
-| `kinematic_edge`, 128 points | 128 | 1.6e-3 | 2.1e-3 | 1.7e-3 | 8.5e-4 | **4.8e-5** |
+| `matter_power` | 64 | 4.7e-6 | 4.8e-6 | **4.6e-6** | 1.4e-5 | 1.4e-5 |
+| `eft_distribution` | 48 | **2.8e-6** | 7.6e-6 | 2.9e-6 | **2.8e-6** | **2.8e-6** |
+| `jet_spectrum` | 64 | 3.7e-5 | 8.6e-5 | 4.4e-5 | **1.3e-5** | **1.3e-5** |
+| `dust_sed` | 64 | 1.3e-6 | 2.4e-6 | **1.2e-6** | 3.0e-6 | 3.0e-6 |
+| `z_lineshape` | 64 | **4.5e-6** | 2.3e-5 | 4.7e-6 | 3.6e-5 | 2.1e-5 |
+| `zprime_spectrum` | 128 | 7.0e-3 | 7.5e-3 | 7.2e-3 | 8.8e-3 | **2.2e-3** |
+| `kinematic_edge` | 64 | 1.3e-3 | 1.9e-3 | 1.6e-3 | **8.2e-4** | **8.2e-4** |
+| `kinematic_edge`, 128 points | 128 | 1.4e-3 | 2.0e-3 | 1.7e-3 | 8.5e-4 | **4.8e-5** |
 | `oscillation_probability` | 96 | **1.0e-4** | 3.5e-4 | 1.1e-4 | 5.2e-4 | 5.2e-4 |
-| `cmb_peaks` | 128 | **1.2e-5** | 3.3e-5 | 1.3e-5 | 3.8e-5 | 2.3e-5 |
-| `form_factor` | 96 | **3.5e-3** | **3.5e-3** | 3.7e-3 | 4.4e-3 | 4.4e-3 |
-| `ringdown` | 128 | **1.1e-4** | 4.8e-4 | 1.6e-4 | 1.1e-3 | 3.7e-4 |
-| `peak_counts_mc` | 60 | 8.0e-3 | 7.9e-3 | 5.8e-3 | **3.7e-3** | **3.7e-3** |
+| `cmb_peaks` | 128 | **1.1e-5** | 3.2e-5 | **1.1e-5** | 3.8e-5 | 2.3e-5 |
+| `form_factor` | 96 | 3.5e-3 | 3.5e-3 | **3.4e-3** | 4.4e-3 | 4.4e-3 |
+| `ringdown` | 128 | **1.0e-4** | 4.7e-4 | **1.0e-4** | 1.1e-3 | 3.7e-4 |
+| `peak_counts_mc` | 60 | 3.7e-3 | 3.7e-3 | **3.5e-3** | 3.7e-3 | 3.7e-3 |
 
 * **The squared exponential kernel halves the error.** With the two default
-  kernels the error is 1.9 times as high in the geometric mean, and 3 to 5
-  times on four families. It is the same on `matter_power`,
+  kernels the error is 1.95 times as high in the geometric mean, and 2.3 to
+  5 times on six families. It is the same on `matter_power`,
   `zprime_spectrum`, `form_factor` and `peak_counts_mc`.
-* **Against `'aligned'` the error is the same in the geometric mean** (1.01),
-  and it differs by family. It is 1.9 to 5 times lower on six families, and
-  1.1 to 1.3 times lower on two more. It is 3 times higher on
-  `zprime_spectrum`, 1.8 times on `kinematic_edge` and 32 times with 128
+* **Against `'aligned'` the error is about the same in the geometric mean**
+  (0.91), and it differs by family. It is 2 to 5 times lower on six
+  families and 1.3 times lower on one more. It is 3 times higher on
+  `zprime_spectrum`, 1.6 times on `kinematic_edge` and 29 times with 128
   grid points: a narrow peak or a sharp edge that moves across the grid
-  needs an alignment, which `StreamGP` does not have (`design.md`,
-  "Tried and dropped"). It is also 3.6 times higher on `jet_spectrum` and
-  2.1 times on the noisy `peak_counts_mc`.
-* **Against `'shared'`** the error is 1.65 times lower in the geometric mean,
-  and lower on nine families. With the tree's default Matern 3/2 leaves the
-  factors are 4.9 for `'shared'` and 2.8 for `'aligned'`.
+  needs an alignment, which `StreamGP` does not have. It is also 2.9 times
+  higher on `jet_spectrum`.
+* **An alignment was tried and is not in the learner.** With a warp fitted
+  to the 64 neighbours of every 16th point, as in the leaves of the tree,
+  the error on `kinematic_edge` with 128 grid points was 30 times lower,
+  which is the error of the tree. On `zprime_spectrum` it was 1.4 times
+  lower and still 2.3 times that of the tree. An update took at least as
+  long as with the tree. One warp for all points changed nothing.
+* **Against `'shared'`** the error is 1.8 times lower in the geometric mean,
+  lower on eight families and the same on two. With the tree's default Matern 3/2 leaves the
+  factors are 5.3 for `'shared'` and 3.0 for `'aligned'`.
 * **Networks make no difference with three or four inputs**: 1.04 in the
-  geometric mean, and 0.73 to 1.46 by family, where both ends come from a
-  single seed.
-* **Coverage** of the exact curves is 0.69 to 0.80, against 0.64 to 0.67 for
-  the tree, and 0.95 for the noisy ones.
+  geometric mean, and 0.95 to 1.21 by family.
+* **Coverage** of the exact curves is 0.68 to 0.83, against 0.64 to 0.67 for
+  the tree, and 0.99 for the noisy ones.
 * **Time**, with one run at a time: an update takes 1.7 to 3.5 ms and a
   prediction 0.7 to 1.5 ms. With networks they take 4.8 to 7.7 ms and 1.6 to
   2.7 ms. The tree takes 3.4 to 9.1 ms and 0.2 to 0.3 ms with `'shared'`, and
@@ -545,24 +549,24 @@ depends on the coefficients. NRMSE of the last 1500 predictions:
 
 | family | inputs | `StreamGP` | with networks | tree, `'shared'` | with the additive GP | with `'net'` |
 |---|---:|---:|---:|---:|---:|---:|
-| `eft_distribution_6d` | 6 | 1.2e-5 | 5.3e-6 | 4.4e-5 | **1.8e-6** | 1.1e-4 |
-| `zprime_spectrum_6d` | 6 | 3.0e-3 | **2.5e-3** | 3.5e-3 | 3.6e-3 | 4.0e-3 |
-| `eft_10d` | 10 | 2.7e-3 | 1.1e-4 | 1.1e-3 | **2.8e-6** | 6.5e-4 |
-| `eft_20d` | 20 | 3.4e-2 | 2.1e-3 | 3.4e-2 | **1.0e-5** | 3.3e-3 |
-| `eft_width_10d` | 10 | 5.3e-3 | **2.8e-4** | 6.2e-3 | 1.8e-3 | 6.9e-4 |
-| `eft_width_20d` | 20 | 3.4e-2 | **3.1e-3** | 3.4e-2 | 5.3e-3 | 3.8e-3 |
+| `eft_distribution_6d` | 6 | 1.2e-5 | 6.9e-6 | 4.4e-5 | **1.8e-6** | 1.1e-4 |
+| `zprime_spectrum_6d` | 6 | **3.4e-3** | 3.6e-3 | 3.5e-3 | 3.6e-3 | 4.0e-3 |
+| `eft_10d` | 10 | 2.8e-3 | 1.1e-4 | 1.1e-3 | **2.8e-6** | 6.5e-4 |
+| `eft_20d` | 20 | 3.4e-2 | 2.3e-3 | 3.4e-2 | **1.0e-5** | 3.3e-3 |
+| `eft_width_10d` | 10 | 5.5e-3 | **2.8e-4** | 6.2e-3 | 1.8e-3 | 6.9e-4 |
+| `eft_width_20d` | 20 | 3.3e-2 | **3.1e-3** | 3.4e-2 | 5.3e-3 | 3.8e-3 |
 
-* **With 10 and 20 inputs the networks lower the error 11 to 25 times.**
+* **With 10 and 20 inputs the networks lower the error 11 to 27 times.**
   There are 8 of them, for the leading principal components of the curves.
 * **The components are for curves.** With 12 unrelated functions of 10
   inputs as the outputs, 8 networks for components had 10 times the error of
   a network per output, which up to 32 outputs get.
 * **The additive GP of the tree is exact for a quadratic** (section 10.7
-  of the tree's benchmarks),
-  and 40 to 200 times more accurate than `StreamGP` with networks on
-  `eft_10d` and `eft_20d`. Where the distribution is not a polynomial,
-  `StreamGP` with networks has an error 1.7 to 6.4 times lower than the tree
-  with the additive GP, and 1.2 to 2.5 times lower than with `'net'`.
+  of the tree's benchmarks), and 40 to 230 times more accurate than
+  `StreamGP` with networks on `eft_10d` and `eft_20d`. Where the
+  distribution is not a polynomial, `StreamGP` with networks has an error
+  1.7 to 6.4 times lower than the tree with the additive GP, and 1.2 to 2.5
+  times lower than with `'net'`.
 * **Time** on `eft_10d`, with one run at a time: an update takes 0.9 ms and a
   prediction 1.0 ms, and 3.7 ms and 2.1 ms with networks. The tree takes 5.9
   ms and 0.2 ms, 56 ms and 1.6 ms with the additive GP, and 14 ms and 2.4 ms
@@ -571,10 +575,6 @@ depends on the coefficients. NRMSE of the last 1500 predictions:
   whose region moves through the input space, the error of
   `zprime_spectrum_6d` was 20% lower than with the components of the first 30
   curves, and the same on two other families.
-* **Without the least share of a point** in the training (section 7), the
-  error with the three kernels is 1.15 times as high in the geometric mean
-  over the twelve families without the 128-point edge: 2.6 times on `ringdown`, 1.5 on
-  `oscillation_probability` and `jet_spectrum`, and 0.9 to 1.2 on the others.
 
 **The grid coordinate as an input.** The streams of the first table with a
 single-output `StreamGP()` that has the parameters and the grid coordinate as
