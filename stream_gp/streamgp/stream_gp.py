@@ -1,4 +1,4 @@
-"""StreamGP: learns a function from a stream of data points, without a tree.
+"""StreamGP: learns a function from a stream of data points.
 
 All points are stored. A prediction is made from the stored points nearest to
 the input point, with a few kernels that all points share and a small network
@@ -38,20 +38,25 @@ def rbf(r2):
 KERNELS = {'matern32': matern32, 'matern52': matern52, 'rbf': rbf}
 
 SHARPNESS = 0.05                 # of the mixing weights: 0 would give all kernels the same weight
+RATE = 0.03                      # learning rate of the kernels
 BATCH = 8                        # points per training step of the kernels
 LEAST_SHARE = 0.05               # each kernel of the target function is trained on at least this share of a point
+FLAT = 1e-14                     # targets count as constant below this share of the variance of all targets
 FIRST_POINTS = 10                # the kernels are not trained before this many points
-WARM_UP = 200                    # up to here the kernels also train on three stored points per new point,
-REPLAY_UNTIL = 1000              # and up to here on one
-GRID_AT = (15, 40, 100, 190)     # numbers of points at which the grid below is tried
+WARM_UP = 200                    # below this many points the kernels also train on three stored points per new one
+REPLAY_UNTIL = 1000              # from WARM_UP to this many points they train on one stored point per new one
+GRID_AT = (15, 40, 100, 190)     # numbers of points at which the factors of GRID_SCALES are tried
 GRID_SCALES = (0.25, 0.5, 1.0, 2.0, 4.0)     # factors on the matrix L of a kernel
-GRID_NOISES = (1e-6, 1e-3, 0.03, 0.3)        # noise terms of a kernel
-NETWORK_EVERY = 6                # points per training step of the network
 MOST_NETWORKS = 32               # up to this many outputs have a network each
 COMPONENTS = 8                   # with more outputs, the networks learn this many components of the outputs
 TOGETHER = 128                   # points that arrive together are added in parts of at most this many
-RECENT, RECENT_LEAST = 200, 20   # sigma is scaled to the last RECENT errors, once there are RECENT_LEAST
-FAR_WINDOW, FAR_LEAST = 200, 20  # the same for the growth of sigma outside the neighbours
+WINDOW = 200                     # sigma is scaled to this many of the last errors
+WINDOW_LEAST = 20                # sigma is not scaled before there are this many errors
+CHECK_EVERY = 8                  # updates per stored point that is predicted again, for the growth of sigma with age
+OLD = 0.2                        # such a point counts if its neighbours are at least this old
+FRESH = 4                        # the age of a set of neighbours is that of its FRESH-th newest point
+# The arrays of a learner with a row per stored point
+ROWS = ('X', 'Y', 'noise', 'errors', 'surprise', 'components', 'component_noise', 'arrival')
 
 
 class RunningStep:
@@ -68,6 +73,34 @@ class RunningStep:
         return (self.g / (1 - 0.9 ** self.t)) / (np.sqrt(self.v / (1 - 0.99 ** self.t)) + 1e-12)
 
 
+class Window:
+    """The last WINDOW rows of numbers that were added."""
+
+    def __init__(self, width):
+        self.all, self.n = np.empty((WINDOW, width)), 0
+
+    def add(self, *row):
+        self.all[self.n % WINDOW] = np.hstack(row)
+        self.n += 1
+
+    @property
+    def rows(self):
+        return self.all[:self.n]
+
+
+def variance_scale(errors):
+    """The factor on the variance with which two sigma cover 95% of the squared errors, which are
+    given in units of the variance."""
+    k = int(0.95 * len(errors))
+    return np.partition(errors, k, axis=0)[k] / 4
+
+
+def growth(rows):
+    """The growth of sigma per unit of the first column with which two sigma cover 95% of the
+    squared errors in the other columns."""
+    return (np.sqrt(np.maximum(variance_scale(rows[:, 1:]), 1.0)) - 1) / rows[:, 0].mean()
+
+
 class StreamKernel:
     """A kernel and what is learned for it: the matrix ``L`` of the distance
     ``|(x - x') L|``, a noise term, and a scale for the noise given by the user.
@@ -76,17 +109,16 @@ class StreamKernel:
     at every prediction.
     """
 
-    def __init__(self, d, kernel, on_residual, rate=0.03):
+    def __init__(self, d, kernel, on_residual):
         self.kernel = KERNELS[kernel] if isinstance(kernel, str) else kernel
         self.on_residual = on_residual      # whether it models what the network leaves over
-        self.rate = rate                    # learning rate
         self.L = np.eye(d)
         self.log_noise = np.log(1e-6)
         self.log_amplitude = 0.0            # log of the scale for the given noise
         self.metric_step, self.noise_step, self.amplitude_step = (
             RunningStep((d, d)), RunningStep(), RunningStep())
-        # The gradients since the last step: number of points, their total weight, and the sums
-        self.count, self.weight, self.sums = 0, 0.0, [0.0, 0.0, 0.0]
+        # The points since the last step, and the sums of their gradients (None if no point had one)
+        self.count, self.sums = 0, None
 
     def condition(self, X, Y, noise, least):
         """Fits a GP to the neighbours and predicts at the input point.
@@ -162,33 +194,32 @@ class StreamKernel:
         metric = 2 * ((Z * (W.sum(1) + Wq * f['slope_q'])[:, None]).T @ Z - Z.T @ (W @ Z))
         return metric, noise, amplitude
 
-    def collect(self, weight, gradient):
+    def collect(self, gradient):
         """Adds the gradient at one point, or None for a point without one. After
         BATCH points the kernel takes a step. Returns whether the batch is complete."""
         self.count += 1
         if gradient is not None:
-            self.weight += weight
-            self.sums = [s + g for s, g in zip(self.sums, gradient)]
+            self.sums = gradient if self.sums is None else [s + g for s, g in zip(self.sums, gradient)]
         if self.count < BATCH:
             return False
-        if self.weight > 0.05:
+        if self.sums is not None:
             self.learn(*(s / BATCH for s in self.sums))
-        self.count, self.weight, self.sums = 0, 0.0, [0.0, 0.0, 0.0]
+        self.count, self.sums = 0, None
         return True
 
     def learn(self, metric, noise, amplitude):
         """One training step, from the mean gradients of a batch."""
-        S = -self.rate * self.metric_step(metric, np.mean(np.diag(metric) ** 2))
+        S = -RATE * self.metric_step(metric, np.mean(np.diag(metric) ** 2))
         S *= min(1.0, 0.3 / max(np.abs(S).sum(1).max(), 1e-12))        # no row changes by more than 30%
         self.L = self.L + self.L @ S
-        self.log_noise = np.clip(self.log_noise - 2 * self.rate * self.noise_step(noise, noise ** 2),
+        self.log_noise = np.clip(self.log_noise - 2 * RATE * self.noise_step(noise, noise ** 2),
                                  np.log(1e-10), np.log(0.5))
-        self.log_amplitude -= 2 * self.rate * self.amplitude_step(amplitude, amplitude ** 2 + 1e-4)
+        self.log_amplitude -= 2 * RATE * self.amplitude_step(amplitude, amplitude ** 2 + 1e-4)
 
 
 class StreamGP:
     """Learns a function from a stream of data points and predicts it with an
-    uncertainty, without a tree.
+    uncertainty.
 
     Attributes:
         n (int): Number of stored points.
@@ -207,18 +238,14 @@ class StreamGP:
             n_outputs (int): Number of outputs. They share the kernels.
             n_neighbours (int): Number of stored points used for a prediction.
             network (bool): Whether a small neural network learns the
-                large-scale shape of each output. With more than 32 outputs,
-                as for a curve, 8 networks learn the leading principal
-                components of the outputs. Without networks an update and a
-                prediction take about half the time.
+                large-scale shape of each output, or of the leading
+                components of many outputs.
             kernels (sequence): The kernels for the target function. Each is
                 'matern32', 'matern52', 'rbf', or a function ``f(r2)`` that
                 returns the correlation at the squared distance ``r2`` (an
-                array) and its derivative by ``r2``. The learner finds the
-                length scales. Use different kinds: two of the same kind stay
-                copies of each other. 'rbf' suits a target that changes
-                smoothly with the inputs. For `save`, a function has to be
-                defined at the top level of a module.
+                array) and its derivative by ``r2``. Use different kinds: two
+                of the same kind stay copies of each other. For `save`, a
+                function has to be defined at the top level of a module.
             residual_kernel: The kernel for what the network leaves over,
                 given in the same way.
             coordinates: A function of the input points, shape
@@ -235,25 +262,28 @@ class StreamGP:
                 given by ``sigma``. If so, the predicted sigma is that of the
                 noise-free function. Otherwise it covers the given values.
             max_memory_mb (Optional[float]): Memory limit. At the limit a
-                tenth of the points are dropped: half of them those that
-                were predicted most accurately when they arrived, and half
-                at random.
+                tenth of the points are dropped.
             random_state (Optional[int]): Seed of the random numbers.
         """
         self.n_outputs, self.n_neighbours, self.noise_is_real = n_outputs, n_neighbours, noise_is_real
         self.coordinates, self.baseline = coordinates, baseline
         self.use_network, self.max_memory_mb = network, max_memory_mb
-        self.kernel_choice = [(k, False) for k in kernels] + [(residual_kernel, True)] * network
+        self.kernel_choice = [(k, False) for k in kernels]
+        if network:
+            self.kernel_choice.append((residual_kernel, True))
         self.rng = np.random.RandomState(random_state)
         self.n, self.n_features, self.n_coordinates = 0, None, None
         self.clock = 0                              # number of updates so far
         self.spread = np.ones(n_outputs)            # variance of the targets, per output
         self.low, self.high = np.full(n_outputs, np.inf), np.full(n_outputs, -np.inf)      # their range
-        # The last squared errors over the predicted variance, how many there have been, and the scale of sigma
-        self.recent, self.n_recent, self.sigma_scale = np.empty((RECENT, n_outputs)), 0, np.ones(n_outputs)
-        # The same for predictions outside the neighbours, with the distance in the first column,
-        # and the growth of sigma with that distance
-        self.far, self.n_far, self.slope = np.empty((FAR_WINDOW, 1 + n_outputs)), 0, np.zeros(n_outputs)
+        # Squared errors over the predicted variance, per output, to which sigma is scaled
+        self.recent = Window(n_outputs)             # of the last new points
+        self.far = Window(1 + n_outputs)            # of those outside their neighbours, after the distance
+        self.old = Window(1 + n_outputs)            # of stored points predicted again, after the age of the neighbours
+        self.sigma_scale = np.ones(n_outputs)       # the scale of sigma
+        self.slope = np.zeros(n_outputs)            # its growth with the distance outside the neighbours
+        self.age_slope = np.zeros(n_outputs)        # its growth with the age of the neighbours
+        self.check_rng = np.random.RandomState(random_state)        # picks the stored points
         self.last = None                            # the latest prediction, which `update` can reuse
 
     def _start(self, d):
@@ -264,10 +294,13 @@ class StreamGP:
         self.on_residual = np.array([k.on_residual for k in self.kernels])
         # One network per output. With many outputs the networks learn the components of the
         # outputs along `directions`, and `components` holds those of the stored points
-        r = (p if p <= MOST_NETWORKS else COMPONENTS) * self.use_network
-        self.networks = [StreamNetwork(d, self.rng) for _ in range(r)]
+        n_networks = n_components = 0
+        if self.use_network:
+            n_components = COMPONENTS if p > MOST_NETWORKS else 0
+            n_networks = n_components or p
+        self.networks = [StreamNetwork(d, self.rng) for _ in range(n_networks)]
         self.directions = None
-        self.components = np.empty((64, r * (p > MOST_NETWORKS)))
+        self.components = np.empty((64, n_components))
         self.component_noise = np.empty_like(self.components)
         K = len(self.kernels)
         self.share = np.ones(K) / K                 # how much each kernel has been used lately
@@ -275,13 +308,15 @@ class StreamGP:
         # Per point, from the prediction made when it arrived: the squared error of each kernel over
         # its variance, and the squared error of the mixture over the variance of the targets
         self.errors, self.surprise = np.empty((64, K, p)), np.empty(64)
+        self.arrival = np.empty(64)                 # per point, the number of updates when it came
+        self.x_low, self.x_high = np.full(d, np.inf), np.full(d, -np.inf)       # the range of the inputs
         self.nearest, self.metric_changed = NearestPoints(d), True
         self.max_points = None
         if self.max_memory_mb is not None:
-            # A point takes a row in each array above, and up to three rows of inputs and an index in the search
-            fixed = sum(W.nbytes for network in self.networks for W in network.W + network.mean + network.move)
-            row = 4 * d + 2 * p + K * p + 2 + 2 * self.components.shape[1]
-            self.max_points = int((self.max_memory_mb * 2 ** 20 - fixed) / (8 * row))
+            # A point takes a row in each of its arrays, and up to three rows of inputs and an index in the search
+            row = sum(a[:1].nbytes for a in self._rows()) + 8 * (3 * d + 1)
+            fixed = sum(network.nbytes for network in self.networks)
+            self.max_points = int((self.max_memory_mb * 2 ** 20 - fixed) / row)
 
     # -- prediction ---------------------------------------------------------------------
     def predict(self, X):
@@ -317,11 +352,12 @@ class StreamGP:
             return (self.Y[:self.n].mean(0) if self.n else np.zeros(self.n_outputs)), np.sqrt(self.spread)
         f = self._predict(x)
         self.last = self.clock, x.copy(), f
-        return f['mean'], f['sigma'] * (1 + self.slope * f['beyond'])
+        return f['mean'], f['sigma'] * (1 + self.slope * f['beyond']) * (1 + self.age_slope * f['age'])
 
-    def _predict(self, x):
-        """The mixture of the kernels at ``x``, its sigma, and how far ``x`` lies outside its neighbours."""
-        f = self._mixture(x)
+    def _predict(self, x, skip=None):
+        """The mixture of the kernels at ``x``, its sigma, how far ``x`` lies outside its neighbours,
+        and their age: the share of all updates that came after the FRESH-th newest of them."""
+        f = self._mixture(x, skip)
         # The variance of each kernel is first scaled to cover 68% of the errors
         # that the kernel made at the neighbours when they arrived
         k = int(0.68 * len(f['neighbours']))
@@ -330,6 +366,8 @@ class StreamGP:
         f['unscaled_sigma'] = np.sqrt((f['weights'] * (f['variances'] * factor + spread_of_means)).sum(0))
         f['sigma'] = f['unscaled_sigma'] * self.sigma_scale
         f['beyond'] = max(self.nearest.distance_from_centre(x, f['neighbours']) - 1, 0.0)
+        newest = np.sort(self.arrival[f['neighbours']])[-FRESH:]
+        f['age'] = 1 - newest[0] / self.clock
         return f
 
     def _mixture(self, x, skip=None):
@@ -337,7 +375,7 @@ class StreamGP:
         ``skip`` is the index of a stored point that is left out."""
         i = self._neighbours(x, skip)
         m = len(i)
-        X, Y, noise = self.X[i], self.Y[i], (self.noise[i] / self.spread).sum(1) / self.n_outputs
+        X, Y, noise = self.X[i], self.Y[i], self._relative_noise(i)
         ready = bool(self.networks) and self.networks[0].scale is not None
         G = np.zeros((m + 1, self.n_outputs))       # the networks at the neighbours and at x
         if ready:
@@ -346,7 +384,7 @@ class StreamGP:
                 G = G @ self.directions
         used = np.flatnonzero(~self.on_residual | ready)
         offset = np.where(self.on_residual[used, None], G[-1], 0.0)
-        least = 1e-14 * self.spread
+        least = FLAT * self.spread
         fits = [self.kernels[k].condition(X - x, Y - G[:-1] if self.on_residual[k] else Y, noise, least)
                 for k in used]
         # A prediction stays within the range of the targets, extended by its width on either side
@@ -359,32 +397,38 @@ class StreamGP:
         return dict(neighbours=i, used=used, fits=fits, offset=offset, means=means, variances=variances,
                     scores=scores, weights=weights, mean=(weights * means).sum(0))
 
+    def _relative_noise(self, i):
+        """The noise variances of the points ``i`` over the variance of the targets, averaged over the outputs."""
+        return (self.noise[i] / self.spread).mean(1)
+
     def _neighbours(self, x, skip):
-        """The stored points nearest to ``x``, the furthest first. The distance is that of the kernels'
-        metrics, averaged with more weight for the kernels that are used more."""
+        """The stored points nearest to ``x``, the furthest first. The distance is that of the mean of
+        the kernels' metrics."""
         if self.metric_changed:
             self.metric_changed = False
-            K = len(self.kernels)
-            M = sum((0.5 * s + 0.5 / K) * k.L @ k.L.T / np.sum(k.L ** 2) for s, k in zip(self.share, self.kernels))
-            if self.nearest.is_outdated(M):
+            if self.nearest.is_outdated():
+                M = sum(k.L @ k.L.T / np.sum(k.L ** 2) for k in self.kernels) / len(self.kernels)
                 self.nearest.rebuild(M, self.X[:self.n])
         return self.nearest.search(x, self.n_neighbours, skip)
 
     # -- learning -----------------------------------------------------------------------
-    def update(self, x, y, sigma):
+    def update(self, x, y, sigma, train=True):
         """Adds one data point.
 
         Args:
             x: The input point.
             y: The target value, or one per output.
             sigma: The standard deviation of the noise of ``y``: one number, or one per output.
+            train (bool): Whether the kernels and the networks learn from the point. If not, the
+                point is stored, and sigma is still scaled to its error.
         """
         X = np.asarray(x, float).reshape(1, -1)
         if self.n_features is None:
             self.n_features = X.shape[1]
-        self._update(self._coordinates(X)[0], np.asarray(y, float).ravel() - np.ravel(self._baseline(X)), sigma)
+        y = np.asarray(y, float).ravel() - np.ravel(self._baseline(X))
+        self._update(self._coordinates(X)[0], y, sigma, train)
 
-    def _update(self, x, y, sigma):
+    def _update(self, x, y, sigma, train=True):
         """Adds one data point, given by its coordinates and its target minus the baseline."""
         p = self.n_outputs
         y, sigma = (np.broadcast_to(np.asarray(a, float).ravel(), (p,)) for a in (y, sigma))
@@ -401,15 +445,14 @@ class StreamGP:
             surprise = ((y - f['mean']) ** 2 / self.spread).max()
             self._calibrate(f, (y - f['mean']) ** 2 - self.noise_is_real * sigma ** 2)
             log_density = self._log_density(f, y)
-            w = f['weights'] * np.exp(np.maximum(log_density - log_density.max(0), -10.0))
-            self.share *= 0.99
-            self.share[used] += 0.01 * (w / np.maximum(w.sum(0), 1e-300)).sum(1) / p
-            if t >= FIRST_POINTS:
+            self.share[used] += 0.01 * (f['weights'].mean(1) - self.share[used])
+            if train and t >= FIRST_POINTS:
                 self._train_kernels(f, y, log_density)
         self._store(x, y, sigma, errors, surprise)
+        self.metric_changed |= not train            # the search then still sorts new points into its cells
         if t < FIRST_POINTS:
             self._set_first_length_scales()
-        elif t < REPLAY_UNTIL:
+        elif train and t < REPLAY_UNTIL:
             # Train on stored points as well, each predicted without itself
             for j in self.rng.randint(self.n, size=3 if t < WARM_UP else 1):
                 f = self._mixture(self.X[j], skip=j)
@@ -420,9 +463,29 @@ class StreamGP:
             self._share_metric()
         if self.networks and p > MOST_NETWORKS and self.n >= self.networks[0].next_scaling:
             self._set_directions()
-        targets, noise = (self.Y, self.noise) if self.directions is None else (self.components, self.component_noise)
-        for j, network in enumerate(self.networks):
-            network.observe(self.X[:self.n], targets[:self.n, j], noise[:self.n, j], NETWORK_EVERY)
+        if train:
+            targets, noise = self.Y, self.noise
+            if self.directions is not None:
+                targets, noise = self.components, self.component_noise
+            for j, network in enumerate(self.networks):
+                network.observe(self.X[:self.n], targets[:self.n, j], noise[:self.n, j])
+        if self.clock % CHECK_EVERY == 0:
+            self._check_old_point()
+
+    def _check_old_point(self):
+        """Predicts a stored point from the others. If its neighbours are old, the error is used for
+        the growth of sigma with their age. The point is the one nearest to a random place in the
+        range of the inputs, so that all regions are checked, however few of the points they hold."""
+        place = self.x_low + self.check_rng.rand(self.n_coordinates) * (self.x_high - self.x_low)
+        j = int(self._neighbours(place, None)[-1])
+        f = self._predict(self.X[j], skip=j)
+        if f['age'] < OLD:
+            return
+        sigma = f['sigma'] * (1 + self.slope * f['beyond'])
+        squared_error = (self.Y[j] - f['mean']) ** 2 - self.noise_is_real * self.noise[j]
+        self.old.add(f['age'], squared_error / sigma ** 2)
+        if self.old.n >= WINDOW_LEAST:
+            self.age_slope = growth(self.old.rows)
 
     def batch_update(self, X, y, sigma, together=False):
         """Adds several data points, one after the other.
@@ -435,8 +498,8 @@ class StreamGP:
             together (bool): Whether the points arrive together, e.g. from
                 evaluations in parallel. Each point is then predicted from
                 the points stored before this call, and the kernels and
-                sigma learn from these predictions. More than 128 points
-                are added in parts of 128.
+                sigma learn from these predictions. A large batch is added
+                in parts of TOGETHER points.
         """
         X = np.atleast_2d(np.asarray(X, float))
         N = len(X)
@@ -457,26 +520,19 @@ class StreamGP:
 
     def _calibrate(self, f, squared_error):
         """Scales sigma, and its growth outside the neighbours, to the last errors."""
-        self.recent[self.n_recent % RECENT] = squared_error / f['unscaled_sigma'] ** 2
-        self.n_recent += 1
-        if self.n_recent >= RECENT_LEAST:
-            recent = np.sort(self.recent[:self.n_recent], axis=0)
+        self.recent.add(squared_error / f['unscaled_sigma'] ** 2)
+        if self.recent.n >= WINDOW_LEAST:
+            recent = self.recent.rows
             if self.noise_is_real:
                 # The mean of the errors, from which the noise was subtracted, plus its standard error
                 scale = recent.mean(0) + recent.std(0) / np.sqrt(len(recent))
             else:
-                # One sigma covers 68% of the last errors and two sigma 95%
-                scale = np.maximum(recent[int(0.68 * len(recent))], recent[int(0.95 * len(recent))] / 4)
+                scale = variance_scale(recent)
             self.sigma_scale = np.sqrt(np.maximum(scale, 1e-3))
         if f['beyond'] > 0:
-            self.far[self.n_far % FAR_WINDOW, 0] = f['beyond']
-            self.far[self.n_far % FAR_WINDOW, 1:] = squared_error / f['sigma'] ** 2
-            self.n_far += 1
-            if self.n_far >= FAR_LEAST:
-                far = self.far[:self.n_far]
-                k = int(0.68 * len(far))
-                excess = np.sqrt(np.maximum(np.partition(far[:, 1:], k, axis=0)[k], 1.0)) - 1
-                self.slope = excess / far[:, 0].mean()
+            self.far.add(f['beyond'], squared_error / f['sigma'] ** 2)
+            if self.far.n >= WINDOW_LEAST:
+                self.slope = growth(self.far.rows)
 
     def _log_density(self, f, y):
         """The log density that each kernel's prediction gives ``y``, up to a constant."""
@@ -487,25 +543,23 @@ class StreamGP:
     def _train_kernels(self, f, y, log_density):
         """Gives the kernels their gradients at one point with the prediction ``f``.
 
-        The kernels for the target function share the point: the one that describes
-        the neighbours and the point better gets more of it, and each gets at least
-        LEAST_SHARE, so that none stops learning. The kernel on the network residual
-        gets all of it. The network has been trained on the neighbours, so this
-        kernel would otherwise take the point from the others.
+        The kernels for the target function share the point by how well they describe it and
+        its neighbours, each with at least LEAST_SHARE. The kernel on the network residual
+        gets all of it.
         """
         used, total = f['used'], f['scores'] + log_density
-        residual = self.on_residual[used]
-        for group in (np.flatnonzero(~residual), np.flatnonzero(residual)):
-            if len(group):
-                w = np.exp(total[group] - total[group].max(0))
-                w = np.maximum(w / w.sum(0), LEAST_SHARE)
-                for j, wj in zip(group, w):
-                    # Neighbours that all have the same target say nothing about a kernel
-                    wj = np.where(f['fits'][j]['flat'], 0.0, wj)
-                    kernel, weight, gradient = self.kernels[used[j]], wj.sum() / self.n_outputs, None
-                    if weight > 0:
-                        gradient = kernel.gradient(f['fits'][j], y - f['offset'][j], wj / self.n_outputs)
-                    self.metric_changed |= kernel.collect(weight, gradient)
+        target = ~self.on_residual[used]
+        share = np.ones_like(total)
+        w = np.exp(total[target] - total[target].max(0))
+        share[target] = np.maximum(w / w.sum(0), LEAST_SHARE)
+        for j, k in enumerate(used):
+            fit = f['fits'][j]
+            # Neighbours that all have the same target say nothing about a kernel
+            w = np.where(fit['flat'], 0.0, share[j])
+            gradient = None
+            if w.any():
+                gradient = self.kernels[k].gradient(fit, y - f['offset'][j], w / self.n_outputs)
+            self.metric_changed |= self.kernels[k].collect(gradient)
 
     def _set_directions(self):
         """Sets the directions that the networks learn to the leading principal components of the
@@ -525,30 +579,25 @@ class StreamGP:
         width = X.std(0)
         # A coordinate that is constant so far, to within rounding, gets the largest width of the others
         varies = width > 1e-8 * np.abs(X).max(0)
-        width = np.where(varies, width, max(width[varies].max(), 1e-12) if varies.any() else 1.0)
+        width = np.where(varies, width, width[varies].max() if varies.any() else 1.0)
         for k in self.kernels:
             k.L = np.diag(1 / (width * np.sqrt(self.n_coordinates)))
         self.metric_changed = True
 
     def _search_grid(self):
-        """Tries the scales and noise terms of the grid for each kernel of the target function, on
-        up to 128 points, and keeps the best. The current values are kept unless another is clearly better."""
+        """Tries the factors of GRID_SCALES on the matrix of each kernel of the target function, on up
+        to 128 points, and keeps the best. The current matrix is kept unless another is clearly better."""
         i = self.rng.permutation(self.n)[:128]
         X, Y = self.X[i] - self.X[i].mean(0), self.Y[i]
-        noise = (self.noise[i] / self.spread).sum(1) / self.n_outputs
+        noise = self._relative_noise(i)
         for k in self.kernels:
             if k.on_residual:
                 continue
-            L, log_noise = k.L, k.log_noise
-            tried = []
+            L, scores = k.L, []
             for scale in GRID_SCALES:
-                for grid_noise in (log_noise, *np.log(GRID_NOISES)):
-                    k.L, k.log_noise = L * scale, grid_noise
-                    bonus = 2.0 * (scale == 1 and grid_noise == log_noise)
-                    score = k.condition(X, Y, noise, 1e-14 * self.spread)['score'].sum()
-                    tried.append((score + bonus, scale, grid_noise))
-            _, scale, k.log_noise = max(tried)
-            k.L = L * scale
+                k.L = L * scale
+                scores.append(k.condition(X, Y, noise, FLAT * self.spread)['score'].sum() + 2.0 * (scale == 1))
+            k.L = L * GRID_SCALES[int(np.argmax(scores))]
         self.metric_changed = True
 
     def _share_metric(self):
@@ -564,14 +613,16 @@ class StreamGP:
         n = self.n
         if n == len(self.X):            # the arrays are full: double them, up to the memory limit
             more = min(n, (self.max_points or 2 * n) - n)
-            (self.X, self.Y, self.noise, self.errors, self.surprise, self.components,
-             self.component_noise) = (np.concatenate((a, np.empty((more, *a.shape[1:])))) for a in self._rows())
+            for name, a in zip(ROWS, self._rows()):
+                setattr(self, name, np.concatenate((a, np.empty((more, *a.shape[1:])))))
         self.X[n], self.Y[n], self.noise[n], self.errors[n] = x, y, sigma ** 2, errors
         if self.directions is not None:
             self.components[n], self.component_noise[n] = self.directions @ y, self.directions ** 2 @ sigma ** 2
         self.surprise[n] = surprise
         self.clock += 1
+        self.arrival[n] = self.clock
         self.low, self.high = np.minimum(self.low, y), np.maximum(self.high, y)
+        self.x_low, self.x_high = np.minimum(self.x_low, x), np.maximum(self.x_high, x)
         self.nearest.add(x)
         self.n += 1
         if self.clock < 100 or self.clock % 50 == 0:
@@ -592,15 +643,14 @@ class StreamGP:
 
     def _rows(self):
         """The arrays with a row per stored point."""
-        return self.X, self.Y, self.noise, self.errors, self.surprise, self.components, self.component_noise
+        return [getattr(self, name) for name in ROWS]
 
     @property
     def memory_mb(self):
         arrays = [*self._rows(), self.nearest.X]
-        arrays += [W for network in self.networks for W in network.W + network.mean + network.move]
         if self.nearest.n_cells:
             arrays += [self.nearest.cells, self.nearest.members]
-        return sum(a.nbytes for a in arrays) / 2 ** 20
+        return (sum(a.nbytes for a in arrays) + sum(network.nbytes for network in self.networks)) / 2 ** 20
 
     # -- files --------------------------------------------------------------------------
     def save(self, path):

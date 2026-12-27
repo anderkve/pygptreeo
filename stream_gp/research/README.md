@@ -9,6 +9,8 @@ package and the test functions in the repository's `examples/`.
     python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 3
     python figures.py                              # the figures of docs/figures/
     python curves.py                               # curves as outputs, section 8
+    python periodic.py                             # a periodic input as a point on a circle, section 7
+    python left_regions.py                         # regions the stream has left, section 9
 
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of
@@ -21,7 +23,7 @@ package and the test functions in the repository's `examples/`.
   * `long`, `long_many`, `long_nested`: streams of 100 000 points;
   * `time`, `time_dim`: the runs for the time per point (`--jobs 1`);
   * `physics_dev`, `physics_test`, `physics_corrected`, `physics_long`: the
-    physics targets, for the problem-specific priors of section 9.
+    physics targets, for the problem-specific priors of section 10.
 
   The methods are `stream` (`StreamGP()`), `stream_no_network`,
   `stream_real_noise`, and configurations of the tree: `tree`, `neighbours`,
@@ -30,7 +32,7 @@ package and the test functions in the repository's `examples/`.
   target in `priors/KIND/`, and `prior_KIND+coordinates`, `+baseline`,
   `+swapped` and `+alone` are parts and misuses of it (see `make` in
   `bench.py`).
-* `priors/` holds the problem-specific priors of section 9: `by_hand` for
+* `priors/` holds the problem-specific priors of section 10: `by_hand` for
   the four development targets, and `described` and `from_code`, which AI
   agents wrote from the descriptions in `priors/descriptions.py` and from
   the source code of the targets. Each prior is a module with a

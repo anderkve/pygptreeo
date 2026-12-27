@@ -7,7 +7,7 @@ threshold, or that it depends on a ratio of two masses. This note describes
 how such knowledge is given to the learner. It is written so that it can be
 handed to an AI agent together with a description of the target function,
 its source code or papers about it. The measurements are in
-[`benchmarks.md`](benchmarks.md), section 9.
+[`benchmarks.md`](benchmarks.md), section 10.
 
 ## What the learner takes
 
@@ -67,7 +67,7 @@ together.
 * **Keep the inputs.** Return the inputs together with the new coordinates,
   as in the example. A coordinate that turns out to be useless then costs
   little, while coordinates that replace the inputs can lose what the
-  target depends on (`benchmarks.md`, section 9). Leave an input out only if
+  target depends on (`benchmarks.md`, section 10). Leave an input out only if
   it is certain that it enters through the other coordinates alone, in the
   whole computation and not only in the part that was studied.
 * **Finite everywhere.** Clip the arguments of logarithms and roots. Check

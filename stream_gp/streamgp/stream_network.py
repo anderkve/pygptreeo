@@ -2,6 +2,12 @@
 import numpy as np
 from scipy.linalg.lapack import dposv
 
+WIDTH, DEPTH = 48, 3    # units per layer, and number of layers
+START = 30              # number of points at which the training starts
+EVERY = 6               # new points per training step
+BATCH = 192             # points in a training step
+RATE, MOMENTUM = 0.5, 0.8       # step size and momentum of the training
+AVERAGE = 0.05          # weight of the newest weights in the running average
 
 def silu(z):
     """The activation ``z * sigmoid(z)`` and its derivative."""
@@ -12,24 +18,16 @@ def silu(z):
 class StreamNetwork:
     """A network of SiLU units for one output, trained on the stored points.
 
-    A training step is a damped Gauss-Newton step with momentum on a sample of
-    the points. The damping follows the error on the newest points, measured
-    before they are trained on. Predictions use a running average of the weights.
+    A training step solves for the change of the weights that would remove the
+    errors on a sample of the points, to first order (a Gauss-Newton step). The
+    step is damped, more so while the error on the newest points is large, and
+    has momentum. Predictions use a running average of the weights.
     """
 
-    def __init__(self, d, rng, width=48, depth=3, batch=192, rate=0.5, momentum=0.8, average=0.05, start=30):
-        """
-        Args:
-            d: Number of inputs.
-            rng: A numpy RandomState.
-            width, depth: Units per layer, and number of layers.
-            batch: Points per training step.
-            rate, momentum: Step size and momentum of the training.
-            average: Weight of the newest weights in the running average.
-            start: Number of points at which the training starts.
-        """
-        self.rng, self.batch, self.rate, self.momentum, self.average = rng, batch, rate, momentum, average
-        sizes = [d] + [width] * depth + [1]
+    def __init__(self, d, rng):
+        """A network for ``d`` inputs. ``rng`` is a numpy RandomState."""
+        self.rng = rng
+        sizes = [d] + [WIDTH] * DEPTH + [1]
         # The weights of each layer, with the bias in the last column. The output starts at zero
         self.W = [rng.randn(b, a + 1) / np.sqrt(a) for a, b in zip(sizes[:-1], sizes[1:])]
         self.W[0] *= 0.5
@@ -40,7 +38,7 @@ class StreamNetwork:
         self.move = [np.zeros_like(W) for W in self.W]      # momentum
         self.steps, self.loss = 0, 1.0                      # loss: running mean squared error on new points
         # scale: mean and spread of the inputs and of the targets, None until the training starts
-        self.next_scaling, self.scale = start, None
+        self.next_scaling, self.scale = START, None
 
     def __call__(self, X):
         """The network at the points ``X``."""
@@ -51,18 +49,19 @@ class StreamNetwork:
         W = self.mean[-1]
         return (a @ W[0, :-1] + W[0, -1]) * sy + my
 
-    def observe(self, X, y, noise, every):
+    @property
+    def nbytes(self):
+        return sum(W.nbytes for W in self.W + self.mean + self.move)
+
+    def observe(self, X, y, noise):
         """Called with all points so far after each new point. Takes one training step
-        per ``every`` points, and three while there are fewer than 300 points."""
+        per EVERY points."""
         n = len(y)
         if n >= self.next_scaling:
             self.rescale(X, y)
             self.next_scaling = int(1.5 * n) + 1
-        if self.scale is not None and n % every == 0:
-            self.step(X, y, noise, every)
-            if n < 300:
-                self.step(X, y, noise, 0)
-                self.step(X, y, noise, 0)
+        if self.scale is not None and n % EVERY == 0:
+            self.step(X, y, noise)
 
     def rescale(self, X, y):
         """Standardises inputs and targets by the mean and spread of the points, and adjusts
@@ -78,11 +77,11 @@ class StreamNetwork:
             self.move = [np.zeros_like(W) for W in self.W]
         self.scale = new
 
-    def step(self, X, y, noise, n_new):
-        """One training step on the ``n_new`` latest points and a random sample of the others."""
+    def step(self, X, y, noise):
+        """One training step on the EVERY latest points and a random sample of the others."""
         n = len(y)
-        i = self.rng.randint(n, size=min(self.batch, n))
-        i[:n_new] = np.arange(n - n_new, n)
+        i = self.rng.randint(n, size=min(BATCH, n))
+        i[:EVERY] = np.arange(n - EVERY, n)
         i = np.unique(i)
         mx, sx, my, sy = self.scale
         one = np.ones((len(i), 1))
@@ -93,8 +92,7 @@ class StreamNetwork:
             a.append(np.hstack((h, one)))
             slopes.append(slope)
         error = a[-1] @ self.W[-1][0] - (y[i] - my) / sy
-        if n_new:
-            self.loss = 0.95 * self.loss + 0.05 * min(np.mean(error[-n_new:] ** 2), 10.0)
+        self.loss = 0.95 * self.loss + 0.05 * min(np.mean(error[-EVERY:] ** 2), 10.0)
 
         # Backward: g[l] is the derivative of the output by the outputs of layer l. The derivative
         # by the weights of a layer is the outer product g a^T, which gives K = J J^T without J
@@ -106,10 +104,10 @@ class StreamNetwork:
         damping = np.clip(self.loss, 1e-8, 1.0) + noise[i] / sy ** 2
         K.flat[::len(i) + 1] += np.trace(K) / len(i) * damping
         ahead = sum(((gl @ P) * al).sum(1) for gl, al, P in zip(g, a, self.move))      # the momentum's part
-        z = dposv(K, error - self.momentum * ahead, lower=1)[1]
+        z = dposv(K, error - MOMENTUM * ahead, lower=1)[1]
         self.steps += 1
-        w = max(self.average, 1 / self.steps)
+        w = max(AVERAGE, 1 / self.steps)
         for k, (gl, al) in enumerate(zip(g, a)):
-            self.move[k] = self.momentum * self.move[k] + (gl * z[:, None]).T @ al
-            self.W[k] = self.W[k] - self.rate * self.move[k]
+            self.move[k] = MOMENTUM * self.move[k] + (gl * z[:, None]).T @ al
+            self.W[k] = self.W[k] - RATE * self.move[k]
             self.mean[k] = self.mean[k] + w * (self.W[k] - self.mean[k])

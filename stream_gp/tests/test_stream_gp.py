@@ -82,6 +82,14 @@ class TestStreamKernel(unittest.TestCase):
                 setattr(k, name, p)
                 self.assertAlmostEqual((up - down) / (2 * h), value, places=6)
 
+    def test_a_step_is_limited(self):
+        """No row of the matrix changes by more than 30% in a step, however large the gradient."""
+        k = StreamKernel(5, 'matern52', False)
+        metric = np.full((5, 5), 1e6)
+        np.fill_diagonal(metric, 1e-3)
+        k.learn(metric, 0.0, 0.0)
+        self.assertLessEqual(np.abs(k.L - np.eye(5)).sum(1).max(), 0.3 + 1e-12)
+
     def test_slopes_of_the_kernels(self):
         r2, h = np.linspace(0.01, 9.0, 50), 1e-6
         for kernel in KERNELS.values():
@@ -120,7 +128,7 @@ class TestStreamNetwork(unittest.TestCase):
         X = rng.rand(300, 3); y = target(X)
         net = StreamNetwork(3, rng)
         for n in range(1, 101):
-            net.observe(X[:n], y[:n], np.zeros(n), 6)
+            net.observe(X[:n], y[:n], np.zeros(n))
         before = net(X)
         net.rescale(5 * X + 1, 3 * y - 2)
         np.testing.assert_allclose(net(X), before, atol=1e-10)
@@ -130,7 +138,7 @@ class TestStreamNetwork(unittest.TestCase):
         X = rng.rand(3000, 3); y = target(X)
         net = StreamNetwork(3, rng)
         for n in range(1, 2001):
-            net.observe(X[:n], y[:n], np.zeros(n), 6)
+            net.observe(X[:n], y[:n], np.zeros(n))
         self.assertLess(np.std(net(X[2000:]) - y[2000:]), 0.02 * y.std())
 
 
@@ -167,18 +175,17 @@ class TestNearestPoints(unittest.TestCase):
             self.assertEqual(len(np.unique(points.search(X[7], 64, skip=7))), min(64, n - 1))
 
     def test_cells_are_made_again_with_many_new_points(self):
-        X = np.random.RandomState(0).rand(23000, 3)
-        M = np.eye(3) / 3
+        X = np.random.RandomState(0).rand(21200, 3)
         points = NearestPoints(3)
         for x in X[:20000]:
             points.add(x)
-        points.rebuild(M, X[:20000])
-        for x in X[20000:22400]:
+        points.rebuild(np.eye(3) / 3, X[:20000])
+        for x in X[20000:21000]:
             points.add(x)
-        self.assertFalse(points.is_outdated(M))
-        for x in X[22400:]:
+        self.assertFalse(points.is_outdated())
+        for x in X[21000:]:
             points.add(x)
-        self.assertTrue(points.is_outdated(M))
+        self.assertTrue(points.is_outdated())
 
 
 class TestStreamGP(unittest.TestCase):
@@ -226,6 +233,46 @@ class TestStreamGP(unittest.TestCase):
             queries[:, 0] = x0
             sigma.append(learner.predict(queries)[1].mean())
         self.assertTrue(sigma[0] < sigma[1] < sigma[2])
+
+    def test_sigma_grows_with_the_age_of_the_neighbours(self):
+        """The stream moves to a small region. If sigma then becomes too small for the stored points
+        elsewhere, it grows where the neighbours are old."""
+        rng = np.random.RandomState(0)
+        X = np.vstack((rng.rand(300, 3), 0.9 + 0.02 * rng.randn(300, 3)))
+        learner = StreamGP(random_state=0)
+        learner.batch_update(X, target(X), 1e-6)
+        old, new = np.full(3, 0.2), np.full(3, 0.9)
+        self.assertGreater(learner._predict(old)['age'], 0.45)
+        self.assertLess(learner._predict(new)['age'], 0.1)
+        learner.sigma_scale = learner.sigma_scale / 10
+        before = [learner.predict(x)[1][0, 0] for x in (old, new)]
+        for _ in range(100):
+            learner._check_old_point()
+        growth = [learner.predict(x)[1][0, 0] / b for x, b in zip((old, new), before)]
+        self.assertGreater(growth[0], 3)
+        self.assertLess(growth[1], 1.5)
+
+    def test_a_point_that_is_only_stored(self):
+        """With ``train=False`` a point is stored, and the kernels and the network stay as they are."""
+        learner, *_ = run(self.X[:400], self.y[:400])
+        before = [k.L.copy() for k in learner.kernels] + [W.copy() for W in learner.networks[0].W]
+        error = np.abs(learner.predict(self.X[400:440])[0][:, 0] - self.y[400:440]).max()
+        for x, y in zip(self.X[400:440], self.y[400:440]):
+            learner.update(x, y, 1e-6, train=False)
+        for a, b in zip([k.L for k in learner.kernels] + learner.networks[0].W, before):
+            np.testing.assert_array_equal(a, b)
+        self.assertEqual(learner.n, 440)
+        self.assertLess(np.abs(learner.predict(self.X[400:440])[0][:, 0] - self.y[400:440]).max(), 0.01 * error)
+
+    def test_stored_points_enter_the_cells_of_the_search(self):
+        """Also points that are only stored are sorted into the cells of the neighbour search."""
+        X = np.random.RandomState(0).rand(5000, 3)
+        y = target(X)
+        learner = StreamGP(random_state=0)
+        learner.batch_update(X[:1600], y[:1600], 1e-6)
+        for x, v in zip(X[1600:], y[1600:]):
+            learner.update(x, v, 1e-6, train=False)
+        self.assertLessEqual(learner.nearest.n - learner.nearest.n_in_cells, 2500)
 
     def test_extrapolation_is_limited(self):
         X = 0.1 * self.X[:300]
@@ -340,7 +387,8 @@ class TestStreamGP(unittest.TestCase):
 
     def test_coordinates_and_baseline(self):
         """A learner with coordinates and a baseline is a plain learner of the target minus the
-        baseline in these coordinates, also for points that arrive together and after loading."""
+        baseline in these coordinates, also for points that arrive together, for points that are
+        only stored, and after loading."""
         X, y = self.X[:400], self.y[:400]
         Z, rest = with_ratio(X), y - rough_target(X)
         learner, mean, sigma = run(X[:300], y[:300], coordinates=with_ratio, baseline=rough_target)
@@ -348,15 +396,19 @@ class TestStreamGP(unittest.TestCase):
         np.testing.assert_allclose(mean, plain_mean + rough_target(X[:300]), rtol=0, atol=1e-12)
         np.testing.assert_allclose(sigma, plain_sigma, rtol=1e-12)
         self.assertEqual((learner.n_features, learner.n_coordinates), (3, 4))
-        learner.batch_update(X[300:350], y[300:350], 1e-6, together=True)
-        plain.batch_update(Z[300:350], rest[300:350], 1e-6, together=True)
+        learner.batch_update(X[300:340], y[300:340], 1e-6, together=True)
+        plain.batch_update(Z[300:340], rest[300:340], 1e-6, together=True)
+        for i in range(340, 360):
+            learner.update(X[i], y[i], 1e-6, train=False)
+            plain.update(Z[i], rest[i], 1e-6, train=False)
+        self.assertEqual(learner.n, 360)
         with tempfile.TemporaryDirectory() as folder:
             learner.save(os.path.join(folder, 'learner.pkl'))
             loaded = StreamGP.load(os.path.join(folder, 'learner.pkl'))
-        expected = plain.predict(Z[350:])
+        expected = plain.predict(Z[360:])
         for g in (learner, loaded):
-            mean, sigma = g.predict(X[350:])
-            np.testing.assert_allclose(mean, expected[0] + rough_target(X[350:])[:, None], rtol=0, atol=1e-12)
+            mean, sigma = g.predict(X[360:])
+            np.testing.assert_allclose(mean, expected[0] + rough_target(X[360:])[:, None], rtol=0, atol=1e-12)
             np.testing.assert_allclose(sigma, expected[1], rtol=1e-12)
 
     def test_a_coordinate_that_is_nearly_constant(self):

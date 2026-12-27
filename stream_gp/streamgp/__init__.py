@@ -1,4 +1,4 @@
-"""streamgp: learns a function from a stream of data points with a Gaussian process, without a tree.
+"""streamgp: learns a function from a stream of data points with a Gaussian process.
 
     from streamgp import StreamGP
 
