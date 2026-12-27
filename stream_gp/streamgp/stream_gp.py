@@ -210,6 +210,7 @@ class StreamKernel:
     def learn(self, metric, noise, amplitude):
         """One training step, from the mean gradients of a batch."""
         S = -RATE * self.metric_step(metric, np.mean(np.diag(metric) ** 2))
+        S *= min(1.0, 0.3 / max(np.abs(S).sum(1).max(), 1e-12))        # no row changes by more than 30%
         self.L = self.L + self.L @ S
         self.log_noise = np.clip(self.log_noise - 2 * RATE * self.noise_step(noise, noise ** 2),
                                  np.log(1e-10), np.log(0.5))

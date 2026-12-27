@@ -35,8 +35,10 @@ of pygptreeo, in the same repository.
   averaged over 8 points. A step follows the running mean of these
   gradients, divided by the root of their running mean square, as in the
   Adam optimiser. The matrix is updated as `L <- L (1 + S)`, so that a step
-  does not depend on the units or on a rotation of the inputs. The noise
-  term stays between 1e-10 and 0.5. Of the kernels for the target function,
+  does not depend on the units or on a rotation of the inputs. No row of `L`
+  changes by more than 30% in a step: without this limit the matrices
+  diverged on long streams with 20 inputs. The noise term stays between
+  1e-10 and 0.5. Of the kernels for the target function,
   the one that describes a point and its neighbours better gets most of that
   point's gradient, which lets them specialise. Each gets at least 5% of it:
   a kernel that got nothing would stop learning, and could not come back.

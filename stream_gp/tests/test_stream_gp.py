@@ -72,6 +72,14 @@ class TestStreamKernel(unittest.TestCase):
                 setattr(k, name, p)
                 self.assertAlmostEqual((up - down) / (2 * h), value, places=6)
 
+    def test_a_step_is_limited(self):
+        """No row of the matrix changes by more than 30% in a step, however large the gradient."""
+        k = StreamKernel(5, 'matern52', False)
+        metric = np.full((5, 5), 1e6)
+        np.fill_diagonal(metric, 1e-3)
+        k.learn(metric, 0.0, 0.0)
+        self.assertLessEqual(np.abs(k.L - np.eye(5)).sum(1).max(), 0.3 + 1e-12)
+
     def test_slopes_of_the_kernels(self):
         r2, h = np.linspace(0.01, 9.0, 50), 1e-6
         for kernel in KERNELS.values():
