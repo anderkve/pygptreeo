@@ -110,7 +110,7 @@ class TestStreamNetwork(unittest.TestCase):
         X = rng.rand(300, 3); y = target(X)
         net = StreamNetwork(3, rng)
         for n in range(1, 101):
-            net.observe(X[:n], y[:n], np.zeros(n), 6)
+            net.observe(X[:n], y[:n], np.zeros(n))
         before = net(X)
         net.rescale(5 * X + 1, 3 * y - 2)
         np.testing.assert_allclose(net(X), before, atol=1e-10)
@@ -120,7 +120,7 @@ class TestStreamNetwork(unittest.TestCase):
         X = rng.rand(3000, 3); y = target(X)
         net = StreamNetwork(3, rng)
         for n in range(1, 2001):
-            net.observe(X[:n], y[:n], np.zeros(n), 6)
+            net.observe(X[:n], y[:n], np.zeros(n))
         self.assertLess(np.std(net(X[2000:]) - y[2000:]), 0.02 * y.std())
 
 
@@ -157,18 +157,17 @@ class TestNearestPoints(unittest.TestCase):
             self.assertEqual(len(np.unique(points.search(X[7], 64, skip=7))), min(64, n - 1))
 
     def test_cells_are_made_again_with_many_new_points(self):
-        X = np.random.RandomState(0).rand(23000, 3)
-        M = np.eye(3) / 3
+        X = np.random.RandomState(0).rand(21200, 3)
         points = NearestPoints(3)
         for x in X[:20000]:
             points.add(x)
-        points.rebuild(M, X[:20000])
-        for x in X[20000:22400]:
+        points.rebuild(np.eye(3) / 3, X[:20000])
+        for x in X[20000:21000]:
             points.add(x)
-        self.assertFalse(points.is_outdated(M))
-        for x in X[22400:]:
+        self.assertFalse(points.is_outdated())
+        for x in X[21000:]:
             points.add(x)
-        self.assertTrue(points.is_outdated(M))
+        self.assertTrue(points.is_outdated())
 
 
 class TestStreamGP(unittest.TestCase):

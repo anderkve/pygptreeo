@@ -30,15 +30,9 @@ class NearestPoints:
         self.X[self.n] = x if self.A is None else x @ self.A
         self.n += 1
 
-    def is_outdated(self, M):
-        """Whether the cells should be made again: the metric ``M`` (of unit trace) differs
-        enough from the one in use, or too many points are in no cell."""
-        new = self.n - self.n_in_cells
-        if self.A is None or new > max(BRUTE_FORCE, min(0.5 * self.n, MOST_NEW)):
-            return True
-        if new < 0.05 * self.n and self.n > BRUTE_FORCE:
-            return False
-        return np.abs(M - self.M).sum() > 0.1
+    def is_outdated(self):
+        """Whether the cells should be made again: more than 5% of the points, or MOST_NEW, are in no cell."""
+        return self.n - self.n_in_cells > min(0.05 * self.n, MOST_NEW)
 
     def rebuild(self, M, X):
         """Makes the cells for the points ``X`` in the metric ``M``. ``X`` replaces the points held so far."""
@@ -71,10 +65,7 @@ class NearestPoints:
         if self.n_cells:
             gap = np.maximum(np.maximum(self.low - q, q - self.high), 0)      # from the box of each cell
             c = np.einsum('ij,ij->i', gap, gap)
-            if self.n_cells > CELLS_SEARCHED:
-                c = np.argpartition(c, CELLS_SEARCHED)[:CELLS_SEARCHED]
-            else:
-                c = np.arange(self.n_cells)
+            c = np.argpartition(c, CELLS_SEARCHED - 1)[:CELLS_SEARCHED]
             D = np.concatenate((self.cells[c].reshape(-1, self.d), self.X[self.n_in_cells:self.n])) - q
             index = np.concatenate((self.members[c].ravel(), np.arange(self.n_in_cells, self.n)))
         else:
@@ -83,7 +74,7 @@ class NearestPoints:
         if skip is not None:
             D[skip if index is None else index == skip] = np.inf
         m = min(m, len(D) - (skip is not None))
-        i = np.argpartition(D, m)[:m] if m < len(D) else np.arange(m)
+        i = np.argpartition(D, m - 1)[:m]
         i = i[np.argsort(-D[i])]
         return i if index is None else index[i]
 

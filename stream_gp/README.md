@@ -33,7 +33,7 @@ for x, y, sigma in data_stream:
 - `update(x, y, sigma, train=False)` stores a data point without training the kernels and the neural network on it, for a point that was already predicted well enough. The predicted values far from the point then hardly change.
 - `save(path)` writes the learner to a file, and `StreamGP.load(path)` reads it.
 - `n_outputs=p` gives a learner for `p` outputs, which share the kernels. For a curve on a grid as the outputs, add a smoother kernel: `kernels=('matern32', 'matern52', 'rbf')`. A peak or an edge that moves along the grid is not followed; [`docs/design.md`](docs/design.md) describes an alternative.
-- `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points: half of them those it predicted most accurately when they arrived, and half at random.
+- `max_memory_mb` sets a memory limit. At the limit the learner drops a tenth of its data points.
 - `network=False` leaves out the neural network, which roughly halves the run time at a higher prediction error.
 - `kernels=('matern32', 'matern52')` sets the kernels for the target function, and `residual_kernel='matern52'` the kernel for what the neural network leaves over. A kernel is `'matern32'`, `'matern52'`, `'rbf'`, or your own function of the squared distance, which returns the correlation and its derivative:
 
@@ -54,5 +54,3 @@ for x, y, sigma in data_stream:
 - [`docs/design.md`](docs/design.md) describes how the learner works.
 - [`docs/benchmarks.md`](docs/benchmarks.md) compares it with the tree of pygptreeo. The scripts are in `research/`.
 - The tests are run from this folder with `python -m unittest discover -s tests`.
-
-In our tests the prediction error was several times lower than that of the tree, most clearly for the input points of a parameter scan, at a similar total time per data point. A prediction takes about five times as long as with the default tree (1 ms against 0.2 ms), and with 20 or more input dimensions a tree with the `'net'` global model was more accurate on most of the test functions.
