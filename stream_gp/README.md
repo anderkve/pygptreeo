@@ -47,10 +47,12 @@ for x, y, sigma in data_stream:
 
   The learner finds the length scales, so a kernel has none of its own. Use kernels of different kinds: two of the same kind stay copies of each other.
 - `noise_is_real=True` is for targets that really have the noise given by `sigma`. The predicted uncertainty is then that of the noise-free function.
+- `coordinates=f` and `baseline=g` give the learner a problem-specific prior. `f` maps the input points to the coordinates in which the kernels measure distances, such as a mass ratio or the distance from a threshold, and `g` is an approximation of the target function. [`docs/problem_specific_priors.md`](docs/problem_specific_priors.md) describes how to choose them, and is written so that it can be given to an AI agent together with a description of the target function.
 
 ## Examples and documentation
 
 - `examples/example_stream_gp.py` runs the learner on a stream whose region moves through the input space.
+- `examples/example_problem_specific_prior.py` compares a learner with a problem-specific prior with the default one.
 - [`docs/design.md`](docs/design.md) describes how the learner works.
 - [`docs/benchmarks.md`](docs/benchmarks.md) compares it with the tree of pygptreeo. The scripts are in `research/`.
 - The tests are run from this folder with `python -m unittest discover -s tests`.

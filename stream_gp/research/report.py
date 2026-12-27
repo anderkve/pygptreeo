@@ -1,6 +1,6 @@
 """Tables of the runs that bench.py has stored.
 
-    python report.py SUITE [--seed 11] [--stream uniform] [--targets]
+    python report.py SUITE [--seed 11] [--stream uniform] [--targets] [--by_target] [--chosen]
 
 Errors and CRPS are relative to the first method (geometric mean over the runs).
 Only runs that all listed methods have are used.
@@ -32,6 +32,7 @@ def measures(run, method):
     late, t = slice(3 * N // 4, None), f['test_mu'] - f['y_test']
     blocks = [np.mean(np.abs(e[a:a + N // 10]) <= sd[a:a + N // 10]) for a in range(N // 10, N, N // 10)]
     return dict(late=rms(e[late]) / np.ptp(y), first=rms(e[20:100]) / np.ptp(y), early=rms(e[100:1000]) / np.ptp(y), test=rms(t) / np.ptp(f['y_test']),
+                pilot=rms(e[500:1000]), small=np.mean(sd[N // 4:] < 0.01 * np.ptp(y)),
                 crps=crps(e[late], sd[late]) / np.ptp(y), cover=np.mean(np.abs(e[late]) <= sd[late]),
                 cover2=np.mean(np.abs(e[late]) <= 2 * sd[late]),
                 low=min(blocks), high=max(blocks), far=np.mean(np.abs(e[late]) > 5 * sd[late]),
@@ -44,6 +45,9 @@ def main():
     ap.add_argument('suite'); ap.add_argument('--methods', default=','.join(METHODS))
     ap.add_argument('--seed', type=int); ap.add_argument('--stream'); ap.add_argument('--target', default='')
     ap.add_argument('--targets', action='store_true', help='also the late error of every run')
+    ap.add_argument('--by_target', action='store_true', help='also the late error per target, relative to the first method')
+    ap.add_argument('--chosen', action='store_true',
+                    help='also each method where its error over points 500 to 1000 is below that of the first method, and the first method elsewhere')
     a = ap.parse_args()
     methods = a.methods.split(',')
     runs = [r for s in a.suite.split(',') for r in bench.suite(s) if (a.seed or r[4]) == r[4] and (a.stream or r[1]) == r[1]
@@ -57,6 +61,25 @@ def main():
             print(f'{r[0]} {r[1]} {r[4]}'.ljust(38), *[f"{100 * M[m][i]['late']:18.3f}" for m in methods], sep='')
         print()
     base = M[methods[0]]
+    if a.by_target:
+        print(f'| target | {methods[0]}, % of range | ' + ' | '.join(methods[1:]) + ' | sigma above 1% of the range: '
+              + ' / '.join(methods) + ' |\n|---' + '|---:' * (len(methods) + 1) + '|')
+        for target in dict.fromkeys(r[0] for r in complete):
+            rows = [i for i, r in enumerate(complete) if r[0] == target]
+            mean = lambda m: np.exp(np.mean([np.log(M[m][i]['late'] / base[i]['late']) for i in rows]))
+            print(f"| {target} | {100 * np.exp(np.mean([np.log(base[i]['late']) for i in rows])):.2g} | "
+                  + ' | '.join(f'{mean(m):.2f}' for m in methods[1:]) + ' | '
+                  + ' / '.join(f"{1 - np.mean([M[m][i]['small'] for i in rows]):.1%}" for m in methods) + ' |')
+        print()
+    if a.chosen:
+        print('| | late error | wins | losses by more than 10% | worst run | sigma below 1% of the range |\n|---|---:|---:|---:|---:|---:|')
+        for m in methods:
+            for chosen in ((False, True) if m != methods[0] else (False,)):
+                pick = [x if not chosen or x['pilot'] < b['pilot'] else b for x, b in zip(M[m], base)]
+                ratio = np.array([x['late'] / b['late'] for x, b in zip(pick, base)])
+                print(f"| {m}{', if better on points 500 to 1000' if chosen else ''} | {np.exp(np.mean(np.log(ratio))):.2f} | {np.mean(ratio < 1):.0%} "
+                      f"| {np.mean(ratio > 1.1):.0%} | {ratio.max():.2f} | {np.mean([x['small'] for x in pick]):.1%} |")
+        print()
     print(f'{len(complete)} of {len(runs)} runs')
     print('| | late error | wins | error 20-100 | error 100-1000 | error on uniform test points | CRPS | coverage | lowest / highest block '
           '| beyond 5 sigma, % | coverage, test points | points to reach the final error | update, ms | predict, ms |')

@@ -144,11 +144,11 @@ class StreamKernel:
         k, slope_q = self.kernel(q)                             # with the input point
         own_noise = np.exp(self.log_noise)
         noise = noise * np.exp(-self.log_amplitude)
-        diagonal, failed = 1 + own_noise + noise, True
+        diagonal, failed, jitter = 1 + own_noise + noise, True, 0.0
         while failed:
-            R.flat[::m + 1] = diagonal
+            R.flat[::m + 1] = diagonal + jitter
             C, failed = dpotrf(R, lower=1)
-            diagonal = diagonal + 1e-6
+            jitter = max(10 * jitter, 1e-6)
 
         # A GP with an unknown constant mean
         solved = dpotrs(C, np.column_stack((np.ones(m), k, Y)), lower=1)[0]
@@ -224,13 +224,15 @@ class StreamGP:
     Attributes:
         n (int): Number of stored points.
         n_features (int): Number of inputs, taken from the first data point.
+        n_coordinates (int): Number of coordinates that the learner works in.
         kernels (list): The kernels (StreamKernel), those for the target
             function first.
         memory_mb (float): Size of the learner's arrays, in MB.
     """
 
     def __init__(self, n_outputs=1, n_neighbours=64, network=True, kernels=('matern32', 'matern52'),
-                 residual_kernel='matern52', noise_is_real=False, max_memory_mb=None, random_state=None):
+                 residual_kernel='matern52', coordinates=None, baseline=None, noise_is_real=False,
+                 max_memory_mb=None, random_state=None):
         """
         Args:
             n_outputs (int): Number of outputs. They share the kernels.
@@ -246,6 +248,16 @@ class StreamGP:
                 function has to be defined at the top level of a module.
             residual_kernel: The kernel for what the network leaves over,
                 given in the same way.
+            coordinates: A function of the input points, shape
+                (N, n_features), that returns the coordinates in which the
+                learner works, shape (N, n_coordinates). The kernels measure
+                distances in these coordinates, and the network takes them
+                as its inputs. See docs/problem_specific_priors.md. For
+                `save`, the function has to be defined at the top level of a
+                module.
+            baseline: A function of the input points that returns an
+                approximation of the target, shape (N,) or (N, n_outputs).
+                The learner then learns the target minus the baseline.
             noise_is_real (bool): Whether the targets really have the noise
                 given by ``sigma``. If so, the predicted sigma is that of the
                 noise-free function. Otherwise it covers the given values.
@@ -254,12 +266,13 @@ class StreamGP:
             random_state (Optional[int]): Seed of the random numbers.
         """
         self.n_outputs, self.n_neighbours, self.noise_is_real = n_outputs, n_neighbours, noise_is_real
+        self.coordinates, self.baseline = coordinates, baseline
         self.use_network, self.max_memory_mb = network, max_memory_mb
         self.kernel_choice = [(k, False) for k in kernels]
         if network:
             self.kernel_choice.append((residual_kernel, True))
         self.rng = np.random.RandomState(random_state)
-        self.n, self.n_features = 0, None
+        self.n, self.n_features, self.n_coordinates = 0, None, None
         self.clock = 0                              # number of updates so far
         self.spread = np.ones(n_outputs)            # variance of the targets, per output
         self.low, self.high = np.full(n_outputs, np.inf), np.full(n_outputs, -np.inf)      # their range
@@ -274,9 +287,9 @@ class StreamGP:
         self.last = None                            # the latest prediction, which `update` can reuse
 
     def _start(self, d):
-        """Sets up the kernels, the networks and the arrays for points with ``d`` inputs."""
+        """Sets up the kernels, the networks and the arrays for points with ``d`` coordinates."""
         p = self.n_outputs
-        self.n_features = d
+        self.n_coordinates = d
         self.kernels = [StreamKernel(d, *k) for k in self.kernel_choice]
         self.on_residual = np.array([k.on_residual for k in self.kernels])
         # One network per output. With many outputs the networks learn the components of the
@@ -315,8 +328,24 @@ class StreamGP:
         Returns:
             The means and the standard deviations: two arrays of shape (N, n_outputs).
         """
-        out = np.array([self._predict_one(x) for x in np.atleast_2d(np.asarray(X, float))])
-        return out[:, 0], out[:, 1]
+        X = np.atleast_2d(np.asarray(X, float))
+        out = np.array([self._predict_one(x) for x in self._coordinates(X)])
+        return out[:, 0] + self._baseline(X), out[:, 1]
+
+    def _coordinates(self, X):
+        return X if self.coordinates is None else self._finite(self.coordinates(X), 'coordinates')
+
+    def _baseline(self, X):
+        return 0.0 if self.baseline is None else self._finite(self.baseline(X), 'baseline').reshape(len(X), -1)
+
+    @staticmethod
+    def _finite(values, name):
+        """The values of a function given by the user, as an array. Values that are not finite would
+        leave the kernels without a factorisation."""
+        values = np.asarray(values, float)
+        if not np.isfinite(values).all():
+            raise ValueError(f"'{name}' returned values that are not finite")
+        return values
 
     def _predict_one(self, x):
         if self.n < 3:
@@ -393,10 +422,17 @@ class StreamGP:
             train (bool): Whether the kernels and the networks learn from the point. If not, the
                 point is stored, and sigma is still scaled to its error.
         """
-        p = self.n_outputs
-        x = np.asarray(x, float).ravel()
-        y, sigma = (np.broadcast_to(np.asarray(a, float).ravel(), (p,)) for a in (y, sigma))
+        X = np.asarray(x, float).reshape(1, -1)
         if self.n_features is None:
+            self.n_features = X.shape[1]
+        y = np.asarray(y, float).ravel() - np.ravel(self._baseline(X))
+        self._update(self._coordinates(X)[0], y, sigma, train)
+
+    def _update(self, x, y, sigma, train=True):
+        """Adds one data point, given by its coordinates and its target minus the baseline."""
+        p = self.n_outputs
+        y, sigma = (np.broadcast_to(np.asarray(a, float).ravel(), (p,)) for a in (y, sigma))
+        if self.n_coordinates is None:
             self._start(len(x))
         t, K = self.clock, len(self.kernels)
         errors, surprise = np.ones((K, p)), np.inf
@@ -440,7 +476,7 @@ class StreamGP:
         """Predicts a stored point from the others. If its neighbours are old, the error is used for
         the growth of sigma with their age. The point is the one nearest to a random place in the
         range of the inputs, so that all regions are checked, however few of the points they hold."""
-        place = self.x_low + self.check_rng.rand(self.n_features) * (self.x_high - self.x_low)
+        place = self.x_low + self.check_rng.rand(self.n_coordinates) * (self.x_high - self.x_low)
         j = int(self._neighbours(place, None)[-1])
         f = self._predict(self.X[j], skip=j)
         if f['age'] < OLD:
@@ -467,7 +503,10 @@ class StreamGP:
         """
         X = np.atleast_2d(np.asarray(X, float))
         N = len(X)
-        y = np.asarray(y, float).reshape(N, -1)
+        if self.n_features is None:
+            self.n_features = X.shape[1]
+        y = np.asarray(y, float).reshape(N, -1) - self._baseline(X)
+        X = self._coordinates(X)
         sigma = np.asarray(sigma, float)
         sigma = np.broadcast_to(sigma[:, None] if sigma.ndim == 1 else sigma, y.shape)
         size = TOGETHER if together else 1
@@ -477,7 +516,7 @@ class StreamGP:
             for k, i in enumerate(part):
                 if predictions:
                     self.last = self.clock, X[i], predictions[k]
-                self.update(X[i], y[i], sigma[i])
+                self._update(X[i], y[i], sigma[i])
 
     def _calibrate(self, f, squared_error):
         """Scales sigma, and its growth outside the neighbours, to the last errors."""
@@ -536,10 +575,13 @@ class StreamGP:
 
     def _set_first_length_scales(self):
         """Sets the length scales of all kernels from the spread of the points so far."""
-        width = self.X[:self.n].std(0)
-        width = np.where(width > 0, width, width.max() or 1.0)
+        X = self.X[:self.n]
+        width = X.std(0)
+        # A coordinate that is constant so far, to within rounding, gets the largest width of the others
+        varies = width > 1e-8 * np.abs(X).max(0)
+        width = np.where(varies, width, width[varies].max() if varies.any() else 1.0)
         for k in self.kernels:
-            k.L = np.diag(1 / (width * np.sqrt(self.n_features)))
+            k.L = np.diag(1 / (width * np.sqrt(self.n_coordinates)))
         self.metric_changed = True
 
     def _search_grid(self):

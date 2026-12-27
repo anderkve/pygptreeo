@@ -20,6 +20,16 @@ def cauchy(r2):
     return k, -k ** 2
 
 
+def with_ratio(X):
+    """Coordinates given by the user: the inputs and the ratio of the first two."""
+    return np.column_stack((X, X[:, 0] / (0.1 + X[:, 1])))
+
+
+def rough_target(X):
+    """A baseline given by the user: an approximation of `target`."""
+    return np.sin(5 * X[:, 0])
+
+
 def run(X, y, sigma=1e-6, **kwargs):
     """Runs a stream: each point is predicted, then learned. Returns the learner and the predictions."""
     learner = StreamGP(random_state=0, **kwargs)
@@ -374,6 +384,57 @@ class TestStreamGP(unittest.TestCase):
                 learner.save(os.path.join(folder, 'learner.pkl'))
                 loaded = StreamGP.load(os.path.join(folder, 'learner.pkl'))
             np.testing.assert_array_equal(loaded.predict(self.X[:5]), learner.predict(self.X[:5]))
+
+    def test_coordinates_and_baseline(self):
+        """A learner with coordinates and a baseline is a plain learner of the target minus the
+        baseline in these coordinates, also for points that arrive together, for points that are
+        only stored, and after loading."""
+        X, y = self.X[:400], self.y[:400]
+        Z, rest = with_ratio(X), y - rough_target(X)
+        learner, mean, sigma = run(X[:300], y[:300], coordinates=with_ratio, baseline=rough_target)
+        plain, plain_mean, plain_sigma = run(Z[:300], rest[:300])
+        np.testing.assert_allclose(mean, plain_mean + rough_target(X[:300]), rtol=0, atol=1e-12)
+        np.testing.assert_allclose(sigma, plain_sigma, rtol=1e-12)
+        self.assertEqual((learner.n_features, learner.n_coordinates), (3, 4))
+        learner.batch_update(X[300:340], y[300:340], 1e-6, together=True)
+        plain.batch_update(Z[300:340], rest[300:340], 1e-6, together=True)
+        for i in range(340, 360):
+            learner.update(X[i], y[i], 1e-6, train=False)
+            plain.update(Z[i], rest[i], 1e-6, train=False)
+        self.assertEqual(learner.n, 360)
+        with tempfile.TemporaryDirectory() as folder:
+            learner.save(os.path.join(folder, 'learner.pkl'))
+            loaded = StreamGP.load(os.path.join(folder, 'learner.pkl'))
+        expected = plain.predict(Z[360:])
+        for g in (learner, loaded):
+            mean, sigma = g.predict(X[360:])
+            np.testing.assert_allclose(mean, expected[0] + rough_target(X[360:])[:, None], rtol=0, atol=1e-12)
+            np.testing.assert_allclose(sigma, expected[1], rtol=1e-12)
+
+    def test_a_coordinate_that_is_nearly_constant(self):
+        """A coordinate that varies only within rounding over the first points, and by much more later."""
+        X = self.X[:600].copy()
+        X[:, 0] = np.linspace(0, 1, 600)
+        saturating = lambda X: np.column_stack((X, np.tanh(40 * (X[:, 0] - 0.5))))
+        self.assertLess(np.ptp(saturating(X[:10])[:, 3]), 1e-12)
+        _, mean, sigma = run(X, target(X), coordinates=saturating)
+        self.assertTrue(np.isfinite(mean).all() and np.isfinite(sigma).all())
+        self.assertLess(np.sqrt(np.mean((mean - target(X))[300:] ** 2)), 0.05)
+
+    def test_values_that_are_not_finite(self):
+        with np.errstate(all='ignore'):
+            with self.assertRaises(ValueError):
+                StreamGP(coordinates=lambda X: np.log(X - 2)).update(self.X[0], 1.0, 1e-6)
+            with self.assertRaises(ValueError):
+                StreamGP(baseline=lambda X: X[:, 0] / 0).predict(self.X[:3])
+
+    def test_a_baseline_for_each_output(self):
+        Y = np.column_stack((self.y, 2 * self.y))[:300]
+        both = lambda X: np.column_stack((rough_target(X), 2 * rough_target(X)))
+        _, mean, sigma = run(self.X[:300], Y, n_outputs=2, baseline=both)
+        _, plain_mean, plain_sigma = run(self.X[:300], Y - both(self.X[:300]), n_outputs=2)
+        np.testing.assert_allclose(mean, plain_mean + both(self.X[:300]), rtol=0, atol=1e-12)
+        np.testing.assert_allclose(sigma, plain_sigma, rtol=1e-12)
 
     def test_before_any_point(self):
         mean, std = StreamGP(n_outputs=2).predict(np.zeros((3, 4)))
