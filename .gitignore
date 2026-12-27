@@ -164,6 +164,10 @@ cython_debug/
 *.png
 # ...except the animation asset displayed in the README
 !examples/example_plots/animation/pygptreeo_local_learning_nbar100.gif
+# ...and the figures and the animation of StreamGP
+!stream_gp/docs/figures/*.png
+!stream_gp/docs/figures/*.gif
+stream_gp/docs/figures/*_final.png
 *.csv
 *.hdf5
 *.log

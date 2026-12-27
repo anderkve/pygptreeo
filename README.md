@@ -255,6 +255,8 @@ python examples/example.py
 ```
 Benchmark results and a more detailed description of the design can be found in [`docs/benchmarks.md`](docs/benchmarks.md) and [`docs/design.md`](docs/design.md).
 
+The repository also holds `StreamGP`, a separate learner without a tree, in [`stream_gp/`](stream_gp/README.md).
+
 ## Contributing
 Contributions are welcome! Please feel free to submit issues or pull requests.
 

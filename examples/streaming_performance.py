@@ -143,7 +143,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--target', default='eggholder', choices=sorted(ANALYTIC_TARGETS) + sorted(PHYSICS_TARGETS))
     ap.add_argument('--d', type=int, default=3, help='input dimension (the targets of target_functions.py only)')
-    ap.add_argument('--stream', default='uniform', choices=('uniform', 'focusing', 'sweeping', 'walker'))
+    ap.add_argument('--stream', default='uniform', choices=('uniform', 'focusing', 'sweeping', 'walker', 'de', 'nested'))
     ap.add_argument('--N', type=int, default=20000)
     ap.add_argument('--batch', type=int, default=1000)
     ap.add_argument('--configs', default='tree,hybrid', help='comma-separated: tree, neighbours, hybrid, global_gp')

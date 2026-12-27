@@ -253,7 +253,7 @@ def leaf_boxes(root):
 # --------------------------------------------------------------------------
 
 plt.rcParams.update({"font.size": 13, "axes.titlesize": 14})
-fig = plt.figure(figsize=(20.0, 5.2))
+fig = plt.figure(figsize=(20.0, 5.2), dpi=100)
 
 cmap_fn = plt.get_cmap("viridis", FN_LEVELS)   # 21 discrete colours over [FN_VMIN, FN_VMAX]
 cmap_unc = plt.get_cmap("magma", UNC_LEVELS)
@@ -360,6 +360,7 @@ print(f"layout: margin {_margin:.3f}  scale {_f:.3f}  "
 
 leaf_patches = []
 contours = []
+summary = [0.0, 0.0, 0.0]       # of the last frame, see the end of the script
 
 
 # --------------------------------------------------------------------------
@@ -391,6 +392,8 @@ def render_frame(n_seen):
     rel_err = np.abs(mu - Z_true) / np.abs(Z_true)
     unc_im.set_data(np.clip(rel_unc, REL_VMIN, REL_VMAX))
     err_im.set_data(np.clip(rel_err, REL_VMIN, REL_VMAX))
+    summary[:] = [np.mean(rel_err < REL_UNC_LEVEL), np.mean(rel_unc < REL_UNC_LEVEL),
+                  np.mean(rel_err[rel_unc < REL_UNC_LEVEL] < REL_UNC_LEVEL)]
 
     # Contour bounding relative uncertainty < 1%, on panels 2, 3 and 4
     for c in contours:
@@ -442,6 +445,9 @@ for i in range(N_PTS):
               f"{len(gpt.root.leaves)} leaves)", flush=True)
 
 frames[-1].save(PNG_PATH)
+print(f"\nFinal frame: relative error below 1% on {summary[0]:.0%} of the area, "
+      f"relative uncertainty below 1% on {summary[1]:.0%}, "
+      f"and the error is below 1% on {summary[2]:.0%} of that part")
 
 if args.final_only:
     print(f"\nWrote {PNG_PATH} (final frame only; no GIF)")
