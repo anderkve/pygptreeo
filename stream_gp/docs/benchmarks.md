@@ -196,6 +196,38 @@ fewer than 3000 points, of which 2000 are the audits.
 
 ![Emulator use along streams of 100 000 points](figures/stream_gp_long_emulator.png)
 
+**The share of audits.** `StreamGP()` with an audit for 0.5% of the points
+with a sigma below the tolerance, in place of 2% (`emulate.py --audit
+0.005`):
+
+| | not evaluated | of these, error above 2 tolerances | above 5 tolerances | worst run, above 2 tolerances | RMS error of these, in tolerances |
+|---|---:|---:|---:|---:|---:|
+| the 130 runs, 0.5% audited | 65.4% | 0.27% | 0.03% | 4.7% | 0.41 |
+| the 12 long runs, 0.5% audited | 94.8% | 0.17% | < 0.01% | 1.2% | 0.34 |
+
+* On the long runs the share of wrong predictions is that with 2%, and the
+  learner evaluates 8900 of the 100 000 points of a stream on average, in
+  place of 9900. In the six runs in which it evaluates the fewest points
+  these are 1040 in place of 2480, of which 530 and 2040 are audits.
+* On short streams fewer audits cost a little. With the 45 development runs
+  of the same kind added to the 130, 0.37% of the predictions that are used
+  are above 2 tolerances with 0.5% audited, and 0.26% with 2%. On the 45
+  alone these are 0.64% and 0.35%, with 2.9% without audits and 0.28% with
+  5%.
+* **A share that changes along the stream** did no better than a fixed
+  share with as many audits. Two rules, on the 175 runs: a share that
+  starts at 10%, is multiplied by four after an audit whose prediction was
+  off by more than the tolerance and halved after one that was within it,
+  down to 0.5% (0.37% above 2 tolerances, with 14 audits per run after the
+  first quarter; a fixed 0.5% has 12 and 2% has 47); and a share of a tenth
+  of the share of the last points that were evaluated for their sigma, 0.5%
+  at least (0.46% with 30 audits, and 0.35% if it is also multiplied by four
+  after an audit that fails). On the 130 runs the first rule gave 0.39%,
+  against 0.27% for a fixed 0.5%.
+* An audit whose prediction was within the tolerance can be added with
+  `train=False` (section 9). On the 130 runs that changes neither number:
+  64.7% are not evaluated, and 0.26% of these are above 2 tolerances.
+
 ## 4. Noise, number of inputs and long streams
 
 With noise of 20% of the standard deviation of the target, declared to the
@@ -957,3 +989,33 @@ evaluate and 12.9% of those of the held-out targets.
   (by up to 1.6). The share of points to evaluate is 0.5%, against 5.6%.
 * **Time.** The priors add 10 to 20% to the time per point, for the calls
   of the two functions and the larger number of coordinates.
+
+**A learner from an earlier scan as the prior**, for a target that has
+changed a little since. The earlier learner has learned 5000 uniform points
+of one of the four development targets. The new target is that target plus
+a smooth function of all inputs with 10% of its standard deviation, as in
+the suite `physics_corrected`. A uniform stream and a differential evolution
+of 3000 points for each target, with two seeds: 16 runs, made with a step of
+the network per six points (section 7). Errors in % of the range, as
+geometric means over the runs:
+
+| | error, points 20-100 | 100-300 | 300-1000 | last third | sigma below 1% of the range, points 100-1000 | after the first quarter |
+|---|---:|---:|---:|---:|---:|---:|
+| `StreamGP()` | 7.2 | 4.7 | 2.1 | 0.23 | 59% | 87% |
+| the prediction of the earlier learner as the `baseline` | 0.69 | 0.59 | 0.61 | 0.34 | 79% | 81% |
+| the same as a coordinate beside the inputs | 1.2 | 0.57 | 0.63 | 0.23 | 91% | 93% |
+
+* The earlier learner alone has an error of 2.5% of the range on the new
+  target.
+* As a coordinate it gives a head start without a cost later on average. An
+  emulator with a tolerance of 1% of the range would evaluate 9% of points
+  100 to 1000 in place of 41%.
+* As a baseline, its own errors are part of what is left to learn, and the
+  late error is 1.47 times that of `StreamGP()`.
+* By target the late error with the coordinate is 0.34
+  (`oscillation_probability`), 0.65 (`branching_ratio`), 0.85
+  (`resonance_xsec`) and 5.2 times that of `StreamGP()` (`relic_density`,
+  with 0.4% of the range against 0.08%): it costs accuracy where the default
+  learner leaves little room, as the other priors do.
+* In all three rows 95% of the late errors are within two sigma.
+* A prediction also takes one of the earlier learner.
