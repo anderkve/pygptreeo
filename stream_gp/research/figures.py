@@ -418,7 +418,7 @@ def algorithm(plt):
     arrow((11, 19), (11, 32), blue)
     note(12.5, 25.5, 'the point is stored')
     arrow((38, 15), (48, 15), blue)
-    note(43, 11.4, 'one step\nper 6 points', ha='center')
+    note(43, 11.4, 'a step per\n1 to 6 points', ha='center')
     line((38, 6), (121, 6))
     line((91, 6), (91, 28))
     arrow((91, 28), (88, 28), blue)
