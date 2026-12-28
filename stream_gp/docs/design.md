@@ -54,12 +54,16 @@ of pygptreeo, in the same repository.
   better than the current matrix. At 200 points all kernels take the matrix
   `L` of the most used one, and develop separately from there.
 * **The network** has three layers of 48 SiLU units and learns the
-  large-scale shape of the target function. For every six new points it
-  takes one training step, on these points and about 186 stored ones. A step
-  solves for the change of the weights that would remove the errors on these
-  points, to first order (a Gauss-Newton step). It is damped, more so while
-  the network's error on new points is large, and has momentum. Predictions
-  use a running average of the weights.
+  large-scale shape of the target function. It takes a training step after
+  six new points at most, on these points and about 186 stored ones. An
+  accurate network trains sooner: after 30 times its error on new points, as
+  a share of the spread of the targets, so at every point once that error is
+  below 3%. More steps make an accurate network more accurate still, and a
+  poor one worse (`benchmarks.md`, section 7). A step solves for the change
+  of the weights that would remove the errors on these points, to first
+  order (a Gauss-Newton step). It is damped, more so while the network's
+  error on new points is large, and has momentum. Predictions use a running
+  average of the weights.
 * **The neighbours** are the nearest points in the mean of the kernels'
   metrics. Up to 1500 points every stored point is compared. Beyond that the
   points are sorted into cells of 64 to 128 points, and a search looks

@@ -28,6 +28,10 @@ benchmarks" are `docs/benchmarks.md` of the repository.
 * "Neighbours" is `predict_from='neighbours'`, "oblique leaves"
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
+* The tables and figures were made before the network trained more often
+  where it is accurate (`design.md`). Section 7 has what that rule changes:
+  where the network is accurate, the late error of `StreamGP` is lower than
+  in the tables, and an update takes longer.
 
 **In figures.** `research/figures.py` draws these from the runs
 behind the tables: the 223 streams of 5000 points of sections 1, 2 and 4
@@ -463,6 +467,94 @@ quarter of 5000 predictions:
 
 It lowers the error 15 and 620 times where the target goes through four
 periods within the range of the input, and changes little with one.
+
+**How often the network trains.** The network takes a training step after
+six new points at most, and sooner the smaller its error on new points is
+(`design.md`). The other tables of this document were made with a step per
+six points throughout. With a step at every point instead, the late error
+relative to that depends on how accurate the network is, here on the 72
+development runs of the two tables above:
+
+| error of the network on new points, in % of the spread of the target | runs | late error with a step at every point |
+|---|---:|---:|
+| below 1 | 12 | 0.40 |
+| 1 to 3 | 7 | 0.76 |
+| 3 to 10 | 19 | 0.90 |
+| 10 to 30 | 11 | 1.04 |
+| above 30 | 23 | 1.08 |
+
+The runs with 20 and 40 inputs are in the last two rows (1.02 to 1.65). The
+others in the last row have few inputs, and the kernels do the work in them
+(0.98 to 1.08). With 20 and 40 inputs the network's error on stored points
+is about half its error on new points, and a quarter of it with a step at
+every point. The rule takes a step after 30 times the network's error on
+new points, as a share of the spread of the targets: at every point below
+3%, and per six points above 20%. Late error relative to a step per six
+points:
+
+| runs | | late error | CRPS | lower late error in |
+|---|---:|---:|---:|---:|
+| development, 3 to 6 inputs | 15 | 0.76 | 0.72 | 67% |
+| development, scanner streams | 45 | 0.74 | 0.73 | 71% |
+| development, 20 and 40 inputs | 12 | 1.01 | 1.01 | 33% |
+| held-out, the streams of section 1, three seeds | 126 | 0.79 | 0.75 | 64% |
+| held-out, the streams of section 2 | 70 | 0.69 | 0.69 | 74% |
+| fresh, the streams of section 1 | 36 | 0.69 | 0.66 | 81% |
+| fresh, the streams of section 2 | 60 | 0.58 | 0.58 | 83% |
+| held-out, 40 000 points (section 4) | 8 | 0.59 | 0.53 | 88% |
+| held-out, 5 to 40 inputs (section 4) | 16 | 1.01 | 0.96 | 44% |
+| held-out, 20 and 40 inputs (`michalewicz`, `griewank`, `rastrigin`) | 6 | 0.99 | 0.99 | 33% |
+| held-out, noise of 20% (section 4) | 13 | 1.01 | 1.02 | 46% |
+
+* Over the 292 held-out and fresh runs of 5000 points the late error is
+  0.71. By held-out target it is between 0.51 (`eft_signal_strength`) and
+  1.04 (`signal_yield_mc`, whose values are noisy). Single runs are between
+  0.01 and 2.1; with another seed of the learner alone they are between 0.66
+  and 2.7.
+* The error over points 100 to 1000 is the same (0.98 to 1.03), and so is
+  the coverage: 95.0 to 95.7% of the late errors are within two sigma in
+  each row, and 98.3% with noise, as with a step per six points.
+* **100 000 points.** On `ackley` with a uniform stream 75.2% of the late
+  predictions have a relative error below 0.1%, against 41.4%, and on the
+  differential evolution of `dilepton_spectrum` 96.0%, against 94.6%. The
+  late error is 0.48 and 0.55 times as high, and 0.92 and 0.94 times on the
+  two streams of `step_ridge` with 20 inputs.
+* **Emulator use** (section 3, 2% audited). On the 12 streams of 100 000
+  points 96.1% of the points after the first quarter are not evaluated,
+  against 93.7%, and 0.18% of these have a relative error above 2% (0.17%).
+  The learner evaluates 7600 of the 100 000 points of a stream on average,
+  against 9900. On the 130 runs of 5000 points nothing changes: 65.1% are
+  not evaluated (64.7%), and 0.25% of these are above 2 tolerances (0.24%).
+* **Time**, one run at a time, on streams of 5000 points. An update takes
+  1.73 ms in place of 0.63 ms where the network trains at nearly every point
+  (`rotated_rosenbrock` with 6 inputs: 4288 steps in place of 829), 1.00 ms
+  in place of 0.60 ms on a differential evolution of `relic_density`, and
+  the same where its error stays above 20% (`ackley`, `eggholder`, and the
+  runs with 20 and 40 inputs). A prediction takes up to 0.1 ms longer. The
+  networks of a learner with several outputs each follow the rule: with the
+  four outputs of section 5 on a uniform stream an update takes 4.4 ms in
+  place of 1.25 ms, and the late error is 0.61 times as high (0.39 to 0.97
+  by output).
+
+Other rules for the steps, on the three sets of development runs:
+
+| | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
+|---|---:|---:|---:|
+| a step per 12 points | 1.24 | 1.23 | 1.01 |
+| a step per 3 points | 0.90 | 0.91 | 1.08 |
+| a step at every point | 0.75 | 0.79 | 1.23 |
+| two steps at every point | 0.67 | 0.76 | |
+| a step at every point, on 64 points in place of 192 | 1.08 | 1.13 | |
+| a step at every point, with six times the damping | 0.85 | | 1.02 |
+| steps steered by the ratio of the errors on stored and new points | 1.09 | | 0.94 |
+| the rule with 15 in place of 30 | 0.74 | 0.77 | 1.00 |
+| the rule, with 64 units per layer | 0.80 | 0.79 | 0.93 |
+| the rule | 0.76 | 0.74 | 1.01 |
+
+The ratio of the errors on stored and new points is low where a network
+memorises, but also on `rotated_rosenbrock`, where more steps give 0.29.
+With two steps at every point an update takes 3.7 times as long as with a
+step per six points.
 
 ## 8. Curves as outputs
 

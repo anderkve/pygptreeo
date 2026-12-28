@@ -133,6 +133,18 @@ class TestStreamNetwork(unittest.TestCase):
         net.rescale(5 * X + 1, 3 * y - 2)
         np.testing.assert_allclose(net(X), before, atol=1e-10)
 
+    def test_an_accurate_network_trains_more_often(self):
+        rng = np.random.RandomState(0)
+        X = rng.rand(1500, 3)
+        steps = []
+        for y in (target(X), rng.randn(1500)):         # a target that the network learns, and noise
+            net = StreamNetwork(3, rng)
+            for n in range(1, 1501):
+                net.observe(X[:n], y[:n], np.zeros(n))
+            steps.append(net.steps)
+        self.assertLessEqual(steps[1], 1500 // 6)
+        self.assertGreater(steps[0], 3 * steps[1])
+
     def test_learns(self):
         rng = np.random.RandomState(0)
         X = rng.rand(3000, 3); y = target(X)
