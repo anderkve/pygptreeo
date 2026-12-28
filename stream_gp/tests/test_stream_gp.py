@@ -421,6 +421,12 @@ class TestStreamGP(unittest.TestCase):
         self.assertTrue(np.isfinite(mean).all() and np.isfinite(sigma).all())
         self.assertLess(np.sqrt(np.mean((mean - target(X))[300:] ** 2)), 0.05)
 
+    def test_sigma_is_optional(self):
+        learner = StreamGP(random_state=0)
+        learner.batch_update(self.X[:50], self.y[:50])
+        learner.update(self.X[50], self.y[50])
+        self.assertEqual(learner.n, 51)
+
     def test_values_that_are_not_finite(self):
         with np.errstate(all='ignore'):
             with self.assertRaises(ValueError):

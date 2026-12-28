@@ -412,13 +412,14 @@ class StreamGP:
         return self.nearest.search(x, self.n_neighbours, skip)
 
     # -- learning -----------------------------------------------------------------------
-    def update(self, x, y, sigma, train=True):
+    def update(self, x, y, sigma=0.0, train=True):
         """Adds one data point.
 
         Args:
             x: The input point.
             y: The target value, or one per output.
             sigma: The standard deviation of the noise of ``y``: one number, or one per output.
+                Zero for a value without noise.
             train (bool): Whether the kernels and the networks learn from the point. If not, the
                 point is stored, and sigma is still scaled to its error.
         """
@@ -487,7 +488,7 @@ class StreamGP:
         if self.old.n >= WINDOW_LEAST:
             self.age_slope = growth(self.old.rows)
 
-    def batch_update(self, X, y, sigma, together=False):
+    def batch_update(self, X, y, sigma=0.0, together=False):
         """Adds several data points, one after the other.
 
         Args:
