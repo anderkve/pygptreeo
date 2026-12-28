@@ -53,6 +53,14 @@ of pygptreeo, in the same repository.
   scales by orders of magnitude. A factor is taken only if it is clearly
   better than the current matrix. At 200 points all kernels take the matrix
   `L` of the most used one, and develop separately from there.
+* **An input whose spread jumps.** The first length scales come from the
+  spread of the first ten points. Each time the number of points has grown
+  by half, the spread of every input is looked at again. If it has grown
+  more than four times since the last look, as after a start with hardly
+  any change in that input, the length scales of the input grow with it:
+  so far apart the kernels would see no correlation, and have no gradient to
+  learn from. The network keeps its values along such an input only up to
+  that factor (`benchmarks.md`, section 7).
 * **The network** has three layers of 48 SiLU units and learns the
   large-scale shape of the target function. It takes a training step after
   six new points at most, on these points and about 186 stored ones. An
@@ -168,9 +176,9 @@ of pygptreeo, in the same repository.
   neighbours changes.
 * With 20 or more inputs a tree with the `'net'` global model is more
   accurate on most of our test functions.
-* A stream that starts with a single value of some inputs, or with hardly
-  any change in a coordinate given by the user, can leave the kernels with
-  length scales from which they do not recover.
+* An input with a single value over the first ten points gets the largest
+  width of the other inputs. If it then varies far less than that, the
+  kernels do not see it, and do not recover.
 * Predictions in a region that the stream has left keep changing while the
   kernels and the network learn from new points elsewhere. The change is
   limited, and about as many predictions get better as get worse

@@ -43,6 +43,7 @@ BATCH = 8                        # points per training step of the kernels
 LEAST_SHARE = 0.05               # each kernel of the target function is trained on at least this share of a point
 FLAT = 1e-14                     # targets count as constant below this share of the variance of all targets
 FIRST_POINTS = 10                # the kernels are not trained before this many points
+GROWTH = 4                       # the length scales of an input follow a growth of its spread beyond this factor
 WARM_UP = 200                    # below this many points the kernels also train on three stored points per new one
 REPLAY_UNTIL = 1000              # from WARM_UP to this many points they train on one stored point per new one
 GRID_AT = (15, 40, 100, 190)     # numbers of points at which the factors of GRID_SCALES are tried
@@ -458,6 +459,8 @@ class StreamGP:
             for j in self.rng.randint(self.n, size=3 if t < WARM_UP else 1):
                 f = self._mixture(self.X[j], skip=j)
                 self._train_kernels(f, self.Y[j], self._log_density(f, self.Y[j]))
+        if self.n >= self.next_look:
+            self._follow_spread()
         if self.clock in GRID_AT:
             self._search_grid()
         if self.clock == WARM_UP:
@@ -583,7 +586,23 @@ class StreamGP:
         width = np.where(varies, width, width[varies].max() if varies.any() else 1.0)
         for k in self.kernels:
             k.L = np.diag(1 / (width * np.sqrt(self.n_coordinates)))
+        # The largest spread of each input so far, and the number of points at which it is looked at next
+        self.width, self.next_look = width, int(1.5 * self.n) + 1
         self.metric_changed = True
+
+    def _follow_spread(self):
+        """Lengthens the length scales of an input whose spread has grown more than GROWTH times
+        since the last look: the first points said little about it, and so far apart the kernels
+        see no correlation and have no gradient to learn from."""
+        width = self.X[:self.n].std(0)
+        grown = width > GROWTH * self.width
+        if grown.any():
+            factor = np.ones(len(width))
+            factor[grown] = self.width[grown] / width[grown]
+            for k in self.kernels:
+                k.L = k.L * factor[:, None]
+            self.metric_changed = True
+        self.width, self.next_look = np.maximum(self.width, width), int(1.5 * self.n) + 1
 
     def _search_grid(self):
         """Tries the factors of GRID_SCALES on the matrix of each kernel of the target function, on up

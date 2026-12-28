@@ -556,6 +556,44 @@ memorises, but also on `rotated_rosenbrock`, where more steps give 0.29.
 With two steps at every point an update takes 3.7 times as long as with a
 step per six points.
 
+**An input whose spread jumps.** Uniform streams of 4000 points of
+`relic_density`, `resonance_xsec`, `oscillation_probability` and
+`gaussian_peaks` with 4 inputs, two seeds, in which the first input starts
+oddly. Error relative to the same stream with an ordinary start, without and
+with the two rules of `design.md`: the length scales that follow a jump of
+the spread, and the limit in the rescaling of the network.
+
+| the first input | without: points 300-1000 | 3000-4000 | uniform test points | with: points 300-1000 | 3000-4000 | uniform test points |
+|---|---:|---:|---:|---:|---:|---:|
+| has the value 0.5 over the first 100 points | 1.21 | 0.89 | 0.83 | 1.21 | 0.89 | 0.83 |
+| has the value 0.3 there | 1.26 | 1.61 | 1.44 | 1.34 | 0.97 | 0.89 |
+| varies by a millionth of its later spread there | 12 | 13 | 9.5 | 1.28 | 1.20 | 1.18 |
+| the same over the first 500 points | 13 | 6.6 | 4.5 | 9.4 | 2.05 | 2.12 |
+| has one value there, then a spread a million times that of the other inputs | 12 | 56 | 66 | 1.34 | 1.26 | 1.28 |
+| has one value there, then a spread a millionth of that of the other inputs | 8.1 | 40 | 45 | 5.5 | 13 | 15 |
+
+* Without the rules the kernels see no correlation between any two points
+  once the input varies. Their gradient is then zero, and they do not
+  recover. The network keeps its values through the change of scale, which
+  leaves it with weights of order 1e5 for that input.
+* The value 0.3 differs from 0.5 because the spread of 30 equal values of
+  0.3 is 5.6e-17 in floating point, not zero, and the network standardised
+  the input by it.
+* The last row is the case that remains (`design.md`, limits). While the
+  input has one value it gets the largest width of the others, and the
+  kernels do not see it afterwards.
+* The rules act in none of the 72 development runs of the tables above:
+  the predictions are the same bit for bit. The runs of this table were made
+  with a step of the network per six points.
+* **Tried in their place:** a limit of 30 length scales on the distance of
+  the neighbours from an input point, beyond which the matrix `L` was
+  shortened at once. It repaired the same rows. It also acted in a
+  differential evolution of `relic_density` when the population was
+  replaced, and the late error was then five times as high. With 20 and 40
+  inputs the neighbours are further away than that for 3200 to 4700
+  consecutive points of the 5000, in all 12 development runs: there the
+  kernels have no correlation left, and the network does the work.
+
 ## 8. Curves as outputs
 
 The streams of section 10.1 of the tree's benchmarks: 800 curves of a family

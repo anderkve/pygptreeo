@@ -9,6 +9,7 @@ SOONER = 30             # a step comes sooner if the network is accurate: after 
 BATCH = 192             # points in a training step
 RATE, MOMENTUM = 0.5, 0.8       # step size and momentum of the training
 AVERAGE = 0.05          # weight of the newest weights in the running average
+GROWTH = 4              # the weights follow a growth of the spread of an input up to this factor
 
 def silu(z):
     """The activation ``z * sigmoid(z)`` and its derivative."""
@@ -71,13 +72,17 @@ class StreamNetwork:
 
     def rescale(self, X, y):
         """Standardises inputs and targets by the mean and spread of the points, and adjusts
-        the weights so that the network gives the same values as before."""
+        the weights so that the network gives the same values as before. Along an input whose
+        spread has grown more than GROWTH times it does not: the weights would be too large."""
         spread = X.std(0)
         new = X.mean(0), np.where(spread > 0, spread, 1.0), y.mean(), y.std() or 1.0
         if self.scale is not None:
             mx, sx, my, sy = self.scale
+            grown = new[1] > GROWTH * sx
             for W in (self.W, self.mean):
-                W[0] = np.column_stack((W[0][:, :-1] * new[1] / sx, W[0][:, -1] + W[0][:, :-1] @ ((new[0] - mx) / sx)))
+                inputs = W[0][:, :-1]
+                bias = W[0][:, -1] + inputs @ np.where(grown, GROWTH * (new[0] - mx) / new[1], (new[0] - mx) / sx)
+                W[0] = np.column_stack((np.where(grown, GROWTH * inputs, inputs * new[1] / sx), bias))
                 W[-1] = W[-1] * sy / new[3]
                 W[-1][:, -1] += (my - new[2]) / new[3]
             self.move = [np.zeros_like(W) for W in self.W]
