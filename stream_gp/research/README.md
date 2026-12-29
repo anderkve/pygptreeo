@@ -8,6 +8,10 @@ package and the test functions in the repository's `examples/`.
     python report.py SUITE --methods tree,stream   # tables of the stored runs
     python emulate.py SUITE METHOD[,METHOD...]     # the emulator test of section 3
     python figures.py                              # the figures of docs/figures/
+    python several_outputs.py                      # several outputs of one learner, section 5
+    python memory_limit.py                         # the points to drop at the memory limit, section 6
+    python variants.py off                         # parts switched off and alternatives, section 7
+    python spread.py starts                        # an input whose spread grows, section 7
     python curves.py                               # curves as outputs, section 8
     python periodic.py                             # a periodic input as a point on a circle, section 7
     python left_regions.py                         # regions the stream has left, section 9
@@ -15,7 +19,7 @@ package and the test functions in the repository's `examples/`.
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of
   targets and streams:
-  * `dev`, `scan_dev`, `dev_many`: the development targets;
+  * `dev`, `scan_dev`, `dev_many`, `dev_moving`: the development targets;
   * `test`, `scan_test`, `test_noise`, `test_dim`, `test_many`, `test_long`:
     the held-out targets;
   * `fresh`, `scan_fresh`: a second set of held-out targets
@@ -45,5 +49,9 @@ package and the test functions in the repository's `examples/`.
   as a check, and `--relative` for a tolerance relative to the value.
 * `figures.py` draws the figures from `figure_data.npz`, which
   `python figures.py collect` makes from the stored runs.
+* `variants.py` runs `StreamGP` with a part switched off or replaced, and
+  stores each run like a run of `bench.py`. `spread.py` has four tests:
+  `starts`, `growth`, `moving` and `sweeps`. The top of each file lists the
+  calls behind the tables.
 * The scanner streams `'de'` and `'nested'` are in
   `examples/target_functions.py` of the repository.

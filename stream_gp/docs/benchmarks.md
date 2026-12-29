@@ -334,7 +334,8 @@ learner (`dilepton_spectrum`, `jet_spectrum`, `loop_decay_width` and
 sum of the "measured" energies of the four (section 2), with the measured
 values of all four taken at one true point. Late error relative to
 `GPTree(n_outputs=4)`, as the geometric mean over the outputs, and the time
-per point for an update and a prediction, with one run at a time:
+per point for an update and a prediction, with one run at a time
+(`research/several_outputs.py`):
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
@@ -394,11 +395,12 @@ Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
   after 100 000 points, and 26 MB in a saved file. `GPTree()` takes 2 kB per
   point: 215 MB after 100 000 points, and 186 MB in a saved file.
 
-**The memory limit.** Streams of 8000 points of four development targets
-(`relic_density`, `resonance_xsec`, and `gaussian_peaks` and `step_ridge`
-with 6 inputs) with room for 2000 points, for several rules to choose the
-tenth of the points that is dropped at the limit. Late error relative to the
-learner without a limit, as the geometric mean over the targets:
+**The memory limit** (`research/memory_limit.py`). Streams of 8000 points
+of four development targets (`relic_density`, `resonance_xsec`, and
+`gaussian_peaks` and `step_ridge` with 6 inputs) with room for 2000 points,
+for several rules to choose the tenth of the points that is dropped at the
+limit. Late error relative to the learner without a limit, as the geometric
+mean over the targets:
 
 | the points that are dropped | de | nested, measured | random walk | uniform | all | error on uniform test points |
 |---|---:|---:|---:|---:|---:|---:|
@@ -422,7 +424,8 @@ which is why half of the points that the rule in use drops are random
 Late error relative to `StreamGP()` on three sets of development runs: 15
 with 3 to 6 inputs on uniform, random-walk and sweeping streams, 45 on
 scanner streams, and 12 with 20 and 40 inputs on uniform streams. Differences
-of a few percent are within the noise of these comparisons.
+of a few percent are within the noise of these comparisons. The variants are
+in `research/variants.py`.
 
 Parts of the learner switched off:
 
@@ -610,13 +613,13 @@ steered by the ratio of the errors on stored and new points gave 1.09 and
 `rotated_rosenbrock`, where more steps give 0.29. The rule with 64 units
 per layer gave 0.80, 0.79 and 0.93.
 
-**An input whose spread jumps.** Uniform streams of 4000 points of
-`relic_density`, `resonance_xsec`, `oscillation_probability` and
-`gaussian_peaks` with 4 inputs, two seeds, in which the first input starts
-oddly. Error relative to the same stream with an ordinary start, without and
-with the two rules of `design.md`: the length scales that follow a jump of
-the spread, and the network that keeps its weights along an input whose
-spread grew.
+**An input whose spread jumps** (`research/spread.py`). Uniform streams of
+4000 points of `relic_density`, `resonance_xsec`, `oscillation_probability`
+and `gaussian_peaks` with 4 inputs, two seeds, in which the first input
+starts oddly. Error relative to the same stream with an ordinary start,
+without and with the two rules of `design.md`: the length scales that follow
+a jump of the spread, and the network that keeps its weights along an input
+whose spread grew.
 
 | the first input | without: points 300-1000 | 3000-4000 | uniform test points | with: points 300-1000 | 3000-4000 | uniform test points |
 |---|---:|---:|---:|---:|---:|---:|
@@ -626,7 +629,7 @@ spread grew.
 | over a thirtieth | 1.11 | 1.78 | 1.96 | 1.01 | 0.91 | 0.90 |
 | over a hundredth | 1.23 | 2.02 | 2.23 | 1.13 | 0.90 | 0.87 |
 | over a thousandth | 3.17 | 2.26 | 2.29 | 1.60 | 0.96 | 0.87 |
-| varies by a millionth of its later spread there | 13 | 24 | 17 | 1.58 | 1.02 | 0.97 |
+| varies by a millionth of its later spread there | 13 | 23 | 17 | 1.58 | 1.02 | 0.97 |
 | the same over the first 500 points | 14 | 12 | 8.7 | 10 | 1.39 | 1.33 |
 | has one value there, then a spread a million times that of the other inputs | 14 | 81 | 99 | 1.31 | 0.92 | 0.93 |
 | has one value there, then a spread a millionth of that of the other inputs | 8.8 | 57 | 66 | 3.0 | 2.6 | 2.4 |
@@ -670,16 +673,17 @@ spread grew.
   the spread up to a factor of four and no further: its late error was 1.5 in
   the row of a thousandth, in place of 0.96.
 
-**The scale of the network on streams that move.** On a random walk the
-spread of the stored points grows as the walk moves on, and a network that
-keeps its values at every rescaling ends with large weights. Late error with
-the rule of `design.md`, by which the network keeps its weights along an
-input whose spread grew by more than half, relative to a threshold of four,
-which acts in 5 of the 122 random walks behind this document:
+**The scale of the network on streams that move** (`research/spread.py`).
+On a random walk the spread of the stored points grows as the walk moves on,
+and a network that keeps its values at every rescaling ends with large
+weights. Late error with the rule of `design.md`, by which the network keeps
+its weights along an input whose spread grew by more than half, relative to
+a threshold of four, which acts in 5 of the 122 random walks behind this
+document:
 
 | | runs | late error | CRPS | error on uniform test points |
 |---|---:|---:|---:|---:|
-| random walks, development targets, two seeds | 36 | 0.75 | 0.73 | 0.98 |
+| random walks, development targets, two seeds | 36 | 0.75 | 0.73 | 0.97 |
 | held-out, section 1, three seeds | 42 | 0.82 | 0.81 | 0.95 |
 | held-out, section 2 | 14 | 0.84 | 0.82 | 0.89 |
 | fresh, section 1 | 12 | 0.58 | 0.51 | 0.93 |
