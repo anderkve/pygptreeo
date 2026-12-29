@@ -130,7 +130,7 @@ class TestStreamNetwork(unittest.TestCase):
         for n in range(1, 101):
             net.observe(X[:n], y[:n], np.zeros(n))
         before = net(X)
-        net.rescale(3 * X + 1, 3 * y - 2)
+        net.rescale(1.2 * X + 1, 3 * y - 2)
         np.testing.assert_allclose(net(X), before, atol=1e-10)
 
     def test_rescaling_after_a_large_growth_of_the_spread(self):

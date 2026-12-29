@@ -29,9 +29,11 @@ benchmarks" are `docs/benchmarks.md` of the repository.
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
 * The tables and figures were made before the network trained more often
-  where it is accurate (`design.md`). Section 7 has what that rule changes:
-  where the network is accurate, the late error of `StreamGP` is lower than
-  in the tables, and an update takes longer.
+  where it is accurate, and before it kept its weights along an input whose
+  spread grows (`design.md`). Section 7 has what the two rules change: where
+  the network is accurate, and on random walks, the late error of `StreamGP`
+  is lower than in the tables, and an update takes longer where the network
+  is accurate.
 
 **In figures.** `research/figures.py` draws these from the runs
 behind the tables: the 223 streams of 5000 points of sections 1, 2 and 4
@@ -593,30 +595,46 @@ step per six points.
 `gaussian_peaks` with 4 inputs, two seeds, in which the first input starts
 oddly. Error relative to the same stream with an ordinary start, without and
 with the two rules of `design.md`: the length scales that follow a jump of
-the spread, and the limit in the rescaling of the network.
+the spread, and the network that keeps its weights along an input whose
+spread grew.
 
 | the first input | without: points 300-1000 | 3000-4000 | uniform test points | with: points 300-1000 | 3000-4000 | uniform test points |
 |---|---:|---:|---:|---:|---:|---:|
-| has the value 0.5 over the first 100 points | 1.21 | 0.89 | 0.83 | 1.21 | 0.89 | 0.83 |
-| has the value 0.3 there | 1.26 | 1.61 | 1.44 | 1.34 | 0.97 | 0.89 |
-| varies by a millionth of its later spread there | 12 | 13 | 9.5 | 1.28 | 1.20 | 1.18 |
-| the same over the first 500 points | 13 | 6.6 | 4.5 | 9.4 | 2.05 | 2.12 |
-| has one value there, then a spread a million times that of the other inputs | 12 | 56 | 66 | 1.34 | 1.26 | 1.28 |
-| has one value there, then a spread a millionth of that of the other inputs | 8.1 | 40 | 45 | 5.5 | 13 | 15 |
+| has the value 0.5 over the first 100 points | 1.30 | 0.88 | 0.83 | 1.29 | 0.89 | 0.82 |
+| has the value 0.3 there | 1.38 | 1.96 | 1.97 | 1.41 | 0.87 | 0.89 |
+| varies over a tenth of its later range there | 1.03 | 1.19 | 1.25 | 0.98 | 0.86 | 0.93 |
+| over a thirtieth | 1.11 | 1.78 | 1.96 | 1.01 | 0.91 | 0.90 |
+| over a hundredth | 1.23 | 2.02 | 2.23 | 1.13 | 0.90 | 0.87 |
+| over a thousandth | 3.17 | 2.26 | 2.29 | 1.60 | 0.96 | 0.87 |
+| varies by a millionth of its later spread there | 13 | 24 | 17 | 1.58 | 1.02 | 0.97 |
+| the same over the first 500 points | 14 | 12 | 8.7 | 10 | 1.39 | 1.33 |
+| has one value there, then a spread a million times that of the other inputs | 14 | 81 | 99 | 1.31 | 0.92 | 0.93 |
+| has one value there, then a spread a millionth of that of the other inputs | 8.8 | 57 | 66 | 3.0 | 2.6 | 2.4 |
 
-* Without the rules the kernels see no correlation between any two points
-  once the input varies. Their gradient is then zero, and they do not
-  recover. The network keeps its values through the change of scale, which
-  leaves it with weights of order 1e5 for that input.
-* The value 0.3 differs from 0.5 because the spread of 30 equal values of
-  0.3 is 5.6e-17 in floating point, not zero, and the network standardised
-  the input by it.
+* Most of the error that stays without the rules is the network's. It keeps
+  its values through the change of scale, with weights up to 1e5 times as
+  large for that input, and the training does not undo them. In the row of a
+  hundredth the weights of the first layer for that input were 60 times
+  those for the other inputs at 200 points and 80 to 90 times at 4000 points
+  (two of the targets), and 1.0 to 1.7 times with the rule, as with an
+  ordinary start. A start within a thirtieth of the later range leaves the
+  late error 1.8 times as high.
+* The kernels find the new scale by learning, slowly where the jump is
+  large. With the network's rule alone the three columns are 2.07, 0.91 and
+  0.87 in the row of a thousandth, 3.2, 1.66 and 1.08 in the row of a
+  millionth, and 3.5, 2.4 and 2.4 where the spread ends a million times that
+  of the other inputs. With a threshold of 30 in place of 300 the kernels'
+  rule also acts in the row of a hundredth, with 1.46, 1.01 and 1.00 there
+  in place of 1.13, 0.90 and 0.87.
+* The value 0.3 differs from 0.5 without the rules because the spread of 30
+  equal values of 0.3 is 5.6e-17 in floating point, not zero, and the
+  network standardised the input by it.
 * The last row is the case that remains (`design.md`, limits). While the
   input has one value it gets the largest width of the others, and the
-  kernels do not see it afterwards.
-* The rules act in none of the 72 development runs of the tables above:
-  the predictions are the same bit for bit. The runs of this table were made
-  with a step of the network per six points.
+  kernels hardly see it afterwards.
+* In the 480 streams behind this document the spread of an input grows at
+  most 8 times between two looks of the kernels (on a random walk, from 10 to
+  16 points), so their rule acts in none of them.
 * **Tried in their place:** a limit of 30 length scales on the distance of
   the neighbours from an input point, beyond which the matrix `L` was
   shortened at once. It repaired the same rows. It also acted in a
@@ -625,6 +643,58 @@ the spread, and the limit in the rescaling of the network.
   inputs the neighbours are further away than that for 3200 to 4700
   consecutive points of the 5000, in all 12 development runs: there the
   kernels have no correlation left, and the network does the work.
+* **Also tried:** a threshold of four for the kernels' rule. It acted in
+  four random walks of the 327 runs of sections 1, 2 and 4, where nothing was
+  wrong, and in the row of a tenth, where it raised the error over points 300
+  to 1000 from 1.03 to 1.38. And a network whose weights follow the growth of
+  the spread up to a factor of four and no further: its late error was 1.5 in
+  the row of a thousandth, in place of 0.96.
+
+**The scale of the network on streams that move.** On a random walk the
+spread of the stored points grows as the walk moves on, and a network that
+keeps its values at every rescaling ends with large weights. Late error with
+the rule of `design.md`, by which the network keeps its weights along an
+input whose spread grew by more than half, relative to a threshold of four,
+which acts in 5 of the 122 random walks behind this document:
+
+| | runs | late error | CRPS | error on uniform test points |
+|---|---:|---:|---:|---:|
+| random walks, development targets, two seeds | 36 | 0.75 | 0.73 | 0.98 |
+| held-out, section 1, three seeds | 42 | 0.82 | 0.81 | 0.95 |
+| held-out, section 2 | 14 | 0.84 | 0.82 | 0.89 |
+| fresh, section 1 | 12 | 0.58 | 0.51 | 0.93 |
+| fresh, section 2 | 12 | 0.48 | 0.46 | 0.58 |
+| sweeping streams, development targets, two seeds | 18 | 1.16 | 1.22 | 1.07 |
+| held-out, three seeds | 42 | 1.07 | 1.04 | 0.93 |
+| fresh | 12 | 1.15 | 1.10 | 0.97 |
+
+* The rule acts in 112 of the 122 random walks and in all 57 sweeping
+  streams, where the spread of an input grows up to 6.2 and 1.8 times
+  between two rescalings. In the 301 uniform, differential evolution and
+  nested sampling streams it grows 1.23 times at most, and neither rule
+  acts: the predictions of the 250 such runs of sections 1, 2, 4 and 7 are
+  the same bit for bit as without the rules.
+* On the 80 held-out and fresh random walks the late error is lower in 56
+  and higher in 17. The error over points 100 to 1000 is the same (0.98 to
+  1.01), and 95% of the late errors are within 2 sigma, as before.
+* When the network keeps its weights, its values are off until it has
+  trained again, so a rescaling near the end of a stream costs. By the last
+  rescaling at which the rule acts on the 116 random walks of the table: the
+  late error is 0.68 where that is at 1840 points or before (95 runs), 0.95
+  at 2761 points (7) and 1.11 at 4142 points (5). On the sweeping streams the
+  spread of an input grows 1.6 to 1.8 times at one of these two rescalings.
+  On sweeps of twice the length (the same path continued, 18 development
+  runs) the error is 1.01 over points 4142 to 5000 and 0.97 to 0.98 from 6213
+  on.
+* On the random walks of 40 000 points of section 4 the late error is 0.68,
+  1.11 and 0.05 (`active_peaks`), and the same on `ackley`, where the rule
+  does not act.
+* **Other thresholds.** With a threshold of 2 the sweeping streams are left
+  alone and the random walks gain less: 0.86 on the development runs and
+  0.88 on the held-out and fresh ones. With a threshold of 1, at which the
+  weights never follow a growing spread, the rule acts in every stream: 0.67
+  on 29 of the development random walks, 1.12 on 14 of the sweeps, and 1.00
+  to 1.02 on the 57 other development runs.
 
 ## 8. Curves as outputs
 
