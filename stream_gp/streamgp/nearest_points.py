@@ -3,6 +3,7 @@ import numpy as np
 
 CELL = 64           # points per cell, up to twice as many
 CELLS_SEARCHED = 16
+CELLS_MOST = 64     # searched at most, where further cells can hold one of the nearest points
 BRUTE_FORCE = 1500  # with fewer points there are no cells, and every point is compared
 MOST_NEW = 2500     # the cells are made again when more points than this are in no cell
 
@@ -13,8 +14,9 @@ class NearestPoints:
     The cells are made by halving the points again and again, each time along the
     direction in which they spread most. A search compares the points of the
     cells nearest to the input point and the points added since the cells were
-    made, so its result is approximate. Distances are ``|(x - x') A|``, where
-    ``A`` comes from the metric given to `rebuild`.
+    made. Its result is exact unless more than CELLS_MOST cells lie within reach
+    of the nearest points. Distances are ``|(x - x') A|``, where ``A`` comes from
+    the metric given to `rebuild`.
     """
 
     def __init__(self, d):
@@ -59,30 +61,44 @@ class NearestPoints:
         self.n_cells, self.n_in_cells = len(i), i.size
 
     def search(self, x, m, skip=None):
-        """The indices of the ``m`` points nearest to ``x``, the furthest first. ``skip`` is an
-        index that is left out."""
+        """The ``m`` points nearest to ``x``, the nearest first: their indices, their squared
+        distances, and the squared distance of the next nearest point (None if there is none).
+        ``skip`` is an index that is left out."""
         q = x @ self.A
+        index = np.arange(self.n_in_cells, self.n)          # the points in no cell
+        D = self.X[self.n_in_cells:self.n] - q
+        D = np.einsum('ij,ij->i', D, D)
         if self.n_cells:
             gap = np.maximum(np.maximum(self.low - q, q - self.high), 0)      # from the box of each cell
-            c = np.einsum('ij,ij->i', gap, gap)
-            c = np.argpartition(c, CELLS_SEARCHED - 1)[:CELLS_SEARCHED]
-            D = np.concatenate((self.cells[c].reshape(-1, self.d), self.X[self.n_in_cells:self.n])) - q
-            index = np.concatenate((self.members[c].ravel(), np.arange(self.n_in_cells, self.n)))
-        else:
-            D, index = self.X[:self.n] - q, None
-        D = np.einsum('ij,ij->i', D, D)
+            gap = np.einsum('ij,ij->i', gap, gap)
+            c = np.argpartition(gap, CELLS_SEARCHED - 1)[:CELLS_SEARCHED]
+            D, index = self._with_cells(D, index, q, c)
+            if len(D) > m + 1:
+                # Further cells that can hold a point nearer than the first point beyond the m nearest
+                gap[c] = np.inf
+                c = np.flatnonzero(gap < np.partition(D, m + 1)[m + 1])
+                if len(c) > CELLS_MOST - CELLS_SEARCHED:
+                    c = c[np.argpartition(gap[c], CELLS_MOST - CELLS_SEARCHED)[:CELLS_MOST - CELLS_SEARCHED]]
+                if len(c):
+                    D, index = self._with_cells(D, index, q, c)
         if skip is not None:
-            D[skip if index is None else index == skip] = np.inf
+            D[index == skip] = np.inf
         m = min(m, len(D) - (skip is not None))
-        i = np.argpartition(D, m - 1)[:m]
-        i = i[np.argsort(-D[i])]
-        return i if index is None else index[i]
+        i = np.argpartition(D, min(m, len(D) - 1))[:m + 1]
+        i = i[np.argsort(D[i])]
+        beyond = D[i[m]] if len(i) > m and np.isfinite(D[i[m]]) else None
+        return index[i[:m]], D[i[:m]], beyond
 
-    def distance_from_centre(self, x, i):
+    def _with_cells(self, D, index, q, c):
+        """Adds the points of the cells ``c`` to the squared distances ``D`` and the indices."""
+        P = self.cells[c].reshape(-1, self.d) - q
+        return np.concatenate((D, np.einsum('ij,ij->i', P, P))), np.concatenate((index, self.members[c].ravel()))
+
+    def distance_from_centre(self, x, i, weights):
         """The distance of ``x`` from the mean of the points ``i``, in units of the root mean
-        square distance of these points from their mean."""
+        square distance of these points from their mean. The points count with ``weights``."""
         P = self.X[i]
-        centre = P.mean(0)
+        centre = weights @ P / weights.sum()
         P = P - centre
         q = x @ self.A - centre
-        return np.sqrt(q @ q / max(np.einsum('ij,ij->', P, P) / len(i), 1e-300))
+        return np.sqrt(q @ q / max(weights @ np.einsum('ij,ij->i', P, P) / weights.sum(), 1e-300))
