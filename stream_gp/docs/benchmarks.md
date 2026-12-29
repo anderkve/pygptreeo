@@ -28,7 +28,7 @@ benchmarks" are `docs/benchmarks.md` of the repository.
 * "Neighbours" is `predict_from='neighbours'`, "oblique leaves"
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
-* Sections 1, 2 and 4 are for the current learner. The other tables and the
+* Sections 1 to 4 are for the current learner. The other tables and the
   figures were made before the network trained more often where it is
   accurate, and before it kept its weights along an input whose spread grows
   (`design.md`). Section 7 has what the two rules change.
@@ -159,17 +159,17 @@ first quarter of each stream:
 | | not evaluated | of these, error above 2 tolerances | above 5 tolerances | worst run, above 2 tolerances | RMS error of these, in tolerances |
 |---|---:|---:|---:|---:|---:|
 | `GPTree()` | 59.0% | 12.1% | 5.8% | 100% | 8.3 |
-| `StreamGP()` | 65.7% | 0.95% | 0.02% | 60% | 0.48 |
+| `StreamGP()` | 66.3% | 0.35% | 0.04% | 7.1% | 0.44 |
 | `GPTree()`, 2% audited | 57.0% | 3.1% | 0.80% | 55% | 1.41 |
-| `StreamGP()`, 2% audited | 64.7% | 0.24% | 0.02% | 4.2% | 0.38 |
+| `StreamGP()`, 2% audited | 65.3% | 0.25% | 0.03% | 5.3% | 0.38 |
 
 "Audited" means that a random 2% of the points with a sigma below the
 tolerance are evaluated all the same. Without audits a learner gets no
 feedback once it stops evaluating: in the worst run of `StreamGP`
-(`neutralino_mass` under differential evolution) 2229 of its 3703
+(`neutralino_mass` under differential evolution) 261 of its 3700
 unevaluated points were above 2 tolerances. Without audits, no unevaluated
-point of `StreamGP` was above 2 tolerances in 65 of the 130 runs, and more
-than 5% were in one run (56 runs for the tree). The worst run in the table
+point of `StreamGP` was above 2 tolerances in 70 of the 130 runs, and more
+than 5% were in four runs (56 runs for the tree). The worst run in the table
 is the worst of those with at least 20 unevaluated points.
 
 ![Emulator use along the stream](figures/stream_gp_emulator.png)
@@ -186,13 +186,14 @@ is its relative error. Counted after the first quarter of each stream:
 | | not evaluated | of these, relative error above 2% | above 5% | worst run, above 2% | RMS relative error of these, in % |
 |---|---:|---:|---:|---:|---:|
 | `GPTree()` | 54.2% | 2.6% | 0.56% | 31% | 1.70 |
-| `StreamGP()` | 95.3% | 0.17% | < 0.01% | 1.2% | 0.39 |
+| `StreamGP()` | 97.7% | 0.21% | 0.01% | 1.1% | 0.38 |
 | `GPTree()`, 2% audited | 53.1% | 2.3% | 0.45% | 30% | 1.52 |
-| `StreamGP()`, 2% audited | 93.7% | 0.17% | 0.01% | 1.2% | 0.31 |
+| `StreamGP()`, 2% audited | 96.1% | 0.18% | 0.01% | 1.0% | 0.28 |
 
-With the audits `StreamGP` evaluated 9900 of the 100 000 points of a stream
+With the audits `StreamGP` evaluated 7500 of the 100 000 points of a stream
 on average, and the tree 50 200. In six of the runs `StreamGP` evaluated
-fewer than 3000 points, of which 2000 are the audits.
+fewer than 3000 points, of which 2000 are the audits. Without audits it
+evaluated 350 to 770 points in these six runs.
 
 ![Emulator use along streams of 100 000 points](figures/stream_gp_long_emulator.png)
 
@@ -202,31 +203,36 @@ with a sigma below the tolerance, in place of 2% (`emulate.py --audit
 
 | | not evaluated | of these, error above 2 tolerances | above 5 tolerances | worst run, above 2 tolerances | RMS error of these, in tolerances |
 |---|---:|---:|---:|---:|---:|
-| the 130 runs, 0.5% audited | 65.4% | 0.27% | 0.03% | 4.7% | 0.41 |
-| the 12 long runs, 0.5% audited | 94.8% | 0.17% | < 0.01% | 1.2% | 0.34 |
+| the 130 runs, 0.5% audited | 66.1% | 0.39% | 0.04% | 9.2% | 0.43 |
+| the 12 long runs, 0.5% audited | 97.2% | 0.18% | 0.01% | 0.9% | 0.31 |
 
 * On the long runs the share of wrong predictions is that with 2%, and the
-  learner evaluates 8900 of the 100 000 points of a stream on average, in
-  place of 9900. In the six runs in which it evaluates the fewest points
-  these are 1040 in place of 2480, of which 530 and 2040 are audits.
+  learner evaluates 6500 of the 100 000 points of a stream on average, in
+  place of 7500. In the six runs in which it evaluates the fewest points
+  these are 1000 in place of 2460, of which about 500 and 2000 are audits.
 * On short streams fewer audits cost a little. With the 45 development runs
-  of the same kind added to the 130, 0.37% of the predictions that are used
-  are above 2 tolerances with 0.5% audited, and 0.26% with 2%. On the 45
-  alone these are 0.64% and 0.35%, with 2.9% without audits and 0.28% with
+  of the same kind added to the 130, 0.41% of the predictions that are used
+  are above 2 tolerances with 0.5% audited, and 0.24% with 2%. On the 45
+  alone these are 0.46% and 0.22%, with 0.43% without audits and 0.27% with
   5%.
-* **A share that changes along the stream** did no better than a fixed
-  share with as many audits. Two rules, on the 175 runs: a share that
+* **A share that changes along the stream** was not clearly better than a
+  fixed share with as many audits. Four rules on the 175 runs, all with
+  audits that pass only stored (next point): a fixed 0.5% leaves 0.36% of
+  the predictions that are used above 2 tolerances, with 12 audits per run
+  after the first quarter, and a fixed 2% leaves 0.27% with 48. A share that
   starts at 10%, is multiplied by four after an audit whose prediction was
   off by more than the tolerance and halved after one that was within it,
-  down to 0.5% (0.37% above 2 tolerances, with 14 audits per run after the
-  first quarter; a fixed 0.5% has 12 and 2% has 47); and a share of a tenth
-  of the share of the last points that were evaluated for their sigma, 0.5%
-  at least (0.46% with 30 audits, and 0.35% if it is also multiplied by four
-  after an audit that fails). On the 130 runs the first rule gave 0.39%,
-  against 0.27% for a fixed 0.5%.
+  down to 0.5%, leaves 0.28% with 13 audits. A share of a tenth of the share
+  of the last points that were evaluated for their sigma, 0.5% at least,
+  leaves 0.29% with 29 audits. A few runs hold most of the wrong
+  predictions: with other draws of the 175 runs each of these numbers moves
+  by 0.04 to 0.09, and without the run that has the most they are 0.28%,
+  0.25%, 0.25% and 0.25%. On the 12 long runs the share that starts at 10%
+  ends at its 0.5%, with the same numbers as the fixed 0.5%.
 * An audit whose prediction was within the tolerance can be added with
-  `train=False` (section 9). On the 130 runs that changes neither number:
-  64.7% are not evaluated, and 0.26% of these are above 2 tolerances.
+  `train=False` (section 9). On the 130 runs that changes little: with 2%
+  audited 65.2% are not evaluated, and 0.26% of these are above 2
+  tolerances.
 
 ## 4. Noise, number of inputs and long streams
 

@@ -236,8 +236,8 @@ section 7.
   first points, then every point whose sigma is above the tolerance and a
   random share of the others, and adds a check that passes with
   `train=False`. The benchmark scripts each have their own copy of this
-  loop. Rules that change the share along the stream did no better than a
-  fixed one.
+  loop. Rules that change the share along the stream were not clearly
+  better than a fixed one.
 * **A learner from an earlier scan, for a target that has changed a
   little**, such as a new version of the computation. With its prediction as
   a coordinate beside the inputs, the error over the first 300 points of the
