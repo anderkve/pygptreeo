@@ -28,11 +28,9 @@ benchmarks" are `docs/benchmarks.md` of the repository.
 * "Neighbours" is `predict_from='neighbours'`, "oblique leaves"
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
-* The two tables at the start of section 7 and its part on how often the
-  network trains were made before the network trained more often where it
-  is accurate, and before it kept its weights along an input whose spread
-  grows (`design.md`). The rest and the figures are for the current learner.
-  Section 7 has what the two rules change.
+* The part of section 7 on how often the network trains was made before
+  the network kept its weights along an input whose spread grows
+  (`design.md`). The rest and the figures are for the current learner.
 
 **In figures.** `research/figures.py` draws these from the runs
 behind the tables: the 223 streams of 5000 points of sections 1, 2 and 4
@@ -433,33 +431,33 @@ Parts of the learner switched off:
 
 | switched off | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
 |---|---:|---:|---:|
-| the factors on the length scales at the start | 1.01 | 1.05 | 1.01 |
-| the common matrix `L` at 200 points | 1.03 | 1.01 | 1.00 |
-| the training on stored points in the first 1000 | 1.06 | 1.02 | 0.97 |
-| these three together | 1.05 | 1.03 | 1.00 |
+| the factors on the length scales at the start | 0.99 | 1.02 | 0.99 |
+| the common matrix `L` at 200 points | 1.01 | 0.99 | 1.00 |
+| the training on stored points in the first 1000 | 1.04 | 1.03 | 1.00 |
+| these three together | 1.01 | 1.05 | 0.99 |
 | the limit on a step of the kernels | 1.00 | 1.00 | 1.00 |
-| the Matern 3/2 kernel | 1.13 | 1.07 | 1.01 |
-| the separate treatment of the third kernel in the training | 0.99 | 1.02 | 1.00 |
-| the least share of a point for each kernel in the training | 0.99 | 1.03 | 1.00 |
+| the Matern 3/2 kernel | 1.10 | 1.07 | 1.01 |
+| the separate treatment of the third kernel in the training | 1.01 | 1.09 | 1.00 |
+| the least share of a point for each kernel in the training | 1.06 | 1.05 | 1.00 |
 | the scaling of each kernel's sigma at the neighbours | 1.00 | 1.00 | 1.00 |
 | the growth of sigma outside the neighbours | 1.00 | 1.00 | 1.00 |
 | the growth of sigma with the age of the neighbours | 1.00 | 1.00 | 1.00 |
 
 * The three parts for the start matter early on. Without them the error over
-  points 100 to 1000 is 1.48 and 1.28 times as high on the first two sets.
+  points 100 to 1000 is 1.34 and 1.24 times as high on the first two sets.
 * The limit on a step makes no difference on these streams of 5000 points.
   Without it the matrices of the kernels diverged on streams of 100 000
   points with 20 inputs (`step_ridge`).
 * The last three rows change sigma only. Without the scaling of each
   kernel's sigma, 0.36% of the late errors on the first two sets are beyond
-  5 sigma, against 0.26%. Of the errors at uniform test points, 91.9% are
-  within 2 sigma, and 91.1%, 90.3% and 89.2% without each of the three.
+  5 sigma, against 0.25%. Of the errors at uniform test points, 90.4% are
+  within 2 sigma, and 89.7%, 88.4% and 88.0% without each of the three.
   Section 9 has the test for the growth with age.
 * With many inputs the network does most of the work, and no single part of
   the kernels matters much.
-* The separate treatment of the third kernel makes no difference on these
-  development runs. On the 327 held-out and fresh runs of sections 1, 2 and
-  4 the error without it is 2% higher, and 4 to 5% higher on the fresh
+* Without the separate treatment of the third kernel the error is 9% higher
+  on the development scanner streams. On the 327 held-out and fresh runs of
+  sections 1, 2 and 4 it is 1% higher, and 2 to 3% higher on the fresh
   targets.
 * The least share of a point matters on one of the curve families of
   section 8, where a squared exponential kernel is added to the default
@@ -470,34 +468,39 @@ Alternatives:
 
 | alternative | 3 to 6 inputs | scanner streams | 20 and 40 inputs |
 |---|---:|---:|---:|
-| learning rate of the kernels 0.01, in place of 0.03 | 1.03 | 1.11 | 1.00 |
-| learning rate 0.02 | 1.00 | 1.03 | 1.00 |
-| learning rate 0.05 | 1.06 | 1.03 | 1.00 |
-| learning rate 0.08 | 1.21 | 1.21 | 1.00 |
-| Matern 1/2 in place of 3/2 | 1.05 | 0.99 | 1.00 |
-| squared exponential in place of 5/2, for the target function | 1.03 | 1.00 | 1.00 |
-| squared exponential as the third kernel | 1.00 | 1.07 | 1.00 |
-| Matern 3/2 as the third kernel | 1.01 | 1.05 | 1.00 |
-| a third kernel for the target function, squared exponential | 0.98 | 1.00 | 0.99 |
-| a third kernel for the target function, Matern 1/2 | 1.02 | 1.01 | 0.99 |
-| two Matern 5/2 kernels for the target function | 1.13 | 1.10 | 1.00 |
-| in the training, the full weight of a point to both kernels for the target function | 1.10 | 1.10 | 1.00 |
-| sharper mixing weights (0.2 in place of 0.05) | 0.99 | 0.99 | 1.03 |
-| 100 neighbours in place of 64 | 0.95 | 0.95 | 1.02 |
-| three steps of the network per six points in the first 300 points | 1.01 | 1.11 | 1.03 |
-| tanh units in the network | 1.18 | 1.23 | 1.41 |
-| 64 units per layer in place of 48 | 1.07 | 1.03 | 0.96 |
-| 96 units per layer | 1.10 | 1.06 | 0.92 |
+| learning rate of the kernels 0.01, in place of 0.03 | 1.03 | 1.13 | 1.00 |
+| learning rate 0.02 | 1.01 | 1.06 | 1.00 |
+| learning rate 0.05 | 1.04 | 1.03 | 1.00 |
+| learning rate 0.08 | 1.08 | 1.11 | 1.00 |
+| Matern 1/2 in place of 3/2 | 1.08 | 0.98 | 1.00 |
+| squared exponential in place of 5/2, for the target function | 0.99 | 0.97 | 1.00 |
+| squared exponential as the third kernel | 1.00 | 1.11 | 1.00 |
+| Matern 3/2 as the third kernel | 1.00 | 1.06 | 1.00 |
+| a third kernel for the target function, squared exponential | 1.02 | 0.98 | 0.99 |
+| a third kernel for the target function, Matern 1/2 | 1.01 | 1.00 | 0.99 |
+| two Matern 5/2 kernels for the target function | 1.12 | 1.08 | 1.00 |
+| in the training, the full weight of a point to both kernels for the target function | 1.09 | 1.07 | 1.00 |
+| sharper mixing weights (0.2 in place of 0.05) | 1.00 | 1.00 | 1.03 |
+| 100 neighbours in place of 64 | 0.97 | 0.96 | 1.02 |
+| three steps of the network at a time in the first 300 points | 1.03 | 1.08 | 1.03 |
+| tanh units in the network | 1.32 | 1.33 | 1.36 |
+| 64 units per layer in place of 48 | 1.06 | 1.04 | 0.92 |
+| 96 units per layer | 1.08 | 1.06 | 0.93 |
+| a step of the network per six points throughout | 1.32 | 1.34 | 1.00 |
+| a step at every point throughout | 1.04 | 1.03 | 1.22 |
 
 * **Learning rate.** With a rate of 0.01 the error over points 100 to 1000
-  is 1.18 times as high on the first two sets, and with 0.02 it is 1.02 and
-  1.07 times.
+  is 1.15 times as high on the first two sets, and with 0.02 it is 1.03
+  times.
 * **Kernels.** Two kernels of the same kind learn the same, so two Matern
   5/2 kernels do as one. A squared exponential kernel next to the two
   default ones changes little here and halves the error on curves
   (section 8).
-* **Time.** 100 neighbours take 45% more time per point, a third kernel for
-  the target function 15% more, and 64 or 96 units per layer 20 to 25% more.
+* **Time**, with one run at a time on three of the development runs: 100
+  neighbours take about 30% more time per point, a third kernel for the
+  target function and 64 units per layer about 10% more, and 96 units per
+  layer 20 to 40% more.
+* **The steps of the network** are the subject of a part of their own below.
 * **Tried with an earlier version of the learner and dropped**: a second
   score in the mixing weights, for how well each kernel predicted the nearer
   half of the neighbours (0.98 to 1.05 on five sets of runs), and leaves of
@@ -725,7 +728,7 @@ Matern 5/2 leaves (section 10.8 there). Five points of this section were
 measured with earlier versions of the learner and not again: the alignment
 that was tried, the components on unrelated functions, the components that
 are computed again, the start without the ten mixed curves, and the parts
-of 128:
+of 128. The first table:
 
 | family | points in x | `StreamGP` | with its default kernels | with networks | tree, `'shared'` | tree, `'aligned'` |
 |---|---:|---:|---:|---:|---:|---:|
