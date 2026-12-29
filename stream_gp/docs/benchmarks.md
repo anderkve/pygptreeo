@@ -28,12 +28,11 @@ benchmarks" are `docs/benchmarks.md` of the repository.
 * "Neighbours" is `predict_from='neighbours'`, "oblique leaves"
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
-* The two tables at the start of section 7 and its part on how often the
-  network trains, section 8 and most of section 10 were made before the
-  network trained more often where it is accurate, and before it kept its
-  weights along an input whose spread grows (`design.md`). The rest and the
-  figures are for the current learner. Section 7 has what the two rules
-  change.
+* The two tables at the start of section 7, its part on how often the
+  network trains, and section 8 were made before the network trained more
+  often where it is accurate, and before it kept its weights along an input
+  whose spread grows (`design.md`). The rest and the figures are for the
+  current learner. Section 7 has what the two rules change.
 
 **In figures.** `research/figures.py` draws these from the runs
 behind the tables: the 223 streams of 5000 points of sections 1, 2 and 4
@@ -912,11 +911,10 @@ targets, `relic_density`, `resonance_xsec`, `branching_ratio` and
 * The priors are in `research/priors/`, and the runs are the suites
   `physics_dev`, `physics_test` and `physics_corrected` of `bench.py` with
   the methods `prior_by_hand`, `prior_described` and `prior_from_code`.
-* The runs of this section were made with an earlier version of the learner.
-  Two repeats with the current one, of the described priors on the held-out
-  targets: the late error with the first seed (21 runs) is 0.27, against
-  0.28 before, and the share of points that are not evaluated in emulator
-  use is 93.3%, against 93.2%.
+* The tables are for the current learner. Five points were measured with
+  earlier versions of it and not again: where the coordinates act, a kernel
+  with coordinates of its own, basis functions, length scales to start
+  from, and the time.
 
 **Priors made by hand**, with the formulas of the four development targets
 at hand, and what happens with a prior that does not fit: that of another
@@ -924,20 +922,20 @@ target with as many inputs.
 
 | | late error | error, points 100-1000 | error on uniform test points | CRPS | worst run | to evaluate |
 |---|---:|---:|---:|---:|---:|---:|
-| `StreamGP()` | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 10.1% |
-| coordinates and baseline | **0.33** | **0.39** | **0.31** | **0.19** | 1.44 | **3.1%** |
-| coordinates | 0.53 | 0.50 | 0.45 | 0.33 | 2.13 | 3.3% |
-| baseline | 0.80 | 0.90 | 0.68 | 0.66 | 1.37 | 9.7% |
-| the prior of another target | 1.24 | 1.16 | 1.12 | 1.26 | 1.89 | 11.6% |
-| its coordinates, beside the inputs | 1.17 | 1.08 | 1.02 | 1.14 | 1.70 | 10.8% |
-| its coordinates, in place of the inputs | 13.2 | 2.51 | 4.21 | 20.6 | > 1000 | 61.9% |
-| its baseline | 1.11 | 1.11 | 1.08 | 1.23 | 3.45 | 11.4% |
+| `StreamGP()` | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 8.5% |
+| coordinates and baseline | **0.26** | **0.35** | **0.28** | **0.15** | 1.78 | **2.5%** |
+| coordinates | 0.36 | 0.48 | 0.44 | 0.27 | 3.72 | 3.3% |
+| baseline | 0.76 | 0.87 | 0.70 | 0.62 | 1.35 | 8.0% |
+| the prior of another target | 1.19 | 1.03 | 1.35 | 1.20 | 2.07 | 10.4% |
+| its coordinates, beside the inputs | 1.16 | 0.96 | 1.14 | 1.11 | 1.93 | 9.1% |
+| its coordinates, in place of the inputs | 14.0 | 2.46 | 4.64 | 24.0 | > 1000 | 65.1% |
+| its baseline | 1.08 | 1.06 | 1.19 | 1.19 | 1.64 | 10.1% |
 
-* By target the late error with coordinates and baseline is 0.05
-  (`resonance_xsec`), 0.47, 0.52 and 1.08 (`branching_ratio`, where the
-  share of points to evaluate still falls from 29% to 11%).
-  `branching_ratio` has no baseline.
-* Coordinates that do not fit cost 17% when they are given beside the
+* By target the late error with coordinates and baseline is 0.02
+  (`resonance_xsec`), 0.48, 0.52 and 0.78 (`branching_ratio`, where the
+  share of points to evaluate falls from 24% to 9%). `branching_ratio` has
+  no baseline.
+* Coordinates that do not fit cost 16% when they are given beside the
   inputs, since the learner finds a weight for every direction. In place of
   the inputs they leave the learner without what the target depends on.
 * **Where the coordinates act.** With a variant of the learner in which
@@ -976,55 +974,55 @@ looking at the default learner first.
 
 | target | `StreamGP()`, late error in % of the range | described | from the code | to evaluate: default / described / from the code |
 |---|---:|---:|---:|---:|
-| relic_density | 0.093 | 0.76 | 0.39 | 1.7% / 0.9% / 0.4% |
-| resonance_xsec | 0.07 | 0.01 | < 0.01 | 7.5% / 0.0% / 0.0% |
-| branching_ratio | 2.6 | 0.04 | 0.05 | 29.2% / 0.2% / 0.3% |
-| oscillation_probability | 0.11 | 0.03 | 0.03 | 2.1% / 0.0% / 0.0% |
-| dilepton_spectrum | 0.95 | 0.07 | < 0.01 | 17.2% / 1.4% / 0.0% |
-| jet_spectrum | 6e-5 | 17.1 | 0.03 | 0.0% / 0.0% / 0.0% |
-| loop_decay_width | 0.28 | 0.01 | 0.48 | 13.6% / 0.1% / 9.7% |
-| neutralino_mass | 0.056 | 0.01 | 0.20 | 0.2% / 0.0% / 0.0% |
-| eft_signal_strength | 0.0012 | 1.55 | 1.69 | 0.0% / 0.0% / 0.0% |
-| signal_yield_mc | 0.24 | 0.92 | 1.06 | 37.0% / (7.2%) / 36.2% |
-| global_fit_loglike | 2.2 | 0.48 | 0.40 | 22.5% / 15.7% / 12.6% |
+| relic_density | 0.091 | 0.79 | 0.35 | 1.2% / 1.1% / 0.3% |
+| resonance_xsec | 0.059 | < 0.01 | < 0.01 | 6.1% / 0.0% / 0.0% |
+| branching_ratio | 2.1 | 0.03 | 0.04 | 24.4% / 0.3% / 0.4% |
+| oscillation_probability | 0.11 | 0.01 | 0.01 | 2.3% / 0.0% / 0.0% |
+| dilepton_spectrum | 0.74 | 0.07 | < 0.01 | 13.2% / 1.1% / 0.0% |
+| jet_spectrum | 2e-5 | 18.1 | 0.03 | 0.0% / 0.0% / 0.0% |
+| loop_decay_width | 0.16 | 0.02 | 0.29 | 12.1% / 0.1% / 8.7% |
+| neutralino_mass | 0.020 | 0.01 | 0.30 | 0.2% / 0.0% / 0.0% |
+| eft_signal_strength | 0.0005 | 1.61 | 1.63 | 0.0% / 0.0% / 0.0% |
+| signal_yield_mc | 0.24 | 0.89 | 0.95 | 36.6% / (8.0%) / 35.9% |
+| global_fit_loglike | 1.9 | 0.32 | 0.21 | 18.9% / 8.1% / 4.4% |
 
 The first four are the development targets. Over the runs:
 
 | | runs | late error | median | runs with a lower error | more than 10% higher | error, points 100-1000 | error on uniform test points | CRPS | to evaluate |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| development targets, by hand | 24 | 0.33 | 0.56 | 83% | 12% | 0.39 | 0.31 | 0.19 | 3.1% |
-| development targets, described | 24 | 0.05 | 0.04 | 92% | 4% | 0.09 | 0.07 | 0.03 | 0.3% |
-| development targets, from the code | 24 | 0.04 | 0.04 | 100% | 0% | 0.11 | 0.04 | 0.02 | 0.2% |
-| held-out targets, described | 42 | 0.25 | 0.43 | 71% | 26% | 0.28 | 0.17 | 0.16 | 3.5% |
-| held-out targets, from the code | 42 | 0.16 | 0.40 | 74% | 21% | 0.20 | 0.13 | 0.11 | 8.4% |
+| development targets, by hand | 24 | 0.26 | 0.40 | 88% | 12% | 0.35 | 0.28 | 0.15 | 2.5% |
+| development targets, described | 24 | 0.03 | 0.02 | 96% | 4% | 0.09 | 0.06 | 0.02 | 0.4% |
+| development targets, from the code | 24 | 0.02 | 0.02 | 100% | 0% | 0.10 | 0.04 | 0.01 | 0.2% |
+| held-out targets, described | 42 | 0.26 | 0.37 | 71% | 26% | 0.29 | 0.16 | 0.19 | 2.5% |
+| held-out targets, from the code | 42 | 0.12 | 0.30 | 69% | 24% | 0.20 | 0.09 | 0.10 | 7.0% |
 
-`StreamGP()` leaves 10.1% of the points of the development targets to
-evaluate and 12.9% of those of the held-out targets.
+`StreamGP()` leaves 8.5% of the points of the development targets to
+evaluate and 11.6% of those of the held-out targets.
 
 * **Where the default learner leaves room**, the priors help in nearly all
   runs. In the 23 held-out runs in which the late error of `StreamGP()` is
-  above 0.1% of the range, the error is 0.16 (described) and 0.11 (from the
-  code) of it, and more than 10% higher in one and in three of these runs,
-  by factors of at most 1.3 and 1.8.
+  above 0.1% of the range, the error is 0.14 (described) and 0.07 (from the
+  code) of it, and more than 10% higher in one of these runs each, by
+  factors of 1.1 and 1.4.
 * **Where it leaves none**, a prior costs accuracy. On `jet_spectrum` and
   `eft_signal_strength` the default error is below 0.002% of the range, and
   more coordinates give the learner more length scales to find. The largest
-  ratio, 3400 on a differential evolution of `jet_spectrum`, is an error
-  of 4e-7 of the range against 1e-10. The described prior of `jet_spectrum`
+  ratio, 5400 on a differential evolution of `jet_spectrum`, is an error
+  of 3e-8 of the range against 5e-12. The described prior of `jet_spectrum`
   also has a coordinate with a singularity on the edge of the input range,
   from a kinematic limit that is not quite that of the target.
 * **Sigma.** Of the late errors 95% are within two sigma with every prior,
   as with `StreamGP()`. The exception is the described prior of
-  `signal_yield_mc`, whose agent set `noise_is_real=True`: 77% are within
+  `signal_yield_mc`, whose agent set `noise_is_real=True`: 79% are within
   two sigma, as for `StreamGP(noise_is_real=True)` without a prior on this
-  target (78%), whose noise varies from below a percent to order one. The
+  target (79%), whose noise varies from below a percent to order one. The
   sigma is then that of the noise-free function, so the share to evaluate
   is in brackets.
 * **A prior that is used only if it does better on a pilot**, here if its
   error over points 500 to 1000 is below that of `StreamGP()`: the late
-  error on the held-out targets is 0.19 (described) and 0.14 (from the
-  code), and it is more than 10% higher than that of `StreamGP()` in 12% of
-  the runs instead of 26% and 21%.
+  error on the held-out targets is 0.21 (described) and 0.12 (from the
+  code), and it is more than 10% higher than that of `StreamGP()` in 14% and
+  12% of the runs instead of 26% and 24%.
 * **The agents know the textbook formulas.** The targets are schematic
   formulas, and several described priors come close to them: a linear
   function of the coordinates, added to the baseline, leaves less than 5%
@@ -1038,18 +1036,18 @@ evaluate and 12.9% of those of the held-out targets.
   to each target a smooth function of all inputs with 10% of the standard
   deviation of the target, and uses the same priors (33 runs, one seed):
 
-  | | late error | median | more than 10% higher | worst run among the 22 with a default error above 0.1% of the range | to evaluate |
+  | | late error | median | more than 10% higher | worst run among the 21 with a default error above 0.1% of the range | to evaluate |
   |---|---:|---:|---:|---:|---:|
-  | `StreamGP()` | 1.00 | 1.00 | | | 13.1% |
-  | described | 0.25 | 0.35 | 24% | 1.55 | 3.2% |
-  | from the code | 0.58 | 0.90 | 33% | 19.3 | 20.2% |
+  | `StreamGP()` | 1.00 | 1.00 | | | 11.8% |
+  | described | 0.26 | 0.33 | 21% | 1.00 | 2.8% |
+  | from the code | 0.62 | 0.96 | 36% | 19.3 | 19.2% |
 
   The described priors, which keep the inputs (one leaves out an angle that
   it gives as cosine and sine), lose nothing. Seven of the priors from the
   code leave out inputs, because the code shows that they enter through a
   few combinations only. With the added part this is no longer true, and
-  the error is 8.8 times that of `StreamGP()` on `relic_density` and 5.9
-  times on `oscillation_probability`, and 97% of the points of
+  the error is 10.8 times that of `StreamGP()` on `relic_density` and 10.5
+  times on `oscillation_probability`, and 96% of the points of
   `branching_ratio` are left to evaluate.
 * **Emulator use**, as in section 3: a point is evaluated, and learned, only
   if its sigma is above 1% of the range of the target, and 2% of the other
@@ -1058,24 +1056,25 @@ evaluate and 12.9% of those of the held-out targets.
 
   | | development targets | held-out targets | with the added part |
   |---|---:|---:|---:|
-  | `StreamGP()` | 84.6% | 82.4% | 81.8% |
-  | by hand | 91.4% | | |
-  | described | 96.5% | **93.2%** | **92.7%** |
-  | from the code | **97.2%** | 89.3% | 76.3% |
+  | `StreamGP()` | 85.4% | 82.6% | 82.7% |
+  | by hand | 91.9% | | |
+  | described | 96.5% | **93.4%** | **92.6%** |
+  | from the code | **97.1%** | 89.5% | 78.3% |
 
-  With the described priors the learner evaluates 6.8% of the points of the
-  held-out targets, against 17.6% without, and 2% of the points are audits
+  With the described priors the learner evaluates 6.6% of the points of the
+  held-out targets, against 17.4% without, and 2% of the points are audits
   in both. Of the predictions that are used, 0.1 to 0.4% are off by more
   than two tolerances, with and without a prior. The exception is the
-  priors from the code on the targets with the added part: 0.55%, and 14%
-  in the worst run.
+  priors from the code on the targets with the added part: 0.76%, and 24%
+  in the worst run. The worst run of the described priors has 12%, on
+  `signal_yield_mc` with its `noise_is_real=True`.
 * **Longer streams.** The described priors on a uniform stream and a
   differential evolution of 40 000 points for each target (22 runs, suite
-  `physics_long`). Over the last quarter of these streams the error is 0.07
+  `physics_long`). Over the last quarter of these streams the error is 0.09
   of that of `StreamGP()`, against 0.17 after their first 5000 points, so
-  the gain grows with the stream. It is lower in 18 of the 22 runs and more
-  than 10% higher in three, all on `jet_spectrum` and `eft_signal_strength`
-  (by up to 1.6). The share of points to evaluate is 0.5%, against 5.6%.
+  the gain grows with the stream. It is lower in 17 of the 22 runs and more
+  than 10% higher in four, all on `jet_spectrum` and `eft_signal_strength`
+  (by up to 1.8). The share of points to evaluate is 1.5%, against 5.2%.
 * **Time.** The priors add 10 to 20% to the time per point, for the calls
   of the two functions and the larger number of coordinates.
 
