@@ -28,10 +28,11 @@ benchmarks" are `docs/benchmarks.md` of the repository.
 * "Neighbours" is `predict_from='neighbours'`, "oblique leaves"
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
-* Sections 1 to 4 are for the current learner. The other tables and the
-  figures were made before the network trained more often where it is
-  accurate, and before it kept its weights along an input whose spread grows
-  (`design.md`). Section 7 has what the two rules change.
+* The two tables at the start of section 7 and its part on how often the
+  network trains, section 8, most of section 10 and the figures were made
+  before the network trained more often where it is accurate, and before it
+  kept its weights along an input whose spread grows (`design.md`). The rest
+  is for the current learner. Section 7 has what the two rules change.
 
 **In figures.** `research/figures.py` draws these from the runs
 behind the tables: the 223 streams of 5000 points of sections 1, 2 and 4
@@ -224,7 +225,7 @@ with a sigma below the tolerance, in place of 2% (`emulate.py --audit
   off by more than the tolerance and halved after one that was within it,
   down to 0.5%, leaves 0.28% with 13 audits. A share of a tenth of the share
   of the last points that were evaluated for their sigma, 0.5% at least,
-  leaves 0.29% with 29 audits. A few runs hold most of the wrong
+  leaves 0.29% with 29 audits. A few runs hold a large part of the wrong
   predictions: with other draws of the 175 runs each of these numbers moves
   by 0.04 to 0.09, and without the run that has the most they are 0.28%,
   0.25%, 0.25% and 0.25%. On the 12 long runs the share that starts at 10%
@@ -342,16 +343,19 @@ per point for an update and a prediction, with one run at a time:
 
 | | uniform | de | nested | within 2 sigma | ms per point |
 |---|---:|---:|---:|---:|---:|
-| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.84 to 0.97 | 4.4 to 5.4 |
-| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 2.61 | 1.72 | 0.81 to 0.95 | 1.4 to 1.7 |
-| four `StreamGP()` | 0.32 | < 0.01 | 0.01 | 0.94 to 0.96 | 7.2 to 7.3 |
-| `StreamGP(n_outputs=4)` | **0.24** | < 0.01 | 0.02 | 0.94 to 0.96 | 2.9 |
-| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.02 | 0.21 | 0.95 | 1.0 |
+| `GPTree(n_outputs=4)` (`'independent'`) | 1.00 | 1.00 | 1.00 | 0.84 to 0.97 | 4.6 to 6.8 |
+| `GPTree(n_outputs=4, output_model='shared')` | 1.78 | 2.61 | 1.72 | 0.81 to 0.95 | 1.5 to 1.9 |
+| four `StreamGP()` | 0.20 | < 0.01 | < 0.01 | 0.94 to 0.96 | 10.8 to 13.1 |
+| `StreamGP(n_outputs=4)` | **0.14** | < 0.01 | 0.01 | 0.95 to 0.96 | 6.8 to 8.3 |
+| `StreamGP(n_outputs=4, network=False)` | 0.84 | 0.02 | 0.21 | 0.95 | 0.9 |
 
 The outputs of one `StreamGP` share the kernels. This is as accurate here as
-a learner per output, at less than half its time. Up to 32 outputs have a
-network each; with more outputs, 8 networks learn components of the outputs
-(section 8).
+a learner per output, at two thirds of its time. Most of the time goes to
+the networks, which are accurate on these targets and train at every point:
+with a step per six points throughout the learner with four outputs takes
+3.0 to 3.2 ms per point, and its errors are 0.24, < 0.01 and 0.02. Up to 32
+outputs have a network each; with more outputs, 8 networks learn components
+of the outputs (section 8).
 
 ## 6. Cost, memory and the memory limit
 
@@ -360,28 +364,32 @@ machine, on uniform streams of 3000 points of `ackley`:
 
 | inputs | `GPTree()` | `'net'`, `steps_per_update=1`, neighbours | `StreamGP()` | `StreamGP(network=False)` |
 |---:|---:|---:|---:|---:|
-| 6 | 0.89 + 0.17 | 7.8 + 1.1 | 1.12 + 0.82 | 0.60 + 0.49 |
-| 10 | 1.76 + 0.18 | 8.4 + 1.2 | 1.16 + 0.87 | 0.59 + 0.50 |
-| 20 | 3.84 + 0.19 | 10.4 + 1.3 | 1.20 + 0.92 | 0.68 + 0.59 |
-| 40 | 11.9 + 0.19 | 18.2 + 1.4 | 1.36 + 1.17 | 0.81 + 0.83 |
+| 6 | 0.91 + 0.17 | 9.0 + 1.3 | 1.19 + 0.87 | 0.57 + 0.47 |
+| 10 | 1.89 + 0.19 | 9.8 + 1.3 | 1.21 + 0.94 | 0.62 + 0.54 |
+| 20 | 4.06 + 0.19 | 11.9 + 1.4 | 1.27 + 0.98 | 0.65 + 0.57 |
+| 40 | 14.9 + 0.18 | 22.2 + 1.6 | 1.55 + 1.37 | 0.83 + 0.81 |
 
 Repeated runs differed by about 10%, and by 30% for the tree with 40 inputs.
 
 ![Time per point](figures/stream_gp_time.png)
 
-* Over 100 000 points with 6 inputs the times were 1.00 + 0.18 ms for
-  `GPTree()` and 0.79 + 0.93 ms for `StreamGP()`. On the points of a
+* Over 100 000 points with 6 inputs the times were 1.09 + 0.20 ms for
+  `GPTree()` and 1.77 + 1.09 ms for `StreamGP()`. On the points of a
   differential evolution scan (`relic_density`, 4 inputs, 100 000 points) they
-  were 1.36 + 0.20 ms and 0.77 + 0.89 ms.
+  were 1.51 + 0.22 ms and 2.40 + 1.15 ms.
 * An update of `StreamGP` costs more during the first 1000 points, which are
-  used for training again: 1.9 ms. After them it costs 0.8 ms, also at
-  100 000 points. Of this, about 0.15 ms is the stored point that is
-  predicted again for every 8 updates, for the growth of sigma with the age
-  of the neighbours.
-* A prediction of `StreamGP` took 0.8 ms over the first 1000 points, 0.9 ms
-  from there to 10 000 and 0.9 to 1.0 ms over the last 10 000 of 100 000.
-* Its slowest single call took 67 to 83 ms, when the cells of the neighbour
-  search are made again. That of the tree took 180 to 210 ms, for the fit of
+  used for training again: 1.9 to 2.3 ms. After them it costs 0.75 ms on the
+  first of these streams, where the network takes a step for every third
+  or fourth point, and 2.4 to 2.5 ms once the network is accurate and takes
+  a step at every point: from about 60 000 points on the first stream, and
+  from about 8000 on the second. Of the 0.75 ms, about 0.15 ms is the stored
+  point that is predicted again for every 8 updates, for the growth of sigma
+  with the age of the neighbours.
+* A prediction of `StreamGP` took 0.75 to 0.9 ms over the first 1000 points,
+  0.9 to 1.0 ms from there to 10 000 and 1.2 ms over the last 10 000 of
+  100 000.
+* Its slowest single call took 77 to 108 ms, when the cells of the neighbour
+  search are made again. That of the tree took 210 to 220 ms, for the fit of
   a leaf.
 * A search among 100 000 points with 6 inputs takes 0.07 ms when all points
   are in cells, and 0.9 ms when half of them were stored after the cells were
@@ -399,15 +407,20 @@ learner without a limit, as the geometric mean over the targets:
 
 | the points that are dropped | de | nested, measured | random walk | uniform | all | error on uniform test points |
 |---|---:|---:|---:|---:|---:|---:|
-| the oldest | 1.90 | 1.07 | 1.48 | 1.14 | 1.36 | 1.92 |
-| random | 2.04 | 1.07 | 1.15 | 1.11 | 1.29 | 1.28 |
-| predicted most accurately on arrival | 2.96 | 0.81 | 1.05 | 0.85 | 1.21 | 0.76 |
-| the same, of all but the newest quarter | 2.45 | 0.84 | 0.96 | 0.84 | 1.13 | 0.79 |
-| half most accurate, half random (in use) | 1.67 | 0.96 | 1.03 | 0.93 | **1.12** | 0.96 |
+| the oldest | 1.50 | 1.15 | 1.51 | 1.27 | 1.35 | 2.06 |
+| random | 1.20 | 1.19 | 1.39 | 1.31 | 1.27 | 1.39 |
+| predicted most accurately on arrival | 2.90 | 0.74 | 0.97 | 0.76 | 1.12 | 0.85 |
+| the same, of all but the newest quarter | 2.11 | 0.82 | 0.91 | 0.79 | **1.06** | 0.84 |
+| half most accurate, half random (in use) | 1.56 | 0.93 | 1.25 | 1.02 | 1.17 | 1.00 |
 
-The coverage (0.76 to 0.77) and the time per point did not change with a
-limit. The `de` column depends on the seed of the learner: for the rule in
-use it is 1.0 to 1.7 over three seeds, and the nested column 0.96 to 1.02.
+The coverage (0.77 to 0.78, and 0.76 without a limit) and the time per point
+did not change with a limit. The numbers depend on the seed of the learner:
+for the rule in use the `de` column is 0.9 to 1.6 over three seeds, the
+nested column 0.93 to 1.12 and the column for all streams 1.05 to 1.17.
+Dropping only the points that were predicted most accurately is the best
+rule on three kinds of stream and the worst on the differential evolution,
+which is why half of the points that the rule in use drops are random
+(`design.md`).
 
 ## 7. What each part adds, and alternatives
 
@@ -498,13 +511,13 @@ quarter of 5000 predictions:
 
 | target | as it is | on a circle |
 |---|---:|---:|
-| `oscillation_probability`, uniform stream (`delta_CP`, one period in its range) | 3.0e-3 | 4.5e-3 |
-| the same on a random walk | 1.1e-3 | 8.9e-4 |
-| 4 inputs, one period of the first in its range | 3.5e-6 | 2.0e-6 |
-| 4 inputs, four periods | 4.0e-5 | 2.6e-6 |
-| 6 inputs, four periods | 4.6e-2 | 7.4e-5 |
+| `oscillation_probability`, uniform stream (`delta_CP`, one period in its range) | 3.2e-3 | 4.4e-3 |
+| the same on a random walk | 6.9e-4 | 6.5e-4 |
+| 4 inputs, one period of the first in its range | 1.1e-6 | 7.5e-7 |
+| 4 inputs, four periods | 2.6e-5 | 8.4e-7 |
+| 6 inputs, four periods | 6.9e-3 | 3.1e-5 |
 
-It lowers the error 15 and 620 times where the target goes through four
+It lowers the error 30 and 220 times where the target goes through four
 periods within the range of the input, and changes little with one.
 
 **How often the network trains.** The network takes a training step after
@@ -847,19 +860,19 @@ over 8 seeds, at the places further than 0.3 from that region:
 
 | the 19 175 points | rms relative error at the places that were below 1%: before | after | still below 1% | all places below 1%: before | after |
 |---|---:|---:|---:|---:|---:|
-| every point learned | 0.21% | 1.36% | 94.5% | 69.6% | 69.2% |
-| emulator use | 0.21% | 0.63% | 96.6% | 69.6% | 69.1% |
-| emulator use, checks that pass only stored | 0.21% | 0.27% | 99.1% | 69.6% | 69.5% |
+| every point learned | 0.21% | 1.19% | 96.7% | 69.7% | 72.6% |
+| emulator use | 0.21% | 0.62% | 96.1% | 69.7% | 69.0% |
+| emulator use, checks that pass only stored | 0.21% | 0.26% | 99.2% | 69.7% | 69.7% |
 
 "Emulator use" is that of section 3, with a tolerance of 1% of the value and
 2% of the accepted points checked. In the last row a checked point whose
 prediction was within the tolerance is added with `train=False`.
 
-* About one in twenty of the places that were accurate is no longer, and
-  about as many others have become accurate: the share of all places below
-  1% hardly changes.
-* In emulator use the learner gets about 370 of the 19 175 points, and the
-  predictions change less.
+* With every point learned, about one in thirty of the places that were
+  accurate is no longer, and more others have become accurate: the share of
+  all places below 1% rises from 69.7% to 72.6%.
+* In emulator use the learner gets about 390 of the 19 175 points, and the
+  predictions change less. About as many places are lost as gained.
 * With the checks that pass only stored, the kernels and the network stay as
   they are, and so do the predictions.
 
@@ -868,14 +881,14 @@ use. Of the predictions that are accepted:
 
 | before the return | points asked for | wrong by more than the tolerance | by more than 3 tolerances |
 |---|---:|---:|---:|
-| no points in the small region | 7.1% | 0.32% | 0.06% |
-| 19 175 points, every point learned | 7.6% | 0.05% | < 0.01% |
-| 19 175 points in emulator use | 6.2% | 0.16% | < 0.01% |
-| the same, checks that pass only stored | 6.3% | 0.15% | 0.01% |
+| no points in the small region | 7.0% | 0.37% | 0.06% |
+| 19 175 points, every point learned | 7.5% | 0.05% | < 0.01% |
+| 19 175 points in emulator use | 6.2% | 0.12% | < 0.01% |
+| the same, checks that pass only stored | 6.1% | 0.16% | 0.02% |
 
 The time in the small region does not raise the share of wrongly accepted
 predictions. Without the growth of sigma with the age of the neighbours
-(`design.md`), the last two rows are 0.32% and 0.42%, with 0.06% and 0.11%
+(`design.md`), the last two rows are 0.31% and 0.37%, with 0.06% and 0.09%
 wrong by more than 3 tolerances: sigma is scaled to the last errors, which
 come from the small region, and is then too small elsewhere.
 
@@ -1070,26 +1083,25 @@ changed a little since. The earlier learner has learned 5000 uniform points
 of one of the four development targets. The new target is that target plus
 a smooth function of all inputs with 10% of its standard deviation, as in
 the suite `physics_corrected`. A uniform stream and a differential evolution
-of 3000 points for each target, with two seeds: 16 runs, made with a step of
-the network per six points (section 7). Errors in % of the range, as
-geometric means over the runs:
+of 3000 points for each target, with two seeds: 16 runs. Errors in % of the
+range, as geometric means over the runs:
 
 | | error, points 20-100 | 100-300 | 300-1000 | last third | sigma below 1% of the range, points 100-1000 | after the first quarter |
 |---|---:|---:|---:|---:|---:|---:|
-| `StreamGP()` | 7.2 | 4.7 | 2.1 | 0.23 | 59% | 87% |
-| the prediction of the earlier learner as the `baseline` | 0.69 | 0.59 | 0.61 | 0.34 | 79% | 81% |
-| the same as a coordinate beside the inputs | 1.2 | 0.57 | 0.63 | 0.23 | 91% | 93% |
+| `StreamGP()` | 7.2 | 4.6 | 2.0 | 0.20 | 59% | 88% |
+| the prediction of the earlier learner as the `baseline` | 0.62 | 0.53 | 0.52 | 0.30 | 85% | 85% |
+| the same as a coordinate beside the inputs | 1.2 | 0.55 | 0.52 | 0.19 | 93% | 94% |
 
-* The earlier learner alone has an error of 2.5% of the range on the new
+* The earlier learner alone has an error of 2.4% of the range on the new
   target.
 * As a coordinate it gives a head start without a cost later on average. An
-  emulator with a tolerance of 1% of the range would evaluate 9% of points
+  emulator with a tolerance of 1% of the range would evaluate 7% of points
   100 to 1000 in place of 41%.
 * As a baseline, its own errors are part of what is left to learn, and the
-  late error is 1.47 times that of `StreamGP()`.
-* By target the late error with the coordinate is 0.34
-  (`oscillation_probability`), 0.65 (`branching_ratio`), 0.85
-  (`resonance_xsec`) and 5.2 times that of `StreamGP()` (`relic_density`,
+  late error is 1.52 times that of `StreamGP()`.
+* By target the late error with the coordinate is 0.37
+  (`oscillation_probability`), 0.67 (`branching_ratio`), 0.65
+  (`resonance_xsec`) and 5.4 times that of `StreamGP()` (`relic_density`,
   with 0.4% of the range against 0.08%): it costs accuracy where the default
   learner leaves little room, as the other priors do.
 * In all three rows 95% of the late errors are within two sigma.
