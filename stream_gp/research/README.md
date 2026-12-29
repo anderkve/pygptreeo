@@ -11,6 +11,7 @@ package and the test functions in the repository's `examples/`.
     python curves.py                               # curves as outputs, section 8
     python periodic.py                             # a periodic input as a point on a circle, section 7
     python left_regions.py                         # regions the stream has left, section 9
+    python steps.py                                # steps of the predictions along a path, section 11
 
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of

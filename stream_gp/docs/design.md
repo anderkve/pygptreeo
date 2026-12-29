@@ -18,6 +18,19 @@ of pygptreeo, in the same repository.
 * **A prediction** uses the 64 stored points nearest to the input point. Each
   kernel gives a GP prediction from them, with a constant mean and an
   amplitude fitted to these 64 points, and the predictions are mixed.
+* **Neighbours that fade out.** The outermost 8 of the 64 neighbours count
+  the less the further away they are: in full at the distance of the 56th
+  neighbour, and not at all at the distance of the nearest stored point that
+  is not a neighbour. A point thus enters and leaves the set of neighbours
+  without weight, and neither the prediction nor its sigma steps where the
+  set changes (`benchmarks.md`, section 11). The fit of a kernel is built up
+  from the neighbours in the order of their distance, and what a neighbour
+  adds to the nearer ones is weighted by what is left of it. For a GP with a
+  known mean this is the prediction from the neighbours within a reach,
+  averaged over the reaches from the 56th neighbour to the first point
+  beyond the 64th. In sigma a fading neighbour counts by what is left of it
+  as well. The kernels are trained on a second fit, with all 64 neighbours
+  in full, which is made when a point is learned.
 * **The kernels.** By default two kernels model the target function (Matern
   3/2 and 5/2) and a third (Matern 5/2) models what the network leaves over.
   Each has a matrix `L` that sets the distance `|(x - x') L|`, a noise term
@@ -64,9 +77,12 @@ of pygptreeo, in the same repository.
   metrics. Up to 1500 points every stored point is compared. Beyond that the
   points are sorted into cells of 64 to 128 points, and a search looks
   through the 16 cells nearest to the input point and through the points
-  added since the cells were made. The cells are made again, in the current
-  metric, when 5% of the points, or 2500 of them, are in no cell. This keeps
-  the search time level in long runs.
+  added since the cells were made. Further cells that can hold one of the
+  nearest points are searched as well, up to 64 cells in all: the neighbours
+  are then the nearest points exactly, unless more cells than that lie
+  within their reach. The cells are made again, in the current metric, when
+  5% of the points, or 2500 of them, are in no cell. This keeps the search
+  time level in long runs.
 * **The uncertainty.** The sigma of a kernel is first scaled to cover 68% of
   the errors this kernel made at the 64 neighbours when they arrived. The
   sigma of the mixture is then scaled so that two sigma cover 95% of the
@@ -159,9 +175,13 @@ of pygptreeo, in the same repository.
 
 ## Limits
 
-* A prediction takes about five times as long as with the default tree.
-* Predictions can change abruptly, by a small amount, where the set of
-  neighbours changes.
+* A prediction takes five to six times as long as with the default tree.
+* A prediction changes continuously with the input point, but its slope
+  does not: the slope changes abruptly, by a small amount, where the order
+  of the fading neighbours changes. With many inputs that all matter, more
+  than 64 cells can lie within reach of the neighbours. The search is then
+  not exact, and a prediction can still step by a small amount
+  (`benchmarks.md`, section 11).
 * With 20 or more inputs a tree with the `'net'` global model is more
   accurate on most of our test functions.
 * A stream that starts with a single value of some inputs, or with hardly
@@ -187,6 +207,16 @@ section 7.
   step that makes stored points elsewhere worse, and limits on the length
   scales. None kept the predictions fixed without a higher error at new
   points.
+* **Noise that grows for the neighbours that fade out**, as in the tree's
+  predictions from neighbours. The growth needs a unit of the size of the
+  variance of a prediction, which differs by orders of magnitude between the
+  regions of a scan. With one unit for all regions the neighbours still
+  dropped out abruptly in the sparse ones. Weights on what a neighbour adds
+  to the nearer ones need no unit (`benchmarks.md`, section 11).
+* **Training the kernels on the fit with the fading neighbours**, with the
+  weights put into the formulas of the gradient. The kernels then learned
+  shorter length scales and larger noise terms than they do from the fit
+  with all neighbours in full (`benchmarks.md`, section 11).
 * **A kernel with coordinates of its own**, mixed with the default kernels
   on the inputs, in place of one set of coordinates for all kernels and the
   network. It was meant as a safeguard against poor coordinates, but it was
