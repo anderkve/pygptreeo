@@ -6,7 +6,7 @@ import numpy as np
 
 from streamgp import StreamGP
 from streamgp.nearest_points import NearestPoints
-from streamgp.stream_gp import KERNELS, StreamKernel
+from streamgp.stream_gp import KERNELS, StreamKernel, value_at
 from streamgp.stream_network import StreamNetwork, silu
 
 
@@ -107,6 +107,33 @@ class TestStreamKernel(unittest.TestCase):
             total += -0.5 * np.log(v) - 0.5 * (self.Y[i] - g['mean']) ** 2 / v
         np.testing.assert_allclose(total, f['score'], atol=1e-6)
 
+    def test_a_neighbour_that_has_faded_out(self):
+        """With nothing left of the furthest neighbour the fit is that of the others, and two
+        neighbours of which as much is left can change places."""
+        k = self.kernel('matern52')
+        order = np.argsort((self.X ** 2).sum(1))
+        X, Y, noise = self.X[order], self.Y[order], self.noise[order]
+        present = np.ones(20)
+        present[-1] = 0.0
+        with_it, without = k.condition(X, Y, noise, np.zeros(2), present), k.condition(X[:-1], Y[:-1], noise[:-1], np.zeros(2))
+        present[-4:] = 0.7, 0.4, 0.4, 0.1
+        swapped = np.arange(20)
+        swapped[[17, 18]] = 18, 17
+        one, other = k.condition(X, Y, noise, np.zeros(2), present), k.condition(X[swapped], Y[swapped], noise[swapped], np.zeros(2), present)
+        for name in ('mean', 'var', 'score'):
+            np.testing.assert_allclose(with_it[name], without[name], rtol=1e-8)
+            np.testing.assert_allclose(one[name], other[name], rtol=1e-8)
+        self.assertGreater(np.abs(one['mean'] - with_it['mean']).max(), 1e-6)
+
+    def test_value_at(self):
+        """The value at a position in the rising order, for values that count with weights."""
+        values, weights = np.random.RandomState(0).rand(30, 2), np.ones(30)
+        np.testing.assert_allclose(value_at(12, values, weights), np.sort(values, axis=0)[12])
+        weights[5] = 0.0
+        np.testing.assert_allclose(value_at(12, values, weights), np.sort(np.delete(values, 5, 0), axis=0)[12])
+        ordered = np.arange(4.0)
+        self.assertAlmostEqual(value_at(1, ordered, np.array([1, 0.25, 1, 1])), 0.25 * 1 + 0.75 * 2)
+
     def test_outputs_do_not_mix(self):
         k = self.kernel('matern52')
         both = k.condition(self.X, self.Y, self.noise, np.zeros(2))
@@ -165,25 +192,30 @@ class TestStreamNetwork(unittest.TestCase):
 
 
 class TestNearestPoints(unittest.TestCase):
-    def test_finds_most_of_the_nearest_points(self):
+    def test_finds_the_nearest_points(self):
+        """All of them where few cells lie within their reach, and most of them otherwise."""
         rng = np.random.RandomState(0)
-        for d, least in ((3, 0.99), (8, 0.8)):
-            X = rng.rand(6000, d)
+        for d, n, least in ((3, 6000, 1.0), (8, 6000, 1.0), (10, 20000, 0.9)):
+            X = rng.rand(n, d)
             M = np.diag(np.arange(1.0, d + 1)); M /= np.trace(M)
             points = NearestPoints(d)
-            for x in X[:5000]:
+            for x in X[:n - 1000]:
                 points.add(x)
-            points.rebuild(M, X[:5000])
-            for x in X[5000:]:
+            points.rebuild(M, X[:n - 1000])
+            for x in X[n - 1000:]:
                 points.add(x)
             self.assertGreater(points.n_cells, 16)
             found = []
             for q in rng.rand(50, d):
                 D = np.einsum('ij,jk,ik->i', X - q, M, X - q)
-                i = points.search(q, 64)
-                self.assertTrue(np.all(np.diff(D[i]) <= 1e-12))        # the furthest first
+                i, squared, beyond = points.search(q, 64)
+                np.testing.assert_allclose(squared, D[i], rtol=1e-9)
+                self.assertTrue(np.all(np.diff(squared) >= 0))         # the nearest first
+                self.assertGreaterEqual(beyond, squared[-1])
                 found.append(len(np.intersect1d(i, np.argsort(D)[:64])) / 64)
-            self.assertGreater(np.mean(found), least)
+                if least == 1.0:
+                    self.assertAlmostEqual(beyond, np.sort(D)[64], places=12)
+            self.assertGreaterEqual(np.mean(found), least)
 
     def test_skips_a_point(self):
         X = np.random.RandomState(0).rand(4000, 3)
@@ -192,9 +224,10 @@ class TestNearestPoints(unittest.TestCase):
             for x in X[:n]:
                 points.add(x)
             points.rebuild(np.eye(3) / 3, X[:n])
-            self.assertIn(7, points.search(X[7], 20))
-            self.assertNotIn(7, points.search(X[7], 20, skip=7))
-            self.assertEqual(len(np.unique(points.search(X[7], 64, skip=7))), min(64, n - 1))
+            self.assertEqual(points.search(X[7], 20)[0][0], 7)
+            self.assertNotIn(7, points.search(X[7], 20, skip=7)[0])
+            self.assertEqual(len(np.unique(points.search(X[7], 64, skip=7)[0])), min(64, n - 1))
+            self.assertEqual(points.search(X[7], 64, skip=7)[2] is None, n == 30)       # no point beyond all the others
 
     def test_cells_are_made_again_with_many_new_points(self):
         X = np.random.RandomState(0).rand(21200, 3)
@@ -242,6 +275,27 @@ class TestStreamGP(unittest.TestCase):
             cover[real] = np.mean(np.abs(mean - self.y)[600:] < sigma[600:])
         self.assertGreater(cover[False], 0.85)
         self.assertLess(cover[True], cover[False] - 0.05)
+
+    def test_a_prediction_does_not_step(self):
+        """Along a line the mean and sigma change gradually where the set of neighbours changes."""
+        learner, *_ = run(self.X[:600], self.y[:600])
+        line = np.array([0.2, 0.3, 0.4]) + np.linspace(0, 1, 300)[:, None] * np.array([0.6, 0.3, 0.1])
+        found = [np.sort(learner._neighbours(x, None)[0]) for x in line]
+        changes = 0
+        for a, b, before, after in zip(line[:-1], line[1:], found[:-1], found[1:]):
+            if np.array_equal(before, after):
+                continue
+            changes += 1
+            for _ in range(40):         # the place of the change, by halving
+                middle = 0.5 * (a + b)
+                if np.array_equal(np.sort(learner._neighbours(middle, None)[0]), before):
+                    a = middle
+                else:
+                    b = middle
+            (mean_a, sigma_a), (mean_b, sigma_b) = learner.predict(a), learner.predict(b)
+            self.assertLess(abs(mean_a - mean_b)[0, 0], 1e-3 * sigma_a[0, 0])
+            self.assertLess(abs(sigma_a - sigma_b)[0, 0], 1e-3 * sigma_a[0, 0])
+        self.assertGreater(changes, 50)
 
     def test_sigma_grows_away_from_the_points(self):
         """The stream moves along the first input. Sigma grows for input points further ahead of it."""

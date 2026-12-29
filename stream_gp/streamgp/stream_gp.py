@@ -56,6 +56,7 @@ WINDOW_LEAST = 20                # sigma is not scaled before there are this man
 CHECK_EVERY = 8                  # updates per stored point that is predicted again, for the growth of sigma with age
 OLD = 0.2                        # such a point counts if its neighbours are at least this old
 FRESH = 4                        # the age of a set of neighbours is that of its FRESH-th newest point
+FADING = 8                       # the outermost neighbours of a prediction, which fade out with their distance
 # The arrays of a learner with a row per stored point
 ROWS = ('X', 'Y', 'noise', 'errors', 'surprise', 'components', 'component_noise', 'arrival')
 
@@ -96,6 +97,16 @@ def variance_scale(errors):
     return np.partition(errors, k, axis=0)[k] / 4
 
 
+def value_at(position, values, weights):
+    """The value at a position in the rising order of ``values`` along the first axis, counted
+    from 0, where each value takes up a length of its weight: the mean over the length from
+    ``position`` to ``position + 1``. It changes continuously with the weights."""
+    part = np.clip(np.cumsum(weights[np.argsort(values, axis=0)], axis=0), position, position + 1)
+    part[1:] -= part[:-1]
+    part[0] -= position
+    return (part * np.sort(values, axis=0)).sum(0)
+
+
 def growth(rows):
     """The growth of sigma per unit of the first column with which two sigma cover 95% of the
     squared errors in the other columns."""
@@ -121,14 +132,16 @@ class StreamKernel:
         # The points since the last step, and the sums of their gradients (None if no point had one)
         self.count, self.sums = 0, None
 
-    def condition(self, X, Y, noise, least):
+    def condition(self, X, Y, noise, least, present=None):
         """Fits a GP to the neighbours and predicts at the input point.
 
         Args:
-            X: Inputs of the neighbours minus the input point, shape (m, d).
+            X: Inputs of the neighbours minus the input point, shape (m, d), the nearest first.
             Y: Their targets, one column per output.
             noise: Their noise variances, in units of the variance of the targets.
             least: Per output, the variance below which the targets count as constant.
+            present: How much of each neighbour is left, from 1 down to 0 for one that has
+                faded out. None for all of every neighbour.
 
         Returns:
             A dict with, per output: the prediction (``mean``, ``var``), the log
@@ -137,22 +150,34 @@ class StreamKernel:
             `gradient` needs.
         """
         m = len(Y)
+        if present is None:
+            present = np.ones(m)
         Z = X @ self.L
         G = Z @ Z.T
         q = G.diagonal().copy()
         r2 = q[:, None] + q - 2 * G
         R, slope = self.kernel(np.maximum(r2, 0, out=r2))       # between the neighbours
         k, slope_q = self.kernel(q)                             # with the input point
-        own_noise = np.exp(self.log_noise)
         noise = noise * np.exp(-self.log_amplitude)
-        diagonal, failed, jitter = 1 + own_noise + noise, True, 0.0
+        diagonal, failed, jitter = 1 + np.exp(self.log_noise) + noise, True, 0.0
         while failed:
             R.flat[::m + 1] = diagonal + jitter
             C, failed = dpotrf(R, lower=1)
             jitter = max(10 * jitter, 1e-6)
+        Ci = dtrtri(C, lower=1)[0]
+        # Row i of Ci holds what neighbour i adds to the nearer ones. With the rows weighted by what
+        # is left of the neighbours, the fit does not step where a neighbour is replaced
+        right = np.column_stack((np.ones(m), k, Y))
+        f = self._fit(Ci.T @ (present[:, None] * (Ci @ right)), k, Y, least, present.sum())
+        # Each neighbour predicted from the others
+        left = np.maximum(present @ (Ci * Ci) - f['one'] ** 2 / f['one'].sum(), 1e-300)
+        score = (0.5 * (present @ np.log(left) - f['count'] * np.log(f['amplitude']))
+                 - 0.5 * (present[:, None] * f['A'] ** 2 / left[:, None]).sum(0) / f['amplitude'])
+        return dict(f, score=score, Z=Z, slope=slope, slope_q=slope_q, noise=noise, C=C, right=right, least=least)
 
-        # A GP with an unknown constant mean
-        solved = dpotrs(C, np.column_stack((np.ones(m), k, Y)), lower=1)[0]
+    def _fit(self, solved, k, Y, least, count):
+        """A GP with an unknown constant mean, from the inverse of the matrix times the columns
+        (1, k, Y). ``count`` is the number of neighbours, less what has faded out."""
         one, b, A = solved[:, 0], solved[:, 1], solved[:, 2:]
         sum_one = one.sum()
         mean = A.sum(0) / sum_one
@@ -160,27 +185,24 @@ class StreamKernel:
         u = (1 - k @ one) / sum_one
         b = b + u * one                                         # weights of the neighbours in the prediction
         chi2 = np.einsum('ij,ij->j', Y, A)
-        flat = chi2 <= m * least
-        chi2 = np.maximum(chi2, m * least)
-        amplitude = chi2 / max(m - 1, 1)
-        v = max(1 - k @ b + u, 1e-12) + own_noise
-
-        # Each neighbour predicted from the others
-        Ci = dtrtri(C, lower=1)[0]
-        left = np.maximum((Ci * Ci).sum(0) - one * one / sum_one, 1e-300)
-        score = (0.5 * (np.log(left).sum() - m * np.log(amplitude))
-                 - 0.5 * (A * A / left[:, None]).sum(0) / amplitude)
-        return dict(mean=mean + k @ A, var=amplitude * v, score=score, flat=flat,
-                    Z=Z, slope=slope, slope_q=slope_q, A=A, b=b, v=v, chi2=chi2, noise=noise)
+        flat = chi2 <= len(Y) * least
+        chi2 = np.maximum(chi2, len(Y) * least)
+        amplitude = chi2 / max(count - 1, 1)
+        v = max(1 - k @ b + u, 1e-12) + np.exp(self.log_noise)
+        return dict(mean=mean + k @ A, var=amplitude * v, flat=flat, one=one, A=A, b=b, v=v, chi2=chi2,
+                    amplitude=amplitude, count=count)
 
     def gradient(self, f, y, weights):
         """The gradient of ``-log p(y)``, summed over the outputs with ``weights``.
 
-        ``p`` is the Student-t density of the prediction ``f`` of `condition`.
-        Returns the gradient by ``S`` in the change ``L (1 + S)`` of the matrix, by
-        the log of the noise term and by the log of the noise scale.
+        ``p`` is the Student-t density of the prediction ``f`` of `condition`, made
+        with all neighbours in full. Returns the gradient by ``S`` in the change
+        ``L (1 + S)`` of the matrix, by the log of the noise term and by the log of
+        the noise scale.
         """
-        A, b, v, Z, m = f['A'], f['b'], f['v'], f['Z'], len(f['b'])
+        m = len(f['right'])
+        f = dict(f, **self._fit(dpotrs(f['C'], f['right'], lower=1)[0], f['right'][:, 1], f['right'][:, 2:], f['least'], m))
+        A, b, v, Z = f['A'], f['b'], f['v'], f['Z']
         error = (y - f['mean']) / v
         C = A - b[:, None] * error
         w = (m + 1) / (f['chi2'] + error ** 2 * v)
@@ -357,24 +379,26 @@ class StreamGP:
 
     def _predict(self, x, skip=None):
         """The mixture of the kernels at ``x``, its sigma, how far ``x`` lies outside its neighbours,
-        and their age: the share of all updates that came after the FRESH-th newest of them."""
+        and their age: the share of all updates that came after the FRESH-th newest of them. A
+        neighbour that fades out counts by what is left of it."""
         f = self._mixture(x, skip)
+        i, present = f['neighbours'], f['present']
+        count = present.sum()
         # The variance of each kernel is first scaled to cover 68% of the errors
         # that the kernel made at the neighbours when they arrived
-        k = int(0.68 * len(f['neighbours']))
-        factor = np.maximum(np.partition(self.errors[f['neighbours']][:, f['used']], k, axis=0)[k], 1e-3)
+        at = int(0.68 * len(i)) * count / len(i)
+        factor = np.maximum(value_at(at, self.errors[i][:, f['used']], present), 1e-3)
         spread_of_means = (f['means'] - f['mean']) ** 2
         f['unscaled_sigma'] = np.sqrt((f['weights'] * (f['variances'] * factor + spread_of_means)).sum(0))
         f['sigma'] = f['unscaled_sigma'] * self.sigma_scale
-        f['beyond'] = max(self.nearest.distance_from_centre(x, f['neighbours']) - 1, 0.0)
-        newest = np.sort(self.arrival[f['neighbours']])[-FRESH:]
-        f['age'] = 1 - newest[0] / self.clock
+        f['beyond'] = max(self.nearest.distance_from_centre(x, i, present) - 1, 0.0)
+        f['age'] = 1 - value_at(max(count - FRESH, 0.0), self.arrival[i], present) / self.clock
         return f
 
     def _mixture(self, x, skip=None):
         """The predictions of the kernels from the neighbours of ``x``, and their mixture, per output.
         ``skip`` is the index of a stored point that is left out."""
-        i = self._neighbours(x, skip)
+        i, present = self._neighbours(x, skip)
         m = len(i)
         X, Y, noise = self.X[i], self.Y[i], self._relative_noise(i)
         ready = bool(self.networks) and self.networks[0].scale is not None
@@ -386,7 +410,7 @@ class StreamGP:
         used = np.flatnonzero(~self.on_residual | ready)
         offset = np.where(self.on_residual[used, None], G[-1], 0.0)
         least = FLAT * self.spread
-        fits = [self.kernels[k].condition(X - x, Y - G[:-1] if self.on_residual[k] else Y, noise, least)
+        fits = [self.kernels[k].condition(X - x, Y - G[:-1] if self.on_residual[k] else Y, noise, least, present)
                 for k in used]
         # A prediction stays within the range of the targets, extended by its width on either side
         means = np.array([f['mean'] for f in fits]) + offset
@@ -395,22 +419,28 @@ class StreamGP:
         scores = np.array([f['score'] for f in fits])
         weights = np.exp(SHARPNESS * (scores - scores.max(0)))
         weights /= weights.sum(0)
-        return dict(neighbours=i, used=used, fits=fits, offset=offset, means=means, variances=variances,
-                    scores=scores, weights=weights, mean=(weights * means).sum(0))
+        return dict(neighbours=i, present=present, used=used, fits=fits, offset=offset, means=means,
+                    variances=variances, scores=scores, weights=weights, mean=(weights * means).sum(0))
 
     def _relative_noise(self, i):
         """The noise variances of the points ``i`` over the variance of the targets, averaged over the outputs."""
         return (self.noise[i] / self.spread).mean(1)
 
     def _neighbours(self, x, skip):
-        """The stored points nearest to ``x``, the furthest first. The distance is that of the mean of
-        the kernels' metrics."""
+        """The stored points nearest to ``x``, the nearest first, and how much of each is left. The
+        distance is that of the mean of the kernels' metrics. The FADING outermost neighbours fade
+        out with their distance, to nothing at the distance of the first point beyond them."""
         if self.metric_changed:
             self.metric_changed = False
             if self.nearest.is_outdated():
                 M = sum(k.L @ k.L.T / np.sum(k.L ** 2) for k in self.kernels) / len(self.kernels)
                 self.nearest.rebuild(M, self.X[:self.n])
-        return self.nearest.search(x, self.n_neighbours, skip)
+        i, d2, beyond = self.nearest.search(x, self.n_neighbours, skip)
+        present, first = np.ones(len(i)), len(i) - FADING
+        if beyond is not None and first > 0:
+            r, end = np.sqrt(d2[first - 1:]), np.sqrt(beyond)
+            present[first:] = (end - r[1:]) / max(end - r[0], 1e-300)
+        return i, present
 
     # -- learning -----------------------------------------------------------------------
     def update(self, x, y, sigma=0.0, train=True):
@@ -481,7 +511,7 @@ class StreamGP:
         the growth of sigma with their age. The point is the one nearest to a random place in the
         range of the inputs, so that all regions are checked, however few of the points they hold."""
         place = self.x_low + self.check_rng.rand(self.n_coordinates) * (self.x_high - self.x_low)
-        j = int(self._neighbours(place, None)[-1])
+        j = int(self._neighbours(place, None)[0][0])
         f = self._predict(self.X[j], skip=j)
         if f['age'] < OLD:
             return

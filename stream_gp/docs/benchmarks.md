@@ -14,6 +14,10 @@ benchmarks" are `docs/benchmarks.md` of the repository.
 * **Coverage** is the fraction of the late errors within one sigma, and
   **within 2 sigma** the fraction within two (0.68 and 0.95 for normally
   distributed errors).
+* The tables and figures of sections 1 to 10 were made before the outermost
+  neighbours of a prediction faded out (`design.md`). Section 11 has what
+  that changes: the errors by about 1%, the coverage by less than 0.01, and
+  a point takes about 0.25 ms longer.
 * There are three sets of targets. The settings of `StreamGP` were chosen on
   nine **development** targets: `gaussian_peaks`, `rotated_rosenbrock`,
   `step_ridge` (6D), `chirp` (4D), `eggholder` (3D), `relic_density`,
@@ -1118,3 +1122,164 @@ range, as geometric means over the runs:
   learner leaves little room, as the other priors do.
 * In all three rows 95% of the late errors are within two sigma.
 * A prediction also takes one of the earlier learner.
+
+## 11. Steps of the predictions along a path
+
+A prediction is made from the 64 stored points nearest to the input point,
+and this set changes as the input point moves. If every neighbour counts in
+full, the prediction and its sigma step at each change. With the outermost 8
+fading out (`design.md`), a point enters and leaves the set without weight.
+
+`research/steps.py` trains a learner on a stream and follows 40 straight
+paths, each from a stored point to its 200th nearest stored point in 1000
+steps. Where the set of neighbours differs between two of these, the place
+of the change is narrowed down by halving, and the predictions on either
+side of it are compared. A step of the mean is in units of the predicted
+sigma, and a step of sigma is relative to sigma. The table has means over
+the paths, and as the largest step the median over the paths of the largest
+step of a path. "Without" is `--fading 0 --cells 16`: every neighbour counts
+in full and the search looks through 16 cells, as before the neighbours
+faded out.
+
+| target | inputs | stream | points | changes on a path | without: steps of the mean above 0.01 sigma | above 0.1 sigma | largest | steps of sigma above 1% | largest | with: steps of the mean above 0.01 sigma | largest | steps of sigma above 1% | largest |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `himmelblau` | 2 | uniform | 3000 | 91 | 77.5 | 35.9 | 0.99 | 68.8 | 0.58 | 0.0 | 3e-5 | 0.0 | 4e-6 |
+| `eggholder` | 3 | walker | 20 000 | 90 | 77.1 | 27.9 | 0.71 | 66.9 | 0.25 | 0.0 | 3e-6 | 0.0 | 7e-7 |
+| `resonance_xsec` | 4 | uniform | 20 000 | 92 | 74.2 | 19.0 | 0.53 | 63.5 | 0.50 | 0.0 | 1e-6 | 0.0 | 7e-7 |
+| `relic_density` | 4 | de | 20 000 | 96 | 82.6 | 29.7 | 0.65 | 69.3 | 0.26 | 0.0 | 3e-5 | 0.0 | 9e-6 |
+| `gaussian_peaks` | 6 | uniform | 20 000 | 95 | 81.2 | 22.0 | 0.42 | 60.4 | 0.23 | 0.0 | 6e-9 | 0.0 | 1e-7 |
+| `gaussian_peaks`, noise 0.2 | 6 | uniform | 20 000 | 96 | 46.5 | 0.1 | 0.071 | 54.6 | 0.093 | 0.0 | 2e-13 | 0.0 | 4e-14 |
+| `active_peaks` | 10 | uniform | 20 000 | 90 | 86.3 | 57.6 | 1.3 | 83.0 | 0.62 | 0.0 | 2e-4 | 0.0 | 2e-6 |
+| `gaussian_peaks` | 10 | uniform | 20 000 | 101 | 62.4 | 4.5 | 0.18 | 56.2 | 0.33 | 1.4 | 0.005 | 1.9 | 0.014 |
+
+* **Without fading the prediction steps at most changes of the neighbours.**
+  Of the 90 to 100 changes on a path, 46 to 86 step by more than 0.01 sigma
+  and up to 58 by more than 0.1 sigma. The largest step of a path is 0.07 to
+  1.3 sigma, and that of sigma 9 to 62% of sigma.
+* **In units of sigma the steps are largest where the learner is most
+  accurate**: with two inputs, and on `active_peaks`, which depends on two
+  directions of its ten inputs. They are smallest with noise. In units of
+  the range of the target they are small, as sigma is: the late errors of
+  these learners are 2e-4 to 1e-2 of the range. A step cannot be seen in a
+  plot of the predicted function. It shows in the error of a prediction, in
+  sigma, and in the difference of two predictions at nearby points.
+* **With fading no step is left on seven of the eight streams.** The largest
+  difference across a change of the neighbours is 2e-13 to 2e-4 sigma, the
+  size of the rounding errors of the fits.
+* **With ten inputs that all matter, small steps are left**: 1.4 per path
+  above 0.01 sigma, and 0.005 sigma at the largest. For some input points
+  more than 64 cells lie within reach of the neighbours, and the search
+  then misses some of the nearest points.
+
+The tree's benchmarks (section 9.13) measure the steps of a prediction
+without looking for the changes of the neighbours. A step of the 1000 on a
+path counts by how far the change of the mean over it departs from the mean
+of the changes over the steps on either side, in units of sigma. A
+prediction that changes abruptly without stepping counts as well. For the
+same learners and paths:
+
+| target | inputs | stream | without: uneven steps above 0.1 sigma on a path | largest | with: uneven steps above 0.1 sigma on a path | largest |
+|---|---:|---|---:|---:|---:|---:|
+| `himmelblau` | 2 | uniform | 73.5 | 1.0 | 0.6 | 0.048 |
+| `eggholder` | 3 | walker | 52.2 | 0.73 | 0.0 | 0.030 |
+| `resonance_xsec` | 4 | uniform | 33.0 | 0.60 | 0.6 | 0.020 |
+| `relic_density` | 4 | de | 54.1 | 0.66 | 0.0 | 0.033 |
+| `gaussian_peaks` | 6 | uniform | 36.8 | 0.42 | 0.0 | 0.016 |
+| `gaussian_peaks`, noise 0.2 | 6 | uniform | 0.2 | 0.071 | 0.0 | 0.003 |
+| `active_peaks` | 10 | uniform | 126.5 | 1.3 | 0.8 | 0.055 |
+| `gaussian_peaks` | 10 | uniform | 6.7 | 0.19 | 0.2 | 0.018 |
+
+* On the three streams that the tree's benchmarks follow as well
+  (`gaussian_peaks` and `resonance_xsec` on uniform streams and `eggholder`
+  on the random walk), `StreamGP` without fading has 33 to 52 such steps on
+  a path. The tree's predictions from neighbours had 33 to 39 before its
+  neighbours faded out, and have 3 to 6 with them (the tree's benchmarks,
+  sections 9.13 and 9.14). The steps that the tree keeps are at the borders
+  of its leaves, which `StreamGP` does not have.
+
+**The number of neighbours that fade out.** A prototype of the method with 4
+to 32 fading neighbours, on the eight streams of the tables, with 20 inputs
+in place of 10 for the last one. The uneven steps are those
+of the tree's measure, taken on the error of the prediction and in units of
+the median sigma of a path. The errors are relative to the learner without
+fading, as geometric means over the streams:
+
+| neighbours that fade out | uneven steps above 0.1 sigma on a path, mean of the streams | largest, median of the streams | late error | median error at uniform test points |
+|---|---:|---:|---:|---:|
+| none | 49 | 0.73 | 1 | 1 |
+| 4 | 2.7 | 0.10 | 1.003 | 1.003 |
+| 8 (in use) | 1.6 | 0.045 | 1.006 | 1.023 |
+| 16 | 0.9 | 0.020 | 1.011 | 1.070 |
+| 32 | 0.9 | 0.015 | 1.015 | 1.215 |
+
+* **Four fading neighbours are enough for a prediction without steps.** With
+  more of them the prediction changes more evenly while a neighbour fades.
+* **The more neighbours fade out, the fewer count in full**, which costs
+  accuracy where the fit is best: the median error at uniform test points
+  rises by 2% with 8 fading neighbours and by 21% with 32, while the late
+  error hardly changes.
+
+**Errors and coverage.** The 60 development runs, and the 112 held-out runs
+of sections 1 and 2 that have the first seed, with the fading neighbours
+relative to without them:
+
+| runs | late error | error over points 100 to 1000 | error on uniform test points | CRPS | coverage: without | with | within 2 sigma: without | with | beyond 5 sigma, %: without | with |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| development: 15, and 45 of scanners | 1.007 | 1.010 | 1.015 | 1.006 | 0.758 | 0.754 | 0.951 | 0.952 | 0.26 | 0.25 |
+| held-out: 42, and 70 of scanners | 1.001 | 1.003 | 1.009 | 0.988 | 0.776 | 0.777 | 0.956 | 0.956 | 0.16 | 0.16 |
+| all 172 | 1.003 | 1.005 | 1.011 | 0.994 | 0.769 | 0.769 | 0.954 | 0.954 | 0.19 | 0.19 |
+
+* **The late error is the same** to within the standard error of its
+  geometric mean, 0.008, and so are the coverage and the share of errors
+  beyond 5 sigma. By the kind of stream it is 0.98 on the random-walk and
+  sweeping streams, 1.00 under differential evolution, 1.01 on uniform
+  streams and 1.03 under nested sampling. Single runs differ by 0.56 to
+  2.49: 4% of them are more than 10% worse and 6% more than 10% better.
+* **Emulator use** as in section 3, with 2% audited, on the 175 runs of
+  scanners of the development, held-out and fresh targets: 65.0% of the
+  points are not evaluated without the fading neighbours and 65.1% with
+  them. Of these, 0.27% and 0.28% are wrong by more than 2 tolerances
+  (0.35 and 0.28%, 0.21 and 0.27%, and 0.26 and 0.30% on the three sets),
+  and 0.02% and 0.03% by more than 5.
+* **On two streams of 100 000 points** (`gaussian_peaks` with 6 inputs on a
+  uniform stream and `relic_density` under differential evolution) the late
+  error and the coverage are the same with and without.
+
+**Time.** On three streams of 20 000 points (`relic_density` under
+differential evolution, `gaussian_peaks` with 6 inputs on a uniform stream
+and `eggholder` on the random walk), in one process and after the first 5000
+points, an update + a prediction take 0.81 to 0.82 + 0.89 to 0.93 ms without
+the fading neighbours and 0.96 to 0.98 + 0.99 to 1.05 ms with them (the
+faster of two repetitions). The parts of this, switched off in turn within a
+stream:
+
+* **The second fit of each kernel when a point is learned**, with all
+  neighbours in full for the training of the kernels: 0.11 ms per update.
+* **The errors and the ages of the neighbours weighted for sigma**: 0.05 to
+  0.07 ms per prediction.
+* **The search**: 0.01 ms for the reach of the neighbours. The further cells
+  cost nothing on a scan with 4 inputs, 0.03 ms with 6 inputs at 14 000
+  points, 0.05 ms at 100 000 points, and 0.10 ms with 10 inputs at 20 000.
+* **The weights of the neighbours themselves** cost nothing that can be
+  measured.
+* **The rest**, about 0.03 ms per prediction, is spread over small things,
+  such as the distances that the search returns in order.
+
+**Alternatives.** Two prototypes with 16 fading neighbours, not in the code:
+
+* **Noise that grows for the fading neighbours**, as in the tree (the tree's
+  benchmarks, section 9.15), in units of a running mean of the variance of
+  the predictions. By the measure of the last table it left 8.5 uneven steps
+  above 0.1 sigma on a path on `relic_density` under differential evolution
+  and 6.6 on `active_peaks`, where the weights left 0.0 and 0.7. On
+  `relic_density` there were none on 11 of the 20 paths, and 14 to 45 on
+  five paths through regions that the scan had left early. Sigma is there
+  two to three orders of magnitude larger than where the scan ended, and the
+  unit far too small for a neighbour to fade gradually.
+* **Kernels trained on the fit with the fading neighbours**, with the
+  weights put into the formulas of the gradient. On `gaussian_peaks` with 6
+  inputs the matrix `L` of the kernel on the network's residual came out 6
+  to 8 times as large, with a noise term of 5e-3 against 2e-6. With 10
+  inputs the matrices of the two kernels of the target were 3.5 to 7 times
+  as large. The late error of the eight streams was 1.008 of that without
+  fading, against 1.011 with the second fit.
