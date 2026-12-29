@@ -329,15 +329,17 @@ def overview(D, plt):
     keys = [k for k in D if k.startswith('curve|') and k.endswith('|stream')]
     tree = lambda k: k.replace('|stream', '|tree')
 
-    ax, low = axes[0], 1e-6
+    ax, low, below = axes[0], 1e-6, []
     for scans, face in ((False, 'white'), (True, INK)):
         K = [k for k in keys if (k.split('|')[2] in SCANS) == scans]
         x, y = np.array([late(tree(k)) for k in K]), np.array([late(k) for k in K])
         ax.scatter(x[y >= low], y[y >= low], s=15, facecolor=face, edgecolor=INK, linewidth=0.7, zorder=3,
                    label=f"{'scanner streams' if scans else 'other streams'} ({len(K)} runs)")
-        for a, b in zip(x[y < low], y[y < low]):
-            ax.scatter([a], [1.6 * low], s=22, marker='v', facecolor=face, edgecolor=INK, linewidth=0.7, zorder=3)
-            ax.annotate('at ' + number(10.0 ** np.round(np.log10(b))), (a, 1.6 * low), xytext=(6, -2), textcoords='offset points', color=MUTED, fontsize=8)
+        ax.scatter(x[y < low], np.full((y < low).sum(), 1.6 * low), s=22, marker='v', facecolor=face, edgecolor=INK, linewidth=0.7, zorder=3)
+        below += list(zip(x[y < low], y[y < low]))
+    if below:       # the runs below the axis, with their errors in one label
+        errors = ' and '.join(number(10.0 ** np.round(np.log10(b))) for _, b in sorted(below, key=lambda p: -p[1]))
+        ax.annotate('at ' + errors, (max(a for a, _ in below), 1.6 * low), xytext=(6, -2), textcoords='offset points', color=MUTED, fontsize=8)
     ax.plot((low, 40), (low, 40), color=MUTED, lw=1.2, dashes=(6, 4), zorder=1)
     ax.set_xlim(low, 40); ax.set_ylim(low, 40)
     log_axis(ax, 'x', (1e-4, 1e-2, 1)); log_axis(ax, 'y', (1e-6, 1e-4, 1e-2, 1))

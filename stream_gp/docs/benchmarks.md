@@ -29,10 +29,11 @@ benchmarks" are `docs/benchmarks.md` of the repository.
   `Default_GPR(oblique=True)`, and `'net'` the hybrid, trained at once when a
   refit is due unless `steps_per_update=1` is given.
 * The two tables at the start of section 7 and its part on how often the
-  network trains, section 8, most of section 10 and the figures were made
-  before the network trained more often where it is accurate, and before it
-  kept its weights along an input whose spread grows (`design.md`). The rest
-  is for the current learner. Section 7 has what the two rules change.
+  network trains, section 8 and most of section 10 were made before the
+  network trained more often where it is accurate, and before it kept its
+  weights along an input whose spread grows (`design.md`). The rest and the
+  figures are for the current learner. Section 7 has what the two rules
+  change.
 
 **In figures.** `research/figures.py` draws these from the runs
 behind the tables: the 223 streams of 5000 points of sections 1, 2 and 4
