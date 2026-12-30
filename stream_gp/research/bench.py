@@ -72,6 +72,8 @@ def suite(name):
         return [('ackley:6', 'uniform', 100000, 0.0, 31), ('relic_density', 'de', 100000, 0.0, 31)]
     if name == 'time_dim':
         return [(f'ackley:{d}', 'uniform', 3000, 0.0, 31) for d in (6, 10, 20, 40)]
+    if name == 'dev_moving':   # development targets on the streams that move through the space, with two seeds
+        return [(t, s, 5000, 0.0, seed) for seed in (1, 2) for t in DEV for s in ('walker', 'sweeping', 'walker_measured')]
     if name == 'dev_many':     # development targets with many inputs
         return [(f'{t}:{d}', 'uniform', 5000, 0.0, 1) for d in (20, 40)
                 for t in ('gaussian_peaks', 'rotated_rosenbrock', 'step_ridge', 'chirp', 'eggholder', 'rosenbrock')]

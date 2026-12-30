@@ -66,13 +66,32 @@ of pygptreeo, in the same repository.
   scales by orders of magnitude. A factor is taken only if it is clearly
   better than the current matrix. At 200 points all kernels take the matrix
   `L` of the most used one, and develop separately from there.
+* **An input whose spread jumps.** The first length scales come from the
+  spread of the first ten points. Each time the number of points has grown
+  by half, the spread of every input is looked at again. If it has grown
+  more than 300 times since the last look, as after a start with hardly
+  any change in that input, the length scales of the input grow with it. A
+  smaller growth the kernels follow by learning (`benchmarks.md`,
+  section 7).
 * **The network** has three layers of 48 SiLU units and learns the
-  large-scale shape of the target function. For every six new points it
-  takes one training step, on these points and about 186 stored ones. A step
-  solves for the change of the weights that would remove the errors on these
-  points, to first order (a Gauss-Newton step). It is damped, more so while
-  the network's error on new points is large, and has momentum. Predictions
-  use a running average of the weights.
+  large-scale shape of the target function. It takes a training step after
+  six new points at most, on these points and about 186 stored ones. An
+  accurate network trains sooner: after 30 times its error on new points, as
+  a share of the spread of the targets, so at every point once that error is
+  below 3%. More steps make an accurate network more accurate still, and a
+  poor one worse (`benchmarks.md`, section 7). A step solves for the change
+  of the weights that would remove the errors on these points, to first
+  order (a Gauss-Newton step). It is damped, more so while the network's
+  error on new points is large, and has momentum. Predictions use a running
+  average of the weights.
+* **The scale of the network.** The network standardises its inputs and
+  targets by the mean and spread of the stored points, again each time
+  their number has grown by half, and changes its weights so that it gives
+  the same values as before. Along an input whose spread has grown by more
+  than half since the last time, it keeps its weights instead, and its
+  function stretches with the spread. Keeping the values takes larger
+  weights each time. The training does not undo them, and they cost
+  accuracy from then on, as on a random walk (`benchmarks.md`, section 7).
 * **The neighbours** are the nearest points in the mean of the kernels'
   metrics. Up to 1500 points every stored point is compared. Beyond that the
   points are sorted into cells of 64 to 128 points, and a search looks
@@ -184,9 +203,14 @@ of pygptreeo, in the same repository.
   (`benchmarks.md`, section 11).
 * With 20 or more inputs a tree with the `'net'` global model is more
   accurate on most of our test functions.
-* A stream that starts with a single value of some inputs, or with hardly
-  any change in a coordinate given by the user, can leave the kernels with
-  length scales from which they do not recover.
+* An input with a single value over the first ten points gets the largest
+  width of the other inputs. If it then varies far less than that, the
+  kernels hardly see it, and the error stays several times as high
+  (`benchmarks.md`, section 7).
+* After the network has kept its weights along an input whose spread grew,
+  its predictions are less accurate for a while. On the sweeping streams of
+  the benchmarks this happens in the last quarter, and the late error is
+  10% higher for it.
 * Predictions in a region that the stream has left keep changing while the
   kernels and the network learn from new points elsewhere. The change is
   limited, and about as many predictions get better as get worse
@@ -229,3 +253,27 @@ section 7.
 * **Length scales to start from**, given per input, for inputs that are
   known to matter little. The learner finds these within the first
   thousand points, and the late error did not change.
+
+## Open ideas
+
+* **Fewer checks in long runs, and a helper for the emulator loop.** With
+  2% of the accepted points evaluated as a check, most evaluations of a scan
+  that has converged are checks: about 2000 of 2500 per stream in six of
+  our streams of 100 000 points. With 0.5% the share of wrong predictions
+  was the same there, and a little higher on short streams that still move
+  (`benchmarks.md`, section 3). The share could be an argument of a small
+  helper that runs the loop of "As an emulator" above: it evaluates the
+  first points, then every point whose sigma is above the tolerance and a
+  random share of the others, and adds a check that passes with
+  `train=False`. The benchmark scripts each have their own copy of this
+  loop. Rules that change the share along the stream were not clearly
+  better than a fixed one.
+* **A learner from an earlier scan, for a target that has changed a
+  little**, such as a new version of the computation. With its prediction as
+  a coordinate beside the inputs, the error over the first 300 points of the
+  new stream was a sixth to an eighth of that of `StreamGP()`, and the late
+  error the same on average. As the `baseline` it left the late error 1.5
+  times as high (`benchmarks.md`, section 10). This needs no change in the
+  learner: a paragraph in `problem_specific_priors.md` and an example would
+  do. An argument that takes the earlier learner would also let the new one
+  be saved without a function of the user's.

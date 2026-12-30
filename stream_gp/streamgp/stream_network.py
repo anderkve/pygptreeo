@@ -4,10 +4,12 @@ from scipy.linalg.lapack import dposv
 
 WIDTH, DEPTH = 48, 3    # units per layer, and number of layers
 START = 30              # number of points at which the training starts
-EVERY = 6               # new points per training step
+EVERY = 6               # new points per training step, at most
+SOONER = 30             # a step comes sooner if the network is accurate: after SOONER times its error on new points
 BATCH = 192             # points in a training step
 RATE, MOMENTUM = 0.5, 0.8       # step size and momentum of the training
 AVERAGE = 0.05          # weight of the newest weights in the running average
+GROWTH = 1.5            # the network keeps its values along an input whose spread grows up to this factor
 
 def silu(z):
     """The activation ``z * sigmoid(z)`` and its derivative."""
@@ -37,6 +39,7 @@ class StreamNetwork:
         self.mean = [W.copy() for W in self.W]              # running average of the weights
         self.move = [np.zeros_like(W) for W in self.W]      # momentum
         self.steps, self.loss = 0, 1.0                      # loss: running mean squared error on new points
+        self.new = 0                                        # points since the last training step
         # scale: mean and spread of the inputs and of the targets, None until the training starts
         self.next_scaling, self.scale = START, None
 
@@ -54,34 +57,43 @@ class StreamNetwork:
         return sum(W.nbytes for W in self.W + self.mean + self.move)
 
     def observe(self, X, y, noise):
-        """Called with all points so far after each new point. Takes one training step
-        per EVERY points."""
+        """Called with all points so far after each new point. Takes a training step when EVERY
+        points are new, or sooner the smaller the network's error on new points is: where it
+        is accurate, more steps make it more accurate still."""
         n = len(y)
         if n >= self.next_scaling:
             self.rescale(X, y)
             self.next_scaling = int(1.5 * n) + 1
-        if self.scale is not None and n % EVERY == 0:
-            self.step(X, y, noise)
+        if self.scale is not None:
+            self.new += 1
+            if self.new >= min(EVERY, SOONER * np.sqrt(self.loss)):
+                self.step(X, y, noise)
+                self.new = 0
 
     def rescale(self, X, y):
         """Standardises inputs and targets by the mean and spread of the points, and adjusts
-        the weights so that the network gives the same values as before."""
+        the weights so that the network gives the same values as before. Along an input whose
+        spread has grown more than GROWTH times it keeps its weights instead, which would
+        become too large: its function there stretches with the spread."""
         spread = X.std(0)
         new = X.mean(0), np.where(spread > 0, spread, 1.0), y.mean(), y.std() or 1.0
         if self.scale is not None:
             mx, sx, my, sy = self.scale
+            grown = new[1] > GROWTH * sx
             for W in (self.W, self.mean):
-                W[0] = np.column_stack((W[0][:, :-1] * new[1] / sx, W[0][:, -1] + W[0][:, :-1] @ ((new[0] - mx) / sx)))
+                inputs = W[0][:, :-1]
+                bias = W[0][:, -1] + inputs @ np.where(grown, 0.0, (new[0] - mx) / sx)
+                W[0] = np.column_stack((np.where(grown, inputs, inputs * new[1] / sx), bias))
                 W[-1] = W[-1] * sy / new[3]
                 W[-1][:, -1] += (my - new[2]) / new[3]
             self.move = [np.zeros_like(W) for W in self.W]
         self.scale = new
 
     def step(self, X, y, noise):
-        """One training step on the EVERY latest points and a random sample of the others."""
+        """One training step on the new points and a random sample of the others."""
         n = len(y)
         i = self.rng.randint(n, size=min(BATCH, n))
-        i[:EVERY] = np.arange(n - EVERY, n)
+        i[:self.new] = np.arange(n - self.new, n)
         i = np.unique(i)
         mx, sx, my, sy = self.scale
         one = np.ones((len(i), 1))
@@ -92,7 +104,7 @@ class StreamNetwork:
             a.append(np.hstack((h, one)))
             slopes.append(slope)
         error = a[-1] @ self.W[-1][0] - (y[i] - my) / sy
-        self.loss = 0.95 * self.loss + 0.05 * min(np.mean(error[-EVERY:] ** 2), 10.0)
+        self.loss = 0.95 * self.loss + 0.05 * min(np.mean(error[-self.new:] ** 2), 10.0)
 
         # Backward: g[l] is the derivative of the output by the outputs of layer l. The derivative
         # by the weights of a layer is the outer product g a^T, which gives K = J J^T without J

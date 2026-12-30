@@ -6,7 +6,7 @@
 
 *From the left: the target function with the incoming points, the prediction, its relative uncertainty and its relative error. The cyan contour encloses the region where the relative uncertainty is below 1% (`python examples/make_readme_gif.py`).*
 
-This folder is separate from the `pygptreeo` package in the same repository. `StreamGP` needs only NumPy and SciPy.
+This folder is separate from the `pygptreeo` package in the same repository. `StreamGP` needs only NumPy and SciPy. Its matrices are small, so it is fastest with NumPy limited to one thread (`OMP_NUM_THREADS=1`).
 
 ## Installation
 
@@ -27,7 +27,7 @@ for x, y, sigma in data_stream:
     sgp.update(x, y, sigma)
 ```
 
-`sigma` is the standard deviation of the noise of `y`. `predict` takes an array of shape `(N, n_features)` and returns two arrays of shape `(N, n_outputs)`. The other options:
+`sigma` is the standard deviation of the noise of `y`, and can be left out for values without noise. `predict` takes an array of shape `(N, n_features)` and returns two arrays of shape `(N, n_outputs)`. The other options:
 
 - `batch_update(X, y, sigma)` adds many data points at once. With `together=True` the points are predicted before any of them is added, as for points that were evaluated in parallel.
 - `update(x, y, sigma, train=False)` stores a data point without training the kernels and the neural network on it, for a point that was already predicted well enough. The predicted values far from the point then hardly change.

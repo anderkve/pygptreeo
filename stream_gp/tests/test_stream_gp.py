@@ -157,8 +157,30 @@ class TestStreamNetwork(unittest.TestCase):
         for n in range(1, 101):
             net.observe(X[:n], y[:n], np.zeros(n))
         before = net(X)
-        net.rescale(5 * X + 1, 3 * y - 2)
+        net.rescale(1.2 * X + 1, 3 * y - 2)
         np.testing.assert_allclose(net(X), before, atol=1e-10)
+
+    def test_rescaling_after_a_large_growth_of_the_spread(self):
+        """The weights for an input whose spread grows a million times stay small."""
+        rng = np.random.RandomState(0)
+        X = rng.rand(200, 3)
+        X[:100, 0] = 0.5 + 1e-6 * X[:100, 0]
+        net = StreamNetwork(3, rng)
+        for n in range(1, 201):
+            net.observe(X[:n], target(X[:n]), np.zeros(n))
+        self.assertLess(np.abs(net.W[0][:, 0]).max(), 100)
+
+    def test_an_accurate_network_trains_more_often(self):
+        rng = np.random.RandomState(0)
+        X = rng.rand(1500, 3)
+        steps = []
+        for y in (target(X), rng.randn(1500)):         # a target that the network learns, and noise
+            net = StreamNetwork(3, rng)
+            for n in range(1, 1501):
+                net.observe(X[:n], y[:n], np.zeros(n))
+            steps.append(net.steps)
+        self.assertLessEqual(steps[1], 1500 // 6)
+        self.assertGreater(steps[0], 3 * steps[1])
 
     def test_learns(self):
         rng = np.random.RandomState(0)
@@ -474,6 +496,22 @@ class TestStreamGP(unittest.TestCase):
         _, mean, sigma = run(X, target(X), coordinates=saturating)
         self.assertTrue(np.isfinite(mean).all() and np.isfinite(sigma).all())
         self.assertLess(np.sqrt(np.mean((mean - target(X))[300:] ** 2)), 0.05)
+
+    def test_inputs_with_an_odd_start(self):
+        """The first input hardly varies over the first points, or has a single value there and
+        then a spread far larger than that of the other inputs."""
+        hardly, single = self.X.copy(), self.X.copy()
+        hardly[:100, 0] = 0.5 + 1e-6 * hardly[:100, 0]
+        single[:100, 0] = 0.5
+        for X, units in ((hardly, 1.0), (single, 1e6)):
+            _, mean, _ = run(X * [units, 1, 1], target(X))
+            self.assertLess(np.sqrt(np.mean((mean - target(X))[800:] ** 2)), 5e-3 * self.y.std())
+
+    def test_sigma_is_optional(self):
+        learner = StreamGP(random_state=0)
+        learner.batch_update(self.X[:50], self.y[:50])
+        learner.update(self.X[50], self.y[50])
+        self.assertEqual(learner.n, 51)
 
     def test_values_that_are_not_finite(self):
         with np.errstate(all='ignore'):
