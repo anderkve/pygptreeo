@@ -18,6 +18,10 @@ benchmarks" are `docs/benchmarks.md` of the repository.
   neighbours of a prediction faded out (`design.md`). Section 11 has what
   that changes: the errors by about 1%, the coverage by less than 0.01, and
   a point takes about 0.25 ms longer.
+* Sections 1 to 11 were made before the outside of a point's neighbours
+  was set by the last new points (section 12). That changes sigma only: the
+  share of the late errors within two sigma by less than 0.01, and the CRPS
+  by 1 to 2%.
 * There are three sets of targets. The settings of `StreamGP` were chosen on
   nine **development** targets: `gaussian_peaks`, `rotated_rosenbrock`,
   `step_ridge` (6D), `chirp` (4D), `eggholder` (3D), `relic_density`,
@@ -1283,3 +1287,151 @@ stream:
   inputs the matrices of the two kernels of the target were 3.5 to 7 times
   as large. The late error of the eight streams was 1.008 of that without
   fading, against 1.011 with the second fit.
+
+## 12. Sigma away from the points of the stream
+
+Sigma is scaled to the last errors at new points, most of which have their
+neighbours around them. Away from the stored points the errors are larger
+than that. Sigma therefore grows for an input point outside its neighbours:
+further from their centre, in units of their spread, than nine in ten of
+the last 200 new points were (`design.md`). `research/away.py` has three
+tests. Each learner gets a stream and then predicts 4000 uniform test
+points, which are grouped by how far they are from the stream's points:
+
+* **Edge.** A uniform stream with a first input below 0.6. The groups are
+  the test points up to 0.025, 0.05, 0.1, 0.2 and 0.4 beyond it.
+* **Gap.** A uniform stream without points whose first input is between 0.4
+  and 0.6. The groups are the test points up to 0.0125, 0.025, 0.05 and 0.1
+  deep in the gap.
+* **Scanner.** A random walk, a sweeping stream, a differential evolution
+  and a nested sampling of 5000 points. The groups are the test points up
+  to 3, 6 and 12 times, and more than 12 times, as far from the nearest
+  point of the stream as the stream's own points are from their nearest
+  one (the median).
+
+The targets are the 23 of the development and held-out sets, and for the
+first two tests also their 11 test functions with two inputs. A stream of
+these two tests has 4000 points, or 2000 with two inputs. "Near" are the
+test points in the region of the stream, or within 1.5 times the distance
+between its points. "The factor that sigma lacks" is the factor on sigma
+with which two sigma would cover 95% of the errors of a group. The second
+learner counts a point as outside its neighbours beyond one spread from
+their centre, in every stream (`outside_beyond_1` of `variants.py`).
+
+| test | outside its neighbours | runs | within two sigma: late points of the stream | test points near it | away from it | groups with at least 90% | factor that sigma lacks: median of the groups | 90% of the groups |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| edge | beyond nine in ten (`StreamGP()`) | 34 | 0.958 | 0.954 | 0.82 | 51% | 1.20 | 3.8 |
+| edge | beyond 1 spread | 34 | 0.952 | 0.944 | 0.69 | 34% | 1.60 | 10.5 |
+| gap | beyond nine in ten | 34 | 0.957 | 0.957 | 0.86 | 56% | 1.19 | 3.2 |
+| gap | beyond 1 spread | 34 | 0.952 | 0.950 | 0.79 | 51% | 1.27 | 4.7 |
+| scanner | beyond nine in ten | 92 | 0.954 | 0.930 | 0.89 | 62% | 1.08 | 4.8 |
+| scanner | beyond 1 spread | 92 | 0.953 | 0.910 | 0.87 | 56% | 1.22 | 4.4 |
+
+* The predictions are the same in both rows. Only sigma differs.
+* **Where a stream stays in a region** few of its points lie beyond one
+  spread from the centre of their neighbours: about 1% in the uniform
+  streams, against 6% in the random walks and 12% in the sweeping streams.
+  The growth of sigma was then learned from a handful of points, and over
+  the first thousand or two not at all. With two inputs the share within
+  two sigma beyond the edge rises from 0.52 to 0.78, and in the gap from
+  0.58 to 0.76. With 3 to 10 inputs it rises from 0.78 to 0.84 and from
+  0.90 to 0.91. Beyond the edge 8 of the 34 targets are below 0.8, against
+  17.
+* **Around the scanner streams** it rises from 0.85 to 0.87 after a random
+  walk, from 0.89 to 0.90 after a differential evolution and from 0.81 to
+  0.86 after a nested sampling, and stays at 0.92 after a sweeping stream.
+  Every group of distances gains, by 0.01 to 0.03. One target of the 23
+  loses more than 0.02.
+* **The price** is a sigma that is a little larger at the stream's own
+  points outside their neighbours. The CRPS of the late points is 2% higher
+  in the edge and gap tests, and 1% lower around the scanner streams.
+* **On the 12 fresh targets** (72 streams of six kinds) 87.8% of the errors
+  at 1000 uniform test points are within two sigma, against 87.6%: more
+  after a uniform stream, a differential evolution and a nested sampling
+  (95.2, 93.4 and 87.8%, against 94.6, 91.7 and 84.7%), and less after a
+  random walk (74.2%, against 76.8%).
+* **In emulator use** nothing changes. In the test of section 3 on the 70
+  held-out scanner streams, with 2% audited, 54.9% of the points are not
+  evaluated and 0.22% of these are wrong by more than 2 tolerances, against
+  54.8% and 0.19%. In the test of section 9, 0.14% of the predictions that
+  are accepted on the return of the stream are wrong by more than the
+  tolerance, and 0.19% with the checks that pass only stored, against 0.15%
+  and 0.17%. If every point of the small region was learned, they are 0.13%
+  against 0.04%.
+* **On slices** through the best point of a scan, a plane and a line along
+  each input, the share within two sigma rises from 0.86 and 0.77 to 0.88
+  and 0.82 for `relic_density` after a differential evolution of 5000
+  points, and from 0.96 and 0.89 to 0.96 and 0.98 for `global_fit_loglike`
+  after one of 20 000 points (not in the scripts).
+
+**What stays too small.** Beyond the edge sigma still lacks most for
+`himmelblau` (within two sigma: 0.31 with 4 inputs and 0.55 with 2),
+`jet_spectrum` (0.33), `rotated_rosenbrock` and `michalewicz` with 2 inputs
+(0.34 and 0.50), `global_fit_loglike` (0.50) and `gaussian_peaks` with 2
+inputs (0.55).
+
+* In most of these the kernel on the network's residual has nearly all the
+  weight. Beyond the points that the network was trained on, its error
+  grows much faster than at their edge, and neither the kernel nor the
+  stream's own points show that. For `himmelblau` with 4 inputs the median
+  error is 20 times as large 0.05 to 0.1 beyond the edge as inside, and
+  1000 times as large 0.2 to 0.4 beyond it.
+* `jet_spectrum` and `global_fit_loglike` change their character beyond the
+  edge. The values of the first reach twice the range of the stream's
+  there, and the second varies far more there than in most of the region
+  of the stream.
+* A place inside the cloud of points that the stream hardly sampled is not
+  outside its neighbours. On slices through the minimum of `ackley` with 6
+  inputs, after 40 000 uniform points, 29% of the errors on the plane are
+  within two sigma, as before.
+
+**Alternatives.** The same tests with one part changed, and the CRPS of the
+late points relative to `StreamGP()`:
+
+| | edge: away from the stream | CRPS | gap | CRPS | scanner | CRPS |
+|---|---:|---:|---:|---:|---:|---:|
+| `StreamGP()` | 0.82 | 1.00 | 0.86 | 1.00 | 0.89 | 1.00 |
+| outside beyond what eight in ten of the last new points had | 0.80 | 1.01 | 0.87 | 1.01 | 0.87 | 1.00 |
+| outside beyond 0.6 spreads, in every stream | 0.82 | 1.01 | 0.86 | 1.00 | 0.86 | 1.01 |
+| outside beyond 1 spread, in every stream | 0.69 | 0.98 | 0.79 | 0.98 | 0.87 | 1.01 |
+| the scale of sigma from the new points inside their neighbours only | 0.83 | 1.00 | 0.85 | 0.99 | 0.89 | 1.00 |
+| the growth as the rate that covers 95% of the errors, each at its own distance or age | 0.85 | 1.04 | 0.88 | 1.03 | 0.90 | 1.02 |
+
+* **A fixed distance** suits one kind of stream. One spread is the edge of
+  the neighbours of a stream that moves, and 0.6 spreads that of a uniform
+  stream with two inputs. With ten inputs the typical new point lies 0.6
+  spreads from the centre of its neighbours.
+* **The scale from the points inside only** makes two sigma cover 95% of
+  the errors inside and outside the neighbours alike. Sigma is then a few
+  percent smaller at most points, and in the test of section 9 0.25% and
+  0.31% of the accepted predictions are wrong, in place of 0.14% and 0.19%.
+* **The rate that covers the errors along the line** is steeper, since the
+  errors just outside the neighbours ask for it. It gains most with two
+  inputs (0.87 beyond the edge, against 0.78), for a CRPS that is 2 to 4%
+  higher.
+
+**What would show the error far from the points** (prototypes, not in the
+code). Among the new points of a stream, the factor that sigma lacks is a
+straight line in the distance from the centre of the neighbours: about 0.8
+at 0.15 spreads, 1.1 at 0.7 and 1.4 at 1.1, in every kind of stream. Test
+points beyond an edge lack factors of 3 to more than 60 at 1 to 3 spreads,
+on the targets named above.
+
+* **A learner on half of the region**, the points of an edge stream below
+  the median of one input, tested on the stored points beyond it. Taking
+  the larger of two inputs, the factor that sigma lacked there was within a
+  factor of two of that beyond the whole region in 69% of 170 groups, and
+  within three in 79%. Where sigma lacked more than a factor of 2 beyond
+  the whole region, the half showed it in 85% of the groups.
+* **The same test within one learner** did not show it for targets with
+  more than two inputs: stored points beyond a plane predicted from the
+  points on the other side with the learner's own network, with the kernels
+  alone, or with the last layer of the network fitted again to the points
+  on the allowed side.
+* **The network's own uncertainty**, from its last layer as a linear model
+  of its features, was 20 to 700 times smaller than the errors of
+  `himmelblau` with 4 inputs beyond the edge.
+* **A growth in units of the disagreement of the kernels**, the largest
+  distance of a kernel's prediction from the mixture, covered more test
+  points far from the scanner streams, and made the log score of the late
+  points of the stream worse in every test.

@@ -102,6 +102,45 @@ def no_growth_with_age():
     StreamGP._check_old_point = lambda self: None
 
 
+def outside_beyond(distance):
+    """A point is outside its neighbours beyond a fixed distance from their centre, in units of their spread."""
+    def change():
+        calibrate = StreamGP._calibrate
+
+        def calibrate_fixed(self, f, squared_error):
+            calibrate(self, f, squared_error)
+            self.outside = distance
+
+        StreamGP._calibrate = calibrate_fixed
+    return change
+
+
+def scale_from_inside():
+    """Sigma is scaled to the errors of the new points inside their neighbours only."""
+    calibrate = StreamGP._calibrate
+
+    def calibrate_apart(self, f, squared_error):
+        if f['beyond'] > 0:
+            kept, self.recent = self.recent, stream_gp.Window(self.n_outputs)
+            calibrate(self, f, squared_error)
+            self.recent = kept
+        else:
+            calibrate(self, f, squared_error)
+
+    StreamGP._calibrate = calibrate_apart
+
+
+def growth_along_the_line():
+    """The growth of sigma, outside the neighbours and with their age, is the rate with which two sigma
+    cover 95% of the errors, each at its own distance or age."""
+    def growth(rows):
+        needed = (np.sqrt(np.maximum(rows[:, 1:], 0.0)) / 2 - 1) / rows[:, :1]
+        k = int(0.95 * len(rows))
+        return np.maximum(np.partition(needed, k, axis=0)[k], 0.0)
+
+    stream_gp.growth = growth
+
+
 def three_steps_early():
     step = stream_network.StreamNetwork.step
 
@@ -162,6 +201,13 @@ OTHERS = {
     'network_growth_4': ('the network keeps its values up to a growth of 4', {}, constants(stream_network, GROWTH=4)),
     'network_growth_2': ('the network keeps its values up to a growth of 2', {}, constants(stream_network, GROWTH=2)),
     'network_growth_1': ('the network keeps its weights after any growth', {}, constants(stream_network, GROWTH=1)),
+    # sigma outside the neighbours (section 12)
+    'outside_0.8': ('a point is outside its neighbours beyond what eight in ten of the last new points had, in place of nine', {},
+                    constants(stream_gp, OUTSIDE=0.8)),
+    'outside_beyond_0.6': ('outside beyond 0.6 spreads from the centre of the neighbours, in every stream', {}, outside_beyond(0.6)),
+    'outside_beyond_1': ('outside beyond 1 spread', {}, outside_beyond(1.0)),
+    'scale_from_inside': ('the scale of sigma from the new points inside their neighbours only', {}, scale_from_inside),
+    'growth_along_the_line': ('the growth as the rate that covers 95% of the errors, each at its own distance or age', {}, growth_along_the_line),
 }
 VARIANTS = {**OFF, **ALTERNATIVES, **OTHERS}
 

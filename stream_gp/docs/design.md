@@ -109,9 +109,17 @@ of pygptreeo, in the same repository.
   so one sigma then covers more than 68% of them. With `noise_is_real=True`
   the given noise is subtracted from the recent errors before sigma is
   scaled to them. Sigma grows in two cases, by the same rule:
-  * for an input point outside its neighbours, with the distance from them,
-    at a rate learned from the last predictions at such points;
-  * for old neighbours, with their age: the share of all updates that came
+  * For an input point outside its neighbours, with its distance beyond
+    where the outside begins, at a rate learned from the last 200 new
+    points that arrived outside. The measure is the distance of a point
+    from the centre of its neighbours, in units of their spread (the root
+    mean square distance of the neighbours from their centre). A point is
+    outside if this is more than it was for nine in ten of the last 200 new
+    points. One new point in ten is thus outside, whatever the number of
+    inputs and the kind of stream. These points lie at the edge of the
+    stored points, where the errors are larger than sigma, scaled to all
+    points, says (`benchmarks.md`, section 12).
+  * For old neighbours, with their age: the share of all updates that came
     after the fourth newest of them. Since these points arrived, the kernels
     and the network have changed, and sigma is scaled to the last errors,
     which may come from another region. The rate is learned from stored
@@ -215,6 +223,11 @@ of pygptreeo, in the same repository.
   kernels and the network learn from new points elsewhere. The change is
   limited, and about as many predictions get better as get worse
   (`benchmarks.md`, section 9).
+* Away from the stored points sigma can still be too small. That is so
+  where the network carries the prediction and its error grows faster
+  beyond the points than at their edge, where the growth of sigma is
+  learned, and where the target changes its character beyond the points
+  (`benchmarks.md`, section 12).
 
 Alternatives to the parts described here are compared in `benchmarks.md`,
 section 7.
@@ -253,6 +266,21 @@ section 7.
 * **Length scales to start from**, given per input, for inputs that are
   known to matter little. The learner finds these within the first
   thousand points, and the late error did not change.
+* **Other rules for sigma away from the points** (`benchmarks.md`,
+  section 12). A fixed distance from the centre of the neighbours as the
+  start of the outside suits either streams that stay in a region or
+  streams that move, and with ten inputs the typical new point lies as far
+  out as the edge does with two. Sigma scaled to the points inside their
+  neighbours only is a few percent smaller at ordinary points, and a scan
+  that returned to a region it had left then accepted twice as many wrong
+  predictions. The network's own uncertainty, from its last layer as a
+  linear model of its features, was tens to hundreds of times smaller than
+  the errors beyond the points. A growth in units of the largest difference
+  between the prediction of a kernel and that of the mixture covered more
+  of the errors far from the points, but made sigma less sharp at the
+  stream's own points. A factor for each range of the distance, in place of
+  one rate, did worse than the rate, since a stream has few points far
+  outside their neighbours.
 
 ## Open ideas
 
@@ -268,6 +296,20 @@ section 7.
   `train=False`. The benchmark scripts each have their own copy of this
   loop. Rules that change the share along the stream were not clearly
   better than a fixed one.
+* **A test of extrapolation inside the stored points.** The stream shows
+  how the errors grow at the edge of its points, but not far beyond them.
+  A second learner on the half of the points on one side of a plane, tested
+  on the other half, does show it: the factor that sigma lacked there was
+  within a factor of three of the factor it lacked beyond the whole region
+  for four in five of our cases (`benchmarks.md`, section 12). The learner
+  could make such a test itself with a second network that never learns the
+  points beyond the plane, and predict some of those points from the points
+  on the allowed side. That network would add about half of the network's
+  training, 5 to 15% of the time of an update. Without it the test does not
+  work for targets with more than two inputs: we tried the learner's own
+  network, the kernels alone, and the network with its last layer fitted
+  again to the points on the allowed side. The same test would show which
+  of several kernels, coordinates or baselines extrapolates best.
 * **A learner from an earlier scan, for a target that has changed a
   little**, such as a new version of the computation. With its prediction as
   a coordinate beside the inputs, the error over the first 300 points of the

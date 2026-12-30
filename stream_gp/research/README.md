@@ -16,6 +16,7 @@ package and the test functions in the repository's `examples/`.
     python periodic.py                             # a periodic input as a point on a circle, section 7
     python left_regions.py                         # regions the stream has left, section 9
     python steps.py                                # steps of the predictions along a path, section 11
+    python away.py                                 # sigma away from the points of the stream, section 12
 
 * `bench.py` passes the points of a stream to a learner, which predicts each
   point before it learns it, and stores every prediction. A suite is a set of
@@ -54,5 +55,7 @@ package and the test functions in the repository's `examples/`.
   stores each run like a run of `bench.py`. `spread.py` has four tests:
   `starts`, `growth`, `moving` and `sweeps`. The top of each file lists the
   calls behind the tables.
+* `away.py` has three tests, `edge`, `gap` and `scanner`, and takes the
+  variants of `variants.py` as learners.
 * The scanner streams `'de'` and `'nested'` are in
   `examples/target_functions.py` of the repository.
