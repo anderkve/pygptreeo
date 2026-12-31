@@ -228,6 +228,14 @@ of pygptreeo, in the same repository.
   beyond the points than at their edge, where the growth of sigma is
   learned, and where the target changes its character beyond the points
   (`benchmarks.md`, section 12).
+* Beyond the stored points the learner does not continue a pattern of the
+  target, such as a ripple. A prediction there is that of the part that
+  fitted best among the points. On a smooth target this is the network,
+  which continues some of our physics targets well and others not. On a
+  rippled target with two inputs it is a kernel, and the error reaches the
+  size of the range of the target a tenth of the range of an input beyond
+  the points. A pattern that is known can be given as coordinates
+  (`benchmarks.md`, section 13).
 
 Alternatives to the parts described here are compared in `benchmarks.md`,
 section 7.
@@ -281,6 +289,27 @@ section 7.
   stream's own points. A factor for each range of the distance, in place of
   one rate, did worse than the rate, since a stream has few points far
   outside their neighbours.
+* **Ways to continue a pattern beyond the stored points** (`benchmarks.md`,
+  section 13). What these gained, they gained on rippled test functions.
+  Few points of a scan lie outside their neighbours, so such a part can
+  save few evaluations there.
+  * Periods found by the learner itself, from a periodogram of the stored
+    targets. They were used as coordinates of a second learner that takes
+    over, in a mixture of three learners, and as two more inputs of the
+    network that are kept if they pass a trial on new points. A proposed
+    period needs such a trial: without one, spurious periods made single
+    streams much worse.
+  * Periodic units in the network. The training steps do not find the
+    periods.
+  * Features of a second network, trained on evaluations of the learner
+    where it is accurate, as new inputs of the network. They changed
+    nothing beyond the points. A feature is a function of the inputs, and
+    how it continues there is set by its units, not by what it was trained
+    on.
+  * The learner's values at regular steps along a line, continued by a
+    linear rule fitted to them. This continued two rippled test functions
+    far beyond the points and was worse than the learner on most other
+    targets, with no usable sign of which case it was in.
 
 ## Open ideas
 
@@ -310,6 +339,23 @@ section 7.
   network, the kernels alone, and the network with its last layer fitted
   again to the points on the allowed side. The same test would show which
   of several kernels, coordinates or baselines extrapolates best.
+* **Structure read off the learner's own evaluations.** Where the learner
+  is accurate it can be evaluated at any point, which allows a test that
+  the scattered points of a stream do not: whether the target stays the
+  same, or changes at a constant rate, along a field of directions
+  `A x + b`. That condition on the gradient of the target is linear in `A`
+  and `b`, so one singular value decomposition of the gradients at a few
+  thousand points finds every such field. They stand for ratios, products
+  and powers of inputs, sums and differences, inputs without effect, and a
+  curved valley. A point beyond the stored points can then be moved along
+  the fields to a place among them. With the true gradients this finds the
+  common scale of the couplings of `branching_ratio` and the mass scale of
+  `relic_density`, and nothing in rippled test functions. From the
+  learner's evaluations it finds a field where the learner is off by 0.2%
+  of the range or less, and not where it is off by 0.5% or more. Moving
+  the points improved the predictions far beyond the edge for one target,
+  at a cost near the edge (`benchmarks.md`, section 13). It would need more accurate
+  gradients, and a trial on new points before a field is used.
 * **A learner from an earlier scan, for a target that has changed a
   little**, such as a new version of the computation. With its prediction as
   a coordinate beside the inputs, the error over the first 300 points of the

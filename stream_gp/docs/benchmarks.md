@@ -1435,3 +1435,169 @@ on the targets named above.
   distance of a kernel's prediction from the mixture, covered more test
   points far from the scanner streams, and made the log score of the late
   points of the stream worse in every test.
+
+## 13. Predictions beyond the points of the stream
+
+What the learner predicts beyond the region of its stream, and what was
+tried to make it continue a pattern there. The test is the edge test of
+section 12: a uniform stream with a first input below 0.6, of 4000 points
+or of 2000 with two inputs, and uniform test points grouped by how far
+beyond 0.6 their first input is. The errors are rms errors in % of the
+range of the target. The numbers of this section are from scratch scripts
+and prototypes that are not in the repository.
+
+`StreamGP()`, and the mean of the stream's targets as a prediction:
+
+| target | inputs | inside | 0.05 to 0.1 beyond | 0.2 to 0.4 beyond | the mean, 0.2 to 0.4 beyond |
+|---|---:|---:|---:|---:|---:|
+| `eft_signal_strength` | 6 | 0.00 | 0.01 | 0.04 | 16 |
+| `relic_density` | 4 | 0.21 | 0.33 | 0.71 | 12 |
+| `resonance_xsec` | 4 | 0.49 | 0.28 | 1.5 | 17 |
+| `neutralino_mass` | 4 | 0.00 | 0.06 | 3.4 | 23 |
+| `dilepton_spectrum` | 4 | 0.34 | 2.8 | 7.3 | 37 |
+| `jet_spectrum` | 4 | 0.00 | 2.4 | 20 | 42 |
+| `global_fit_loglike` | 10 | 1.3 | 12 | 25 | 62 |
+| `oscillation_probability` | 5 | 0.18 | 1.2 | 25 | 6.4 |
+| `loop_decay_width` | 4 | 0.46 | 6.4 | 50 | 31 |
+| `branching_ratio` | 5 | 2.7 | 16 | 73 | 29 |
+| `gaussian_peaks` | 2 | 0.00 | 0.01 | 0.91 | 11 |
+| `levy` | 2 | 0.16 | 4.1 | 20 | 21 |
+| `himmelblau` | 2 | 0.05 | 0.67 | 26 | 23 |
+| `eggholder` | 2 | 1.1 | 12 | 32 | 20 |
+| `ackley` | 2 | 0.02 | 4.0 | 49 | 19 |
+| `rastrigin` | 2 | 0.41 | 72 | 93 | 20 |
+| `griewank` | 2 | 0.03 | 13 | 112 | 27 |
+| `michalewicz` | 2 | 0.01 | 14 | 115 | 13 |
+| `chirp` | 2 | 0.06 | 124 | 149 | 26 |
+
+* **Beyond the points a prediction is that of the part that fitted best
+  among them.** On a smooth target this is the network. For three of the
+  ten physics targets the error 0.2 to 0.4 beyond the edge is below 2% of
+  the range, and for five it is 20% or more.
+* **A rippled target is not continued.** With two inputs the learner
+  resolves the ripples among the points, with a Matern kernel whose length
+  scale is two to three of them. Beyond the points that kernel overshoots.
+  For `rastrigin`, `griewank`, `michalewicz` and `chirp` the error reaches
+  the size of the range, four to nine times that of the mean of the
+  stream's targets.
+* **With four to six inputs** the ripples of `rastrigin`, `ackley`,
+  `griewank` and `levy` are not resolved among 4000 points either (6 to 11%
+  inside). Beyond the edge the error is then that of the mean (8 to 20%).
+* **With the pattern given as coordinates** (section 10) the learner
+  continues it. With each input as a point on a circle of its period, the
+  error 0.2 to 0.4 beyond the edge is 0.3% for `rastrigin`, 0.2% for
+  `griewank` and 6% for `ackley` with two inputs, and 0.06% for `eggholder`
+  with the arguments of its two sines as points on circles. For `levy`,
+  whose ripples change along the input, it is 17%, against 20% without.
+  For `ackley`, `griewank` and `levy` sigma is then too small beyond the
+  edge: a point there has neighbours at the same phase, and does not count
+  as outside them.
+
+**Periods found by the learner.** At 500, 1000, 2000 and 4000 points a
+periodogram of the stored targets proposes one period per input: of the
+targets minus a quadratic trend, and of the square of that, in which a
+pattern that multiplies another shows at twice its frequency. The strength
+of a peak does not tell a true period from a spurious one (true ones
+explain 9 to 49% of what the trend leaves, spurious ones up to 19%), so a
+proposal has to be tested. Four uses of the proposals, on 36 streams of
+5000 points: a uniform stream and a differential evolution of nine physics
+targets, and a uniform stream and a random walk of nine test functions.
+The late error and the time are relative to `StreamGP()`, the error as a
+geometric mean:
+
+| | all 36 streams | the 18 of physics targets | worst stream | time |
+|---|---:|---:|---:|---:|
+| a second learner with the periods as coordinates learns the stored points again, and takes over if its error is below 0.3 of the first one's | 0.52 | 1.00 | 1.00 | 1.8 |
+| three learners (plain, the periods as coordinates, an additive part as baseline), mixed by their sigma | 0.47 | 0.98 | 1.39 | 4.4 |
+| the periods as two more inputs of the network, at once | 0.67 | 1.28 | 54 | 1.2 |
+| the same, kept if the network with them has less than half the squared error on new points over a trial of 400 points | 0.52 | 0.99 | 1.02 | 1.2 |
+
+* **Only rippled test functions gain**: `rastrigin` with 4 inputs (to less
+  than 0.01 of the error), `ackley` and `levy` with 6, `michalewicz` with 5
+  and `chirp` with 4. Of the 18 streams of physics targets none changes
+  with the second learner and one with the trial (`jet_spectrum` under
+  differential evolution, 0.84). With the three learners they scatter from
+  0.74 to 1.39.
+* **Without a test a spurious period does harm**: 54 times the late error
+  for `jet_spectrum` under differential evolution, 3.7 times for
+  `himmelblau` on a random walk and 2.3 times for
+  `oscillation_probability`. In the trial the proposals that were kept had
+  ratios of 0.02 to 0.49 and the others 0.60 and more, among these true
+  periods of `levy` on a random walk at 0.60 and 0.64. The margin at the
+  threshold is thin.
+* **Far from the points the kernels need the periods too.** After 3000
+  points of a random walk on `rastrigin` and of a nested sampling on
+  `ackley`, with two inputs, the rms error over the whole square is 46% and
+  2.5% with `StreamGP()`, 1.1% and 2.5% with the periods as inputs of the
+  network only, 0.15% and 0.53% with the three learners, and 0.12% and
+  0.20% with the periods given as coordinates.
+
+**Other ways that were tried.**
+
+* **Periodic units in the network** (`x + sin(a x)^2 / a`, with `a` of 1
+  and of 3). 0.2 to 0.4 beyond the edge `rastrigin` with two inputs stayed
+  at 67 to 86%, `griewank` fell from 112% to 25 to 67%, and `relic_density`
+  rose from 0.8% to 1.1 to 1.2%. The training steps do not find the
+  periods.
+* **Features of a second network.** A network of twice the width is trained
+  on 18 000 evaluations of the learner inside the region of the stream. The
+  eight leading components of its last layer become new inputs of the
+  learner's network, with weights of zero at first, and that network takes
+  1500 more training steps. Error 0.2 to 0.4 beyond the edge, after 2000
+  points for every target:
+
+  | target | `StreamGP()` | 1500 more steps, no new inputs | with the features |
+  |---|---:|---:|---:|
+  | `rastrigin` (2 inputs) | 93 | 83 | 131 |
+  | `ackley` (2) | 49 | 99 | 48 |
+  | `griewank` (2) | 112 | 110 | 101 |
+  | `levy` (2) | 20 | 19 | 76 |
+  | `himmelblau` (2) | 26 | 29 | 23 |
+  | `eggholder` (2) | 32 | 29 | 31 |
+  | `relic_density` | 0.77 | 0.67 | 0.84 |
+  | `resonance_xsec` | 1.4 | 1.3 | 1.1 |
+
+  With the true period of `rastrigin` as the new inputs the error is 4%.
+  The second network by itself is worse than the learner beyond the edge
+  on the rippled targets (254% for `rastrigin`), and training the learner's
+  network on the evaluations as well does not help.
+* **The learner's values continued along a line.** From a test point a line
+  runs to the centre of its neighbours. The learner is evaluated at 48
+  steps of 0.01 along the part of it among the stored points, and these
+  values are continued to the test point by a linear rule for the next
+  value from the last 2 to 16, whose order is chosen on the line itself.
+  On 12 targets this lowered the error 0.2 to 0.4 beyond the edge from 112%
+  to 3.9% for `griewank` and from 92% to 25% for `rastrigin` (two inputs).
+  0.025 to 0.05 beyond the edge it was worse than the learner on 10 of the
+  12, and on the four physics targets it gained nothing (`resonance_xsec`
+  1.5% to 13%, `oscillation_probability` 23% to 63%, 0.2 to 0.4 beyond).
+  The error of the same rule on the last part of the line did not tell the
+  good cases from the bad ones. A prediction takes 50 to 160 ms.
+* **Directions along which the target stays the same** (`design.md`, open
+  ideas). The fields `A x + b` along which the target does not change, or
+  changes at a constant rate, are the right singular vectors with the
+  smallest singular values of a matrix made of its gradients at 2000
+  points. A singular value says how much the target still changes along the
+  field, relative to a typical field.
+  * From the gradients of the true function the smallest value is below
+    0.0001 for `relic_density`, `branching_ratio` (the couplings scaled
+    together), `jet_spectrum` and `rotated_rosenbrock` (along its curved
+    valley), and 0.2 to 0.7 for `himmelblau` and `rastrigin`.
+  * From differences of the learner's own evaluations, at steps of 0.03, it
+    is also below 0.0001 for `jet_spectrum` and `rotated_rosenbrock`, and
+    0.0009 for `relic_density`. For `branching_ratio` it is 0.02, close to
+    the next ones, also after 40 000 points, and for `resonance_xsec` 0.04
+    against 0.0009. There the learner is off by 0.5% of the range or more
+    inside the region.
+  * Test points moved along the fields with a value below 0.01, to a place
+    among the stored points: for `jet_spectrum` the error falls from 21% to
+    9.6% 0.2 to 0.4 beyond the edge and rises from 0.05% to 1.0% 0.025 to
+    0.05 beyond it. For `relic_density` and `rotated_rosenbrock` it stays
+    as it is.
+
+**How many points this concerns.** Further than one spread from the centre
+of their neighbours lie 1 to 2% of the points of a uniform stream, a
+differential evolution and a nested sampling, 6% of those of a random walk
+and 12% of those of a sweeping stream (12 to 15 streams of 5000 points of
+each kind). In a scan a better prediction beyond the points can thus save
+few evaluations.
