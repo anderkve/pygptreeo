@@ -57,6 +57,7 @@ CHECK_EVERY = 8                  # updates per stored point that is predicted ag
 OLD = 0.2                        # such a point counts if its neighbours are at least this old
 FRESH = 4                        # the age of a set of neighbours is that of its FRESH-th newest point
 FADING = 8                       # the outermost neighbours of a prediction, which fade out with their distance
+OUTSIDE = 0.9                    # this share of the last new points count as inside their neighbours
 # The arrays of a learner with a row per stored point
 ROWS = ('X', 'Y', 'noise', 'errors', 'surprise', 'components', 'component_noise', 'arrival')
 
@@ -306,6 +307,9 @@ class StreamGP:
         self.sigma_scale = np.ones(n_outputs)       # the scale of sigma
         self.slope = np.zeros(n_outputs)            # its growth with the distance outside the neighbours
         self.age_slope = np.zeros(n_outputs)        # its growth with the age of the neighbours
+        # The distances of the last new points from the centre of their neighbours, in units of the
+        # neighbours' spread, and the distance beyond which a point counts as outside its neighbours
+        self.offsets, self.outside = Window(1), np.inf
         self.check_rng = np.random.RandomState(random_state)        # picks the stored points
         self.last = None                            # the latest prediction, which `update` can reuse
 
@@ -391,7 +395,8 @@ class StreamGP:
         spread_of_means = (f['means'] - f['mean']) ** 2
         f['unscaled_sigma'] = np.sqrt((f['weights'] * (f['variances'] * factor + spread_of_means)).sum(0))
         f['sigma'] = f['unscaled_sigma'] * self.sigma_scale
-        f['beyond'] = max(self.nearest.distance_from_centre(x, i, present) - 1, 0.0)
+        f['from_centre'] = self.nearest.distance_from_centre(x, i, present)
+        f['beyond'] = max(f['from_centre'] - self.outside, 0.0)
         f['age'] = 1 - value_at(max(count - FRESH, 0.0), self.arrival[i], present) / self.clock
         return f
 
@@ -553,7 +558,8 @@ class StreamGP:
                 self._update(X[i], y[i], sigma[i])
 
     def _calibrate(self, f, squared_error):
-        """Scales sigma, and its growth outside the neighbours, to the last errors."""
+        """Scales sigma, and its growth outside the neighbours, to the last errors, and sets the
+        distance from the centre of its neighbours beyond which a point is outside them."""
         self.recent.add(squared_error / f['unscaled_sigma'] ** 2)
         if self.recent.n >= WINDOW_LEAST:
             recent = self.recent.rows
@@ -567,6 +573,11 @@ class StreamGP:
             self.far.add(f['beyond'], squared_error / f['sigma'] ** 2)
             if self.far.n >= WINDOW_LEAST:
                 self.slope = growth(self.far.rows)
+        self.offsets.add(f['from_centre'])
+        if self.offsets.n >= WINDOW_LEAST:
+            offsets = self.offsets.rows[:, 0]
+            k = int(OUTSIDE * len(offsets))
+            self.outside = np.partition(offsets, k)[k]
 
     def _log_density(self, f, y):
         """The log density that each kernel's prediction gives ``y``, up to a constant."""

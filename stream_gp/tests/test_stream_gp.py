@@ -310,6 +310,22 @@ class TestStreamGP(unittest.TestCase):
             sigma.append(learner.predict(queries)[1].mean())
         self.assertTrue(sigma[0] < sigma[1] < sigma[2])
 
+    def test_a_point_at_the_edge_of_the_stream_is_outside_its_neighbours(self):
+        """A stream with a first input below 0.6. About one in ten of its points arrived outside their
+        neighbours. A point in the middle of its region is inside them. A point at the edge is not,
+        and its sigma grows at the rate learned from the points that arrived outside."""
+        rng = np.random.RandomState(1)
+        X = rng.rand(1500, 2) * (0.6, 1)
+        learner, *_ = run(X, np.sin(6 * X[:, 0]) * np.cos(4 * X[:, 1]))
+        self.assertEqual(learner.offsets.n, 1497)       # the points that were predicted from neighbours
+        self.assertTrue(100 < learner.far.n < 250)
+        self.assertGreater(learner.slope[0], 0)
+        middle, edge = np.array([0.3, 0.5]), np.array([0.6, 0.5])
+        self.assertEqual(learner._predict(middle)['beyond'], 0)
+        f = learner._predict(edge)
+        self.assertGreater(f['beyond'], 0.05)
+        np.testing.assert_allclose(learner.predict(edge)[1][0], f['sigma'] * (1 + learner.slope * f['beyond']) * (1 + learner.age_slope * f['age']))
+
     def test_sigma_grows_with_the_age_of_the_neighbours(self):
         """The stream moves to a small region. If sigma then becomes too small for the stored points
         elsewhere, it grows where the neighbours are old."""
